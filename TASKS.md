@@ -325,7 +325,7 @@
 - [x] T320 — Announce queue: classify non-retryable config errors and stop retry storm — split A: isolate minimal reproducible unit (status: done, priority: high)
 - [x] T321 — Announce queue: classify non-retryable config errors and stop retry storm — split B: integrate + verify acceptance (status: done, priority: high)
 - [x] T322 — T322 — Dashboard: tasks tab as default + inline task summary (status: done, priority: medium)
-- [ ] T323 — T190 — Network hardening: AWS SG + optional UFW plan with safe rollback — split A: isolate minimal reproducible unit (status: pending, priority: high)
+- [ ] T323 — T190 — Network hardening: AWS SG + optional UFW plan with safe rollback — split A: isolate minimal reproducible unit (status: blocked, priority: high)
 - [ ] T324 — T190 — Network hardening: AWS SG + optional UFW plan with safe rollback — split B: integrate + verify acceptance (status: pending, priority: medium)
 - [x] T325 — T325 — Auto-refresh cron health telemetry (status: done, priority: medium)
 - [x] T326 — T326 — Task worker cadence guard for overdue scheduler (status: done, priority: medium)
@@ -362,3 +362,4 @@
 - [x] T357 — T357 — Research alternative paths to retrieve Telegram group history (Ie/Jose group) (status: done, priority: medium)
 - [ ] T358 — T358 — Validate concise-reply behavior over next 20 exchanges (status: blocked, priority: low)
 - [ ] T359 — Secure external access plan for dashboards (3000/3001) for trusted users (status: pending, priority: high)
+- [ ] T360 — Unblock sweep: clear blockers T147 and T172 to release T153/T173/T174 (status: pending, priority: high)

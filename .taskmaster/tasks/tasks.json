@@ -4480,21 +4480,21 @@
         "updatedAtMs": 1771318327007
       },
       {
-        "blockedAtMs": 1771319487152,
+        "blockedAtMs": 1771386974431,
         "blocker": "missing_aws_credentials_for_ec2_describe_security_groups",
-        "blockerDetails": "Need AWS credentials or attached instance IAM role with ec2:DescribeInstances and ec2:DescribeSecurityGroups to enumerate SG ingress for i-0f08d468f6d220d79 (sa-east-1).",
+        "blockerDetails": "Boto3 snapshot attempt from instance i-0f08d468f6d220d79 (sa-east-1) failed with NoCredentialsError; AWS CLI also unavailable on host. Need AWS credentials or attached IAM role with ec2:DescribeInstances/ec2:DescribeSecurityGroups to produce SG ingress snapshot and exact revoke/authorize plan.",
         "createdAtMs": 1771309246229,
         "description": "Auto-created from T190 after 40m timebox overrun. Build minimal, verifiable slice with explicit acceptance criteria.",
         "details": "Re-scoped per operator intent: lockout-prevention first. Define SG-minimal hardening MRU with zero-risk SSH preservation. Scope: (1) read current SG ingress, (2) produce exact minimal change set (prefer closing/restricting public :3001 if not required), (3) produce explicit rollback command/script and two-session verification checklist. No UFW changes in split A.",
         "id": 323,
         "priority": "high",
         "splitFromTaskId": 190,
-        "startedAtMs": 1771318584170,
-        "status": "pending",
+        "startedAtMs": 1771386937696,
+        "status": "blocked",
         "title": "T190 — Network hardening: AWS SG + optional UFW plan with safe rollback — split A: isolate minimal reproducible unit",
-        "updatedAtMs": 1771319487152,
+        "updatedAtMs": 1771386974431,
         "testStrategy": "Acceptance for split A is evidence-only (no writes required): A) saved SG ingress snapshot, B) proposed aws ec2 authorize/revoke command set, C) rollback command validated for syntax, D) step-by-step two-session SSH safety checklist.",
-        "updatedAt": "2026-02-18T03:54:17Z"
+        "updatedAt": "2026-02-18T03:56:14.445683Z"
       },
       {
         "createdAtMs": 1771309246229,
@@ -5118,6 +5118,23 @@
           "network",
           "access",
           "dashboard"
+        ]
+      },
+      {
+        "id": 360,
+        "title": "Unblock sweep: clear blockers T147 and T172 to release T153/T173/T174",
+        "description": "Resolve the two root blockers preventing pending tasks from being runnable.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [],
+        "details": "Focus only on root blockers: T147 (progress ping + host safety monitor stabilization) and T172 (CI green for submodules/deps bootstrap). Produce concrete unblock plan per blocker with first executable step, missing dependency/access, and success criteria. Then execute highest-confidence step and update statuses/blockers accordingly.",
+        "testStrategy": "Acceptance: evidence that T147 and/or T172 moved from stuck/blocked to done or clearly re-scoped with actionable next step and single dependency ask; and dependency chain effect documented for T153/T173/T174.",
+        "createdAt": "2026-02-18T03:56:57Z",
+        "updatedAt": "2026-02-18T03:56:57Z",
+        "tags": [
+          "unblock",
+          "stabilization",
+          "ci"
         ]
       }
     ]
