@@ -910,10 +910,10 @@ function applyTaskFilters() {
   const tq = document.getElementById('task_q');
   const ts = document.getElementById('task_status');
   const tp = document.getElementById('task_prio');
-  const q = ((tq ? tq.value : '') || '').trim();
-  const status = ((ts ? ts.value : '') || '').trim();
-  const prio = ((tp ? tp.value : '') || '').trim();
   const u = new URL(window.location.href);
+  const q = ((tq ? tq.value : '') || '').trim();
+  const status = ((ts ? ts.value : (u.searchParams.get('status') || '')) || '').trim();
+  const prio = ((tp ? tp.value : (u.searchParams.get('prio') || '')) || '').trim();
   if (q) u.searchParams.set('q', q); else u.searchParams.delete('q');
   if (status) u.searchParams.set('status', status); else u.searchParams.delete('status');
   if (prio) u.searchParams.set('prio', prio); else u.searchParams.delete('prio');
@@ -1378,9 +1378,10 @@ async function load() {
   const tq = document.getElementById('task_q');
   const ts = document.getElementById('task_status');
   const tp = document.getElementById('task_prio');
-  const wantQ = (((tq ? tq.value : '') || '').trim()).toLowerCase();
-  const wantStatus = (((ts ? ts.value : '') || '').trim()).toLowerCase();
-  const wantPrio = (((tp ? tp.value : '') || '').trim()).toLowerCase();
+  const p = urlParams();
+  const wantQ = (((tq ? tq.value : (p.get('q') || '')) || '').trim()).toLowerCase();
+  const wantStatus = (((ts ? ts.value : (p.get('status') || '')) || '').trim()).toLowerCase();
+  const wantPrio = (((tp ? tp.value : (p.get('prio') || '')) || '').trim()).toLowerCase();
 
   const tasks = [];
   const selectedTaskId = getSelectedTaskId();
