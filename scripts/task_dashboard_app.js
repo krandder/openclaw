@@ -933,8 +933,15 @@ function clearTaskFilters() {
 
 function setTaskStatusFilter(status) {
   const ts = document.getElementById('task_status');
-  if (ts) ts.value = status || '';
-  applyTaskFilters();
+  if (ts) {
+    ts.value = status || '';
+    applyTaskFilters();
+    return;
+  }
+  const u = new URL(window.location.href);
+  if (status) u.searchParams.set('status', status); else u.searchParams.delete('status');
+  window.history.replaceState({}, '', u.toString());
+  load();
 }
 
 function renderStatusCountCards(countsMap) {
