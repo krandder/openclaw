@@ -1391,7 +1391,9 @@ async function load() {
     const status = (t.status || 'pending').toString().toLowerCase();
     const prio = (t.priority || '').toString().toLowerCase();
 
-    if (wantStatus && status !== wantStatus) continue;
+    // UX rule: once search text is present, search across all statuses.
+    // Keep priority filter active unless explicitly changed.
+    if (!wantQ && wantStatus && status !== wantStatus) continue;
     if (wantPrio && prio !== wantPrio) continue;
     if (wantQ) {
       const hay = `${id} ${title} ${status} ${prio}`.toLowerCase();
