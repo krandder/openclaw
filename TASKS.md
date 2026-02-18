@@ -361,3 +361,4 @@
 - [x] T356 — T146 — Stabilization focus: harden cron/messaging/host safety — split B: integrate + verify acceptance — split B: integrate + verify acceptance (status: done, priority: high)
 - [x] T357 — T357 — Research alternative paths to retrieve Telegram group history (Ie/Jose group) (status: done, priority: medium)
 - [ ] T358 — T358 — Validate concise-reply behavior over next 20 exchanges (status: blocked, priority: low)
+- [ ] T359 — Secure external access plan for dashboards (3000/3001) for trusted users (status: pending, priority: high)

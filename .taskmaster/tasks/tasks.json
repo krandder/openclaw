@@ -5099,6 +5099,26 @@
         "blockedAtMs": 1771386175701,
         "blocker": "need_20_natural_exchanges_sample",
         "blockerDetails": "Observational validation task cannot progress until at least 20 natural user->assistant exchanges accumulate; consecutive no-delta runs triggered staleness policy incident 2026-02-18-19."
+      },
+      {
+        "id": 359,
+        "title": "Secure external access plan for dashboards (3000/3001) for trusted users",
+        "description": "Find the best way to expose http://100.71.71.17:3000/ and http://100.71.71.17:3001/ on the internet only for trusted people.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [
+          323
+        ],
+        "details": "Evaluate and recommend architecture options with security/operability tradeoffs, prioritizing lockout-safe ops: (A) Cloudflare Tunnel + Access (IdP/email allowlist), (B) reverse proxy + basic auth + IP allowlist + TLS, (C) Tailscale Funnel/Serve variants. Deliver one recommended approach, exact rollout steps, rollback steps, and verification checklist. Must preserve current SSH/control-plane safety.",
+        "testStrategy": "Acceptance: written decision memo with ranked options, threat/risk notes, exact implementation commands/config snippets, rollback plan, and a dry-run validation checklist for a trusted external user path.",
+        "createdAt": "2026-02-18T03:54:49Z",
+        "updatedAt": "2026-02-18T03:54:49Z",
+        "tags": [
+          "security",
+          "network",
+          "access",
+          "dashboard"
+        ]
       }
     ]
   }
