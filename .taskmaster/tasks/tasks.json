@@ -5135,53 +5135,89 @@
         "id": 360,
         "title": "T360 — Proposal 22 deep study + alternatives (parent planner)",
         "description": "Analyze http://100.71.71.17:3001/proposals?proposalId=22 deeply, identify gaps, propose alternatives, and create child tasks only at execution time.",
-        "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.",
+        "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.\n\nUpdate 2026-02-18: created split child tasks T369-T372 at execution time; completed first child slice T369 with evidence at docs/proposal22-deep-study-workplan.md.",
         "priority": "high",
-        "status": "pending",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
         "updatedAt": "2026-02-18T04:59:18Z",
-        "updatedAtMs": 1771390758059
+        "updatedAtMs": 1771391200962,
+        "startedAtMs": 1771391137428,
+        "splitTaskIds": [
+          369,
+          370,
+          371,
+          372
+        ],
+        "splitGeneratedAtMs": 1771391196564,
+        "completedAtMs": 1771391200962
       },
       {
         "id": 361,
         "title": "T361 — FAOSale dashboard on Gnosis (parent planner)",
         "description": "Plan and drive work for FAO token + FAOSale deploy/init/finalize + LiquidityManager visibility on Gnosis; create children only when executing.",
-        "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.",
+        "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.\n\nScoped child plan created: T362-T366 (inventory -> data model -> adapter -> UI -> verification). Execute child slices sequentially.\n\nScoped child plan created: T373, T374, T375, T376, T377 (inventory -> data model -> adapter -> UI -> verification). Execute child slices sequentially.\n\n2026-02-18: Completed first child slice evidence for inventory at docs/faosale-dashboard-gnosis-inventory.md (contract/state inventory for FAOSale + FutarchyLiquidityManager on Gnosis).",
         "priority": "high",
-        "status": "pending",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
-        "updatedAt": "2026-02-18T04:59:18Z",
-        "updatedAtMs": 1771390758059
+        "updatedAt": "2026-02-18T05:10:27.913821Z",
+        "updatedAtMs": 1771391654305,
+        "startedAtMs": 1771391396306,
+        "splitTaskIds": [
+          373,
+          374,
+          375,
+          376,
+          377
+        ],
+        "completedAtMs": 1771391654305
       },
       {
         "id": 362,
         "title": "T362 — Bonds alignment with FutarchyArbitrator (parent planner)",
         "description": "Plan migration so bonds on proposal 22 use canonical format and FutarchyArbitrator contracts; create children only during execution.",
-        "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.",
+        "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.\n\n2026-02-18: Child execution lanes created: 378(inventory) -> 379(schema) -> 380(implementation/migration) -> 381(verification/runbook).\n\n2026-02-18: Added evidence inventory at docs/t362-bonds-alignment-inventory.md (canonical on-chain paths vs legacy/mock-file bond paths).",
         "priority": "high",
-        "status": "pending",
+        "status": "blocked",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
-        "updatedAt": "2026-02-18T04:59:18Z",
-        "updatedAtMs": 1771390758059
+        "updatedAt": "2026-02-18T05:20:48Z",
+        "updatedAtMs": 1771392203929,
+        "startedAtMs": 1771391767330,
+        "splitGeneratedAtMs": 1771391793100,
+        "splitTaskIds": [
+          378,
+          379,
+          380,
+          381
+        ],
+        "blocker": "Staleness pivot: parent planner blocked until first child lane completes (dependency: T378 done evidence)."
       },
       {
         "id": 363,
         "title": "T363 — TownHall PR fork/connect on :3001 (parent planner)",
         "description": "Plan integration to fork TownHall PR from sx-monorepo and add bonds inside proposals; create children only when execution begins.",
-        "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.",
+        "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.\nUpdate 2026-02-18T05: Built runtime wiring inventory artifact at docs/t382-townhall-runtime-inventory.md (service status, endpoints, adapter/store paths, watchdog coupling) and executed first child slice evidence collection.\nUpdate 2026-02-18T05:26:59.706904Z: Parent acceptance met (child plan exists, splitTaskIds tracked, first child slice evidence at docs/t382-townhall-runtime-inventory.md). Marked done and handing off execution to child tasks T383-T385.",
         "priority": "high",
-        "status": "pending",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
-        "updatedAt": "2026-02-18T04:59:18Z",
-        "updatedAtMs": 1771390758059
+        "updatedAt": "2026-02-18T05:26:59.706904Z",
+        "updatedAtMs": 1771392419698,
+        "startedAtMs": 1771392236736,
+        "splitTaskIds": [
+          382,
+          383,
+          384,
+          385
+        ],
+        "completedAtMs": 1771392419698,
+        "completedAt": "2026-02-18T05:26:59.706904Z"
       },
       {
         "id": 364,
@@ -5189,12 +5225,21 @@
         "description": "Plan CEO-level operating tasks for agent org + dashboards + execution visibility; spawn children only at execution time.",
         "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.",
         "priority": "high",
-        "status": "pending",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
-        "updatedAt": "2026-02-18T04:59:18Z",
-        "updatedAtMs": 1771390758059
+        "updatedAt": "2026-02-18T05:29:23.622696Z",
+        "updatedAtMs": 1771392563622,
+        "startedAtMs": 1771392536203,
+        "splitGeneratedAtMs": 1771392548483,
+        "splitTaskIds": [
+          386,
+          387,
+          388,
+          389
+        ],
+        "completedAtMs": 1771392563622
       },
       {
         "id": 365,
@@ -5202,25 +5247,44 @@
         "description": "Research and implement bot-to-bot best practices in phased children, created only when this task starts execution.",
         "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.",
         "priority": "high",
-        "status": "pending",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
-        "updatedAt": "2026-02-18T04:59:18Z",
-        "updatedAtMs": 1771390758059
+        "updatedAt": "2026-02-18T05:31:41Z",
+        "updatedAtMs": 1771392701377,
+        "startedAtMs": 1771392672901,
+        "splitTaskIds": [
+          390,
+          391,
+          392,
+          393
+        ],
+        "completedAtMs": 1771392701377,
+        "completedAt": "2026-02-18T05:31:41Z"
       },
       {
         "id": 366,
         "title": "T366 — Telegram group ingestion robustness (parent planner)",
         "description": "Research and harden Telegram group message ingestion/reliability; create child tasks only at execution start.",
-        "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.",
+        "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.\n\nExecution update 2026-02-18T05:34:08.130807Z: Created scoped child tasks T394/T395/T396 at execution start. Completed first child slice (T394 baseline audit) with concrete failure modes and hardening order.",
         "priority": "high",
-        "status": "pending",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
-        "updatedAt": "2026-02-18T04:59:18Z",
-        "updatedAtMs": 1771390758059
+        "updatedAt": "2026-02-18T05:34:08.130807Z",
+        "updatedAtMs": 1771392848130,
+        "startedAtMs": 1771392819578,
+        "splitTaskIds": [
+          394,
+          395,
+          396
+        ],
+        "completedAtMs": 1771392848130,
+        "completedAt": "2026-02-18T05:34:08.130807Z",
+        "blocker": null,
+        "blockerDetails": null
       },
       {
         "id": 367,
@@ -5228,12 +5292,13 @@
         "description": "Study ~/midpoint deeply and adapt useful goal-tree/decomposer ideas into OpenClaw via execution-time child tasks.",
         "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.",
         "priority": "high",
-        "status": "pending",
+        "status": "in-progress",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
-        "updatedAt": "2026-02-18T04:59:18Z",
-        "updatedAtMs": 1771390758059
+        "updatedAt": "2026-02-18T05:35:43.131296Z",
+        "updatedAtMs": 1771392943128,
+        "startedAtMs": 1771392943128
       },
       {
         "id": 368,
@@ -5247,6 +5312,526 @@
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
         "updatedAt": "2026-02-18T04:59:18Z",
         "updatedAtMs": 1771390758059
+      },
+      {
+        "id": 369,
+        "title": "T369 — Proposal 22: analysis scaffold + evidence ledger",
+        "description": "Create a concrete analysis scaffold and evidence ledger for Proposal 22 deep study; lock comparison axes and required evidence sources.",
+        "details": "Evidence file: docs/proposal22-deep-study-workplan.md",
+        "priority": "high",
+        "status": "done",
+        "dependencies": [
+          360
+        ],
+        "startedAtMs": 1771391196564,
+        "completedAtMs": 1771391196564,
+        "updatedAtMs": 1771391196564,
+        "subtasks": [],
+        "testStrategy": "Accepted when scaffold doc exists with objective, evidence ledger, and child-slice plan."
+      },
+      {
+        "id": 370,
+        "title": "T370 — Proposal 22: capture current-state facts and constraints",
+        "description": "Extract factual current state for proposalId=22 (mechanics, params, assumptions, constraints) from primary source and record evidence.",
+        "details": "Primary target: http://100.71.71.17:3001/proposals?proposalId=22",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [
+          369
+        ],
+        "subtasks": [],
+        "testStrategy": "Accepted when current-state section has source-backed facts and unknowns list."
+      },
+      {
+        "id": 371,
+        "title": "T371 — Proposal 22: alternatives + trade-off scorecard",
+        "description": "Develop at least three alternatives (plus non-ideas) and score across safety, incentives, governance, complexity, and ops burden.",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [
+          370
+        ],
+        "subtasks": [],
+        "testStrategy": "Accepted when alternatives matrix with explicit scoring and rationale is documented."
+      },
+      {
+        "id": 372,
+        "title": "T372 — Proposal 22: recommendation + phased execution plan",
+        "description": "Choose recommended path, define phased rollout, rollback triggers, and measurable success criteria.",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [
+          371
+        ],
+        "subtasks": [],
+        "testStrategy": "Accepted when recommendation includes phased plan, risks, and concrete next actions."
+      },
+      {
+        "id": 373,
+        "title": "T373 — FAOSale dashboard: contract/state inventory on Gnosis",
+        "description": "Inventory deployed addresses, required read methods/events for FAOToken, FAOSale, and LiquidityManager; capture exact on-chain fields needed for dashboard v1.",
+        "details": "Created by T361 scoped planning step.",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [],
+        "subtasks": [],
+        "testStrategy": "",
+        "createdAt": "2026-02-18T05:10:27.913821Z",
+        "createdAtMs": 1771391427913,
+        "updatedAt": "2026-02-18T05:10:27.913821Z",
+        "updatedAtMs": 1771391427913
+      },
+      {
+        "id": 374,
+        "title": "T374 — FAOSale dashboard: data model + refresh policy",
+        "description": "Define dashboard data model (sale phase, caps, minted/sold/raised, finalize status, LP status), block/window refresh cadence, and edge-case handling.",
+        "details": "Created by T361 scoped planning step.",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [
+          373
+        ],
+        "subtasks": [],
+        "testStrategy": "",
+        "createdAt": "2026-02-18T05:10:27.913821Z",
+        "createdAtMs": 1771391427913,
+        "updatedAt": "2026-02-18T05:10:27.913821Z",
+        "updatedAtMs": 1771391427913
+      },
+      {
+        "id": 375,
+        "title": "T375 — FAOSale dashboard: backend read adapter",
+        "description": "Implement read-only adapter/service to query Gnosis RPC/contracts and expose normalized JSON for dashboard.",
+        "details": "Created by T361 scoped planning step.",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [
+          374
+        ],
+        "subtasks": [],
+        "testStrategy": "",
+        "createdAt": "2026-02-18T05:10:27.913821Z",
+        "createdAtMs": 1771391427913,
+        "updatedAt": "2026-02-18T05:10:27.913821Z",
+        "updatedAtMs": 1771391427913
+      },
+      {
+        "id": 376,
+        "title": "T376 — FAOSale dashboard: UI panels + states",
+        "description": "Build dashboard views for token/sale/liquidity status with loading/error states and source timestamps.",
+        "details": "Created by T361 scoped planning step.",
+        "priority": "medium",
+        "status": "pending",
+        "dependencies": [
+          375
+        ],
+        "subtasks": [],
+        "testStrategy": "",
+        "createdAt": "2026-02-18T05:10:27.913821Z",
+        "createdAtMs": 1771391427913,
+        "updatedAt": "2026-02-18T05:10:27.913821Z",
+        "updatedAtMs": 1771391427913
+      },
+      {
+        "id": 377,
+        "title": "T377 — FAOSale dashboard: verification + runbook",
+        "description": "Add verification checklist against on-chain values and document runbook for operators.",
+        "details": "Created by T361 scoped planning step.",
+        "priority": "medium",
+        "status": "pending",
+        "dependencies": [
+          376
+        ],
+        "subtasks": [],
+        "testStrategy": "",
+        "createdAt": "2026-02-18T05:10:27.913821Z",
+        "createdAtMs": 1771391427913,
+        "updatedAt": "2026-02-18T05:10:27.913821Z",
+        "updatedAtMs": 1771391427913
+      },
+      {
+        "id": 378,
+        "title": "T378 — Bonds alignment: inventory current Proposal 22 bond data paths",
+        "description": "Capture where proposal-22 bond metadata lives today (contracts, scripts, docs, dashboard adapters) and identify canonical vs legacy fields.",
+        "details": "Spawned from T362 parent planner during execution.\n2026-02-18: Unblocked child execution lane by removing parent dependency on T362; parent acceptance requires first child completion.",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [],
+        "subtasks": [],
+        "testStrategy": ""
+      },
+      {
+        "id": 379,
+        "title": "T379 — Bonds alignment: define canonical bond schema + mapping",
+        "description": "Define canonical bond representation for FutarchyArbitrator and explicit mapping/migration rules from current format.",
+        "details": "Spawned from T362 parent planner during execution.",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [
+          378
+        ],
+        "subtasks": [],
+        "testStrategy": ""
+      },
+      {
+        "id": 380,
+        "title": "T380 — Bonds alignment: implement adapter changes + migration script",
+        "description": "Implement code changes to emit/read canonical bond schema and add safe one-shot migration utility with dry-run output.",
+        "details": "Spawned from T362 parent planner during execution.",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [
+          379
+        ],
+        "subtasks": [],
+        "testStrategy": ""
+      },
+      {
+        "id": 381,
+        "title": "T381 — Bonds alignment: verification, rollback notes, and runbook",
+        "description": "Verify migrated data paths end-to-end, document rollback strategy, and publish operator runbook evidence.",
+        "details": "Spawned from T362 parent planner during execution.",
+        "priority": "medium",
+        "status": "pending",
+        "dependencies": [
+          380
+        ],
+        "subtasks": [],
+        "testStrategy": ""
+      },
+      {
+        "id": 382,
+        "title": "T382 — TownHall PR fork/connect: inventory current repo/runtime wiring",
+        "description": "Inventory sx-monorepo/TownHall integration points, current :3001 runtime wiring, env/config requirements, and bonds-related code touchpoints.",
+        "priority": "high",
+        "status": "done",
+        "dependencies": [],
+        "subtasks": [],
+        "updatedAt": "2026-02-18T05:25:20.336279Z",
+        "updatedAtMs": 1771392320334,
+        "completedAtMs": 1771392320334,
+        "completedAt": "2026-02-18T05:25:20.336279Z",
+        "details": "Done 2026-02-18T05: runtime/repo wiring inventory documented in docs/t382-townhall-runtime-inventory.md with service/process evidence and endpoint map."
+      },
+      {
+        "id": 383,
+        "title": "T383 — TownHall PR fork/connect: canonical bonds-in-proposals design mapping",
+        "description": "Define implementation mapping from current proposal model to bonds-in-proposals requirement with explicit data/schema/api deltas.",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [],
+        "subtasks": [],
+        "updatedAt": "2026-02-18T05:23:56Z",
+        "updatedAtMs": 1771392236736
+      },
+      {
+        "id": 384,
+        "title": "T384 — TownHall PR fork/connect: implementation plan + patch draft",
+        "description": "Prepare concrete implementation checklist and unified diff draft for fork/connect and bonds insertion paths.",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [],
+        "subtasks": [],
+        "updatedAt": "2026-02-18T05:23:56Z",
+        "updatedAtMs": 1771392236736
+      },
+      {
+        "id": 385,
+        "title": "T385 — TownHall PR fork/connect: verification checklist and operator runbook",
+        "description": "Define verification steps, rollback notes, and runbook for :3001 deployment validation.",
+        "priority": "medium",
+        "status": "pending",
+        "dependencies": [],
+        "subtasks": [],
+        "updatedAt": "2026-02-18T05:23:56Z",
+        "updatedAtMs": 1771392236736
+      },
+      {
+        "id": 386,
+        "title": "T386 — CEO ops scorecard: KPI inventory + ownership map",
+        "description": "Inventory current metrics, owners, and data sources across task worker/dashboard/cron for CEO-level weekly scorecard.",
+        "details": "Child task created during T364 execution-time planning.",
+        "priority": "high",
+        "status": "done",
+        "dependencies": [],
+        "subtasks": [],
+        "testStrategy": "Deliver artifact under docs/ with concrete checklist and evidence.",
+        "updatedAt": "2026-02-18T05:29:23.622696Z",
+        "updatedAtMs": 1771392563622,
+        "completedAtMs": 1771392563622
+      },
+      {
+        "id": 387,
+        "title": "T387 — CEO ops cadence: weekly operating review template + agenda",
+        "description": "Draft deterministic weekly WBR cadence template covering delivery, risk, incidents, and dependency asks.",
+        "details": "Child task created during T364 execution-time planning.",
+        "priority": "medium",
+        "status": "pending",
+        "dependencies": [],
+        "subtasks": [],
+        "testStrategy": "Deliver artifact under docs/ with concrete checklist and evidence.",
+        "updatedAt": "2026-02-18T05:29:08.483920Z",
+        "updatedAtMs": 1771392548483
+      },
+      {
+        "id": 388,
+        "title": "T388 — CEO ops visibility: dashboard governance checklist",
+        "description": "Define dashboard governance checks: source-of-truth, freshness SLOs, ownership, and escalation paths.",
+        "details": "Child task created during T364 execution-time planning.",
+        "priority": "medium",
+        "status": "pending",
+        "dependencies": [],
+        "subtasks": [],
+        "testStrategy": "Deliver artifact under docs/ with concrete checklist and evidence.",
+        "updatedAt": "2026-02-18T05:29:08.483920Z",
+        "updatedAtMs": 1771392548483
+      },
+      {
+        "id": 389,
+        "title": "T389 — CEO ops execution lane: dependency escalation protocol",
+        "description": "Create dependency escalation protocol to convert blockers into one clear ask with SLA and owner.",
+        "details": "Child task created during T364 execution-time planning.",
+        "priority": "medium",
+        "status": "pending",
+        "dependencies": [],
+        "subtasks": [],
+        "testStrategy": "Deliver artifact under docs/ with concrete checklist and evidence.",
+        "updatedAt": "2026-02-18T05:29:08.483920Z",
+        "updatedAtMs": 1771392548483
+      },
+      {
+        "id": 390,
+        "title": "T390 — ClawBots inter-communication: baseline inventory + guardrails",
+        "description": "Capture current-state inter-bot communication best practices and constraints; produce baseline artifact.",
+        "details": "Deliverable: docs/t390-clawbots-intercom-baseline.md",
+        "priority": "high",
+        "status": "done",
+        "dependencies": [
+          365
+        ],
+        "subtasks": [],
+        "testStrategy": "Artifact exists and lists guardrails + next lanes.",
+        "startedAtMs": 1771392701377,
+        "updatedAtMs": 1771392701377,
+        "completedAtMs": 1771392701377,
+        "updatedAt": "2026-02-18T05:31:41Z",
+        "completedAt": "2026-02-18T05:31:41Z"
+      },
+      {
+        "id": 391,
+        "title": "T391 — ClawBots inter-communication: handoff contract spec",
+        "description": "Define parent/sub-agent handoff schema, ownership, timeout behavior, and acceptance contract.",
+        "details": "Target artifact: docs/clawbots-handoff-contract.md",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [
+          390
+        ],
+        "subtasks": [],
+        "testStrategy": "Spec includes request/response fields, timeout policy, and merge ownership."
+      },
+      {
+        "id": 392,
+        "title": "T392 — ClawBots inter-communication: anti-loop + escalation policy",
+        "description": "Document anti-loop rules for bot-to-bot channels and escalation path for blocked dependencies.",
+        "details": "Target artifact: docs/clawbots-anti-loop-policy.md",
+        "priority": "medium",
+        "status": "pending",
+        "dependencies": [
+          391
+        ],
+        "subtasks": [],
+        "testStrategy": "Policy includes loop-prevention rules, allowed channels, and escalation triggers."
+      },
+      {
+        "id": 393,
+        "title": "T393 — ClawBots inter-communication: verification checklist + runbook wiring",
+        "description": "Create completion checklist for child outputs and integrate references into operational runbook docs.",
+        "details": "Target artifact: docs/clawbots-verification-checklist.md",
+        "priority": "medium",
+        "status": "pending",
+        "dependencies": [
+          392
+        ],
+        "subtasks": [],
+        "testStrategy": "Checklist enforces summary, diff-if-code, and explicit next steps."
+      },
+      {
+        "id": 394,
+        "title": "T394 — Telegram ingestion: baseline path audit + failure modes",
+        "priority": "high",
+        "status": "done",
+        "dependencies": [
+          366
+        ],
+        "description": "Audit current Telegram group ingestion path end-to-end (allowlist/groupPolicy/session routing/history visibility), capture concrete failure modes and immediate hardening checklist.",
+        "subtasks": [],
+        "testStrategy": "",
+        "startedAtMs": 1771392848130,
+        "updatedAtMs": 1771392848130,
+        "completedAtMs": 1771392848130,
+        "details": "Baseline audit completed: identified key fragilities (history backfill visibility, sender-id authorization drift, and evidence gaps). Established hardening order: auth/routing guard first, then verification runbook."
+      },
+      {
+        "id": 395,
+        "title": "T395 — Telegram ingestion: hardening implementation slices",
+        "priority": "high",
+        "status": "pending",
+        "dependencies": [
+          394
+        ],
+        "description": "Implement robustness fixes for Telegram group ingestion (auth/routing guards, deterministic evidence capture, and low-noise diagnostics).",
+        "subtasks": [],
+        "testStrategy": ""
+      },
+      {
+        "id": 396,
+        "title": "T396 — Telegram ingestion: verification matrix + runbook",
+        "priority": "medium",
+        "status": "pending",
+        "dependencies": [
+          395
+        ],
+        "description": "Create deterministic verification matrix and operator runbook for Telegram group ingestion robustness, including rollback and evidence templates.",
+        "subtasks": [],
+        "testStrategy": ""
+      },
+      {
+        "id": 397,
+        "title": "T369 — Difficulty model rollout: test all and configure all",
+        "description": "Parent task: verify all four difficulty aliases and finalize runtime configuration + docs.",
+        "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [],
+        "subtasks": [],
+        "testStrategy": "Command evidence + config snapshot + pass/fail summary logged in TASK_LOG.",
+        "updatedAt": "2026-02-18T05:35:48Z",
+        "updatedAtMs": 1771392948541
+      },
+      {
+        "id": 398,
+        "title": "T370 — Validate config composition for difficulty aliases",
+        "description": "Recompose openclaw-config and validate schema/load for difficulty-high/medium/low/trivial.",
+        "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [
+          397
+        ],
+        "subtasks": [],
+        "testStrategy": "Command evidence + config snapshot + pass/fail summary logged in TASK_LOG.",
+        "updatedAt": "2026-02-18T05:35:48Z",
+        "updatedAtMs": 1771392948541
+      },
+      {
+        "id": 399,
+        "title": "T371 — Runtime smoke tests for all difficulty aliases",
+        "description": "Run deterministic prompt tests using each difficulty alias and capture latency/error outcomes.",
+        "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [
+          398
+        ],
+        "subtasks": [],
+        "testStrategy": "Command evidence + config snapshot + pass/fail summary logged in TASK_LOG.",
+        "updatedAt": "2026-02-18T05:35:48Z",
+        "updatedAtMs": 1771392948541
+      },
+      {
+        "id": 400,
+        "title": "T372 — Fallback chain verification per difficulty",
+        "description": "Force/observe fallback behavior and confirm safe degradation for each difficulty lane.",
+        "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [
+          399
+        ],
+        "subtasks": [],
+        "testStrategy": "Command evidence + config snapshot + pass/fail summary logged in TASK_LOG.",
+        "updatedAt": "2026-02-18T05:35:48Z",
+        "updatedAtMs": 1771392948541
+      },
+      {
+        "id": 401,
+        "title": "T373 — Agent mapping update to use difficulty aliases",
+        "description": "Map agents/lanes to difficulty aliases where appropriate and verify no broken model refs.",
+        "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [
+          398
+        ],
+        "subtasks": [],
+        "testStrategy": "Command evidence + config snapshot + pass/fail summary logged in TASK_LOG.",
+        "updatedAt": "2026-02-18T05:35:48Z",
+        "updatedAtMs": 1771392948541
+      },
+      {
+        "id": 402,
+        "title": "T374 — Update operator docs for difficulty-based model selection",
+        "description": "Document when to use each difficulty alias and expected quality/speed tradeoffs.",
+        "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
+        "status": "pending",
+        "priority": "medium",
+        "dependencies": [
+          400,
+          401
+        ],
+        "subtasks": [],
+        "testStrategy": "Command evidence + config snapshot + pass/fail summary logged in TASK_LOG.",
+        "updatedAt": "2026-02-18T05:35:48Z",
+        "updatedAtMs": 1771392948541
+      },
+      {
+        "id": 403,
+        "title": "T375 — Gateway restart + post-restart verification",
+        "description": "Restart gateway with new config and verify status healthy + model routing intact.",
+        "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [
+          400,
+          401
+        ],
+        "subtasks": [],
+        "testStrategy": "Command evidence + config snapshot + pass/fail summary logged in TASK_LOG.",
+        "updatedAt": "2026-02-18T05:35:48Z",
+        "updatedAtMs": 1771392948541
+      },
+      {
+        "id": 404,
+        "title": "T376 — Regression checks for key workflows after model config changes",
+        "description": "Run key flows (task worker, dashboard ops, one coding flow) to ensure no regressions.",
+        "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [
+          402,
+          403
+        ],
+        "subtasks": [],
+        "testStrategy": "Command evidence + config snapshot + pass/fail summary logged in TASK_LOG.",
+        "updatedAt": "2026-02-18T05:35:48Z",
+        "updatedAtMs": 1771392948541
+      },
+      {
+        "id": 405,
+        "title": "T377 — Final acceptance report for model difficulty configuration",
+        "description": "Publish concise acceptance report with evidence, risks, and next improvements.",
+        "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
+        "status": "pending",
+        "priority": "medium",
+        "dependencies": [
+          403,
+          404
+        ],
+        "subtasks": [],
+        "testStrategy": "Command evidence + config snapshot + pass/fail summary logged in TASK_LOG.",
+        "updatedAt": "2026-02-18T05:35:48Z",
+        "updatedAtMs": 1771392948541
       }
     ]
   }
