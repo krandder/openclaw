@@ -72,6 +72,7 @@ TIMERS=(
     gateway-degradation-watchdog.timer
     dashboard-watchdog.timer
     housekeeping-instance.timer
+    colony-self-update.timer
 )
 for tmr in "${TIMERS[@]}"; do
     if [ -f "${SYSTEMD_DIR}/${tmr}" ]; then

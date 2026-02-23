@@ -63,6 +63,9 @@ agents/*/sessions/*.jsonl
 # Host safety runtime state
 data/host-safety/
 
+# Self-update runtime state
+data/self-update/
+
 # All archived data (mixed sensitive content)
 .archive/data/
 .archive/scripts/bootstrap_secrets*

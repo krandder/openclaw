@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate JSON files
+        run: |
+          echo "--- Checking JSON validity ---"
+          FAIL=0
+          for f in $(find . -name '*.json' -not -path './.git/*' -not -path './node_modules/*'); do
+            if ! python3 -m json.tool "$f" > /dev/null 2>&1; then
+              echo "FAIL: $f"
+              FAIL=1
+            fi
+          done
+          if [ $FAIL -eq 1 ]; then exit 1; fi
+          echo "All JSON files valid"
+
+      - name: Validate symlinks resolve
+        run: |
+          echo "--- Checking root symlinks ---"
+          FAIL=0
+          for link in IDENTITY.md MEMORY.md HEARTBEAT.md USER.md \
+                      DELEGATION.md TASKS.md TASK_LOG.md TOOLS.md 5WHY.md memory; do
+            if [ -L "$link" ]; then
+              target=$(readlink "$link")
+              if [ ! -e "$link" ]; then
+                echo "BROKEN: $link -> $target"
+                FAIL=1
+              else
+                echo "OK: $link -> $target"
+              fi
+            else
+              echo "MISS: $link is not a symlink"
+              FAIL=1
+            fi
+          done
+          if [ $FAIL -eq 1 ]; then exit 1; fi
+
+      - name: Validate systemd units
+        run: |
+          echo "--- Checking systemd unit syntax ---"
+          FAIL=0
+          for unit in infra/host/systemd/*.service infra/host/systemd/*.timer; do
+            [ -f "$unit" ] || continue
+            # Basic syntax: must have [Unit] or [Timer] section
+            if ! grep -q '^\[' "$unit"; then
+              echo "FAIL: $unit has no sections"
+              FAIL=1
+            else
+              echo "OK: $(basename $unit)"
+            fi
+          done
+          if [ $FAIL -eq 1 ]; then exit 1; fi
+
+      - name: Validate Python syntax
+        run: |
+          echo "--- Checking Python scripts ---"
+          FAIL=0
+          for f in scripts/*.py; do
+            [ -f "$f" ] || continue
+            if ! python3 -m py_compile "$f" 2>&1; then
+              FAIL=1
+            fi
+          done
+          if [ $FAIL -eq 1 ]; then exit 1; fi
+          echo "All Python scripts compile"
+
+      - name: Validate agent structure
+        run: |
+          echo "--- Checking agent directories ---"
+          FAIL=0
+          for agent in hermes orchestrator coder coder-lite analyst main; do
+            if [ ! -f "agents/$agent/IDENTITY.md" ]; then
+              echo "MISS: agents/$agent/IDENTITY.md"
+              FAIL=1
+            fi
+            if [ ! -d "agents/$agent/agent" ]; then
+              echo "MISS: agents/$agent/agent/"
+              FAIL=1
+            fi
+            echo "OK: agents/$agent/"
+          done
+          if [ $FAIL -eq 1 ]; then exit 1; fi
+
+      - name: Check critical files exist
+        run: |
+          echo "--- Checking critical files ---"
+          for f in AGENTS.md SOUL.md README.md \
+                   team/DELEGATION.md team/TASKS.md \
+                   .taskmaster/tasks/tasks.json \
+                   cron/jobs.json; do
+            if [ ! -e "$f" ]; then
+              echo "MISS: $f"
+              exit 1
+            fi
+            echo "OK: $f"
+          done

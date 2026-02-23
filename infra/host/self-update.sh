@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# self-update.sh — Pull latest from origin/main and apply changes safely.
+#
+# Safe restart strategy:
+#   1. git pull is always safe (fast-forward only)
+#   2. systemd unit installs + daemon-reload are always safe (no restart)
+#   3. Non-critical services (watchdogs, timers, dashboard) restart immediately
+#   4. Critical services (gateway, chromium) get a restart QUEUED — a flag file
+#      is written and the restart happens only during a safe window:
+#      - No active agent sessions (no openclaw agent processes running)
+#      - Or manual trigger via: self-update.sh --restart-now
+#
+# Usage:
+#   bash infra/host/self-update.sh           # normal: pull, install, safe restarts
+#   bash infra/host/self-update.sh --restart-now   # force pending restarts immediately
+#   bash infra/host/self-update.sh --check         # just check, don't pull
+#
+# Designed to run as a cron job (e.g., every 5 minutes).
+
+set -euo pipefail
+
+WORKSPACE="$(cd "$(dirname "$0")/../.." && pwd)"
+SYSTEMD_DIR="${HOME}/.config/systemd/user"
+UNIT_SRC="${WORKSPACE}/infra/host/systemd"
+STATE_DIR="${WORKSPACE}/data/self-update"
+RESTART_QUEUE="${STATE_DIR}/restart-queue.json"
+LAST_RUN="${STATE_DIR}/last-run.json"
+
+# Services that can be restarted without user impact
+SAFE_TO_RESTART=(
+    dashboard-watchdog.timer
+    gateway-degradation-watchdog.timer
+    housekeeping-instance.timer
+    snapshot-link-signer-dashboard.service
+    task-dashboard.service
+)
+
+# Services where restart = downtime. Queue these.
+CRITICAL_SERVICES=(
+    openclaw-gateway.service
+    openclaw-chromium.service
+    codex-telegram-bot.service
+    claude-telegram-bot.service
+    whatsapp-personal-listener.service
+)
+
+mkdir -p "${STATE_DIR}"
+
+log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*"; }
+
+# --- Check for pending restarts ---
+process_restart_queue() {
+    if [ ! -f "$RESTART_QUEUE" ]; then return 0; fi
+
+    local queue
+    queue=$(cat "$RESTART_QUEUE")
+    if [ "$queue" = "[]" ] || [ -z "$queue" ]; then
+        rm -f "$RESTART_QUEUE"
+        return 0
+    fi
+
+    # Check if it's safe to restart critical services
+    local agents_running
+    agents_running=$(pgrep -fc "openclaw.*agent" 2>/dev/null || echo 0)
+
+    if [ "$agents_running" -gt 0 ] && [ "${1:-}" != "--restart-now" ]; then
+        log "SKIP: ${agents_running} agent session(s) active. Restart queued."
+        return 0
+    fi
+
+    log "Processing restart queue..."
+    # Parse JSON array of service names
+    for svc in $(echo "$queue" | python3 -c "import sys,json; [print(s) for s in json.load(sys.stdin)]" 2>/dev/null); do
+        log "Restarting: ${svc}"
+        systemctl --user restart "${svc}" 2>/dev/null && log "OK: ${svc}" || log "FAIL: ${svc}"
+    done
+
+    rm -f "$RESTART_QUEUE"
+    log "Restart queue cleared."
+}
+
+# --- Handle --restart-now ---
+if [ "${1:-}" = "--restart-now" ]; then
+    process_restart_queue --restart-now
+    exit 0
+fi
+
+# --- Handle --check ---
+if [ "${1:-}" = "--check" ]; then
+    cd "$WORKSPACE"
+    git fetch origin main --quiet
+    if git diff --quiet HEAD origin/main; then
+        log "Up to date."
+    else
+        log "Updates available:"
+        git log --oneline HEAD..origin/main
+    fi
+    if [ -f "$RESTART_QUEUE" ]; then
+        log "Pending restarts: $(cat "$RESTART_QUEUE")"
+    fi
+    exit 0
+fi
+
+# --- Main update flow ---
+cd "$WORKSPACE"
+
+# 1. Fetch and check for updates
+git fetch origin main --quiet 2>/dev/null
+if git diff --quiet HEAD origin/main 2>/dev/null; then
+    # No changes, but still check restart queue
+    process_restart_queue
+    exit 0
+fi
+
+log "Updates found. Pulling..."
+BEFORE=$(git rev-parse HEAD)
+
+# 2. Pull (fast-forward only — never creates merge commits)
+if ! git pull --ff-only origin main 2>/dev/null; then
+    log "FAIL: git pull --ff-only failed. Manual intervention needed."
+    exit 1
+fi
+
+AFTER=$(git rev-parse HEAD)
+log "Updated: ${BEFORE:0:7} -> ${AFTER:0:7}"
+
+# 3. Find changed files
+CHANGED=$(git diff --name-only "$BEFORE" "$AFTER")
+
+# 4. If systemd units changed, install them
+if echo "$CHANGED" | grep -q "^infra/host/systemd/"; then
+    log "Systemd units changed. Installing..."
+    for unit in "${UNIT_SRC}"/*.service "${UNIT_SRC}"/*.timer; do
+        [ -f "$unit" ] || continue
+        cp "$unit" "${SYSTEMD_DIR}/$(basename "$unit")"
+    done
+    systemctl --user daemon-reload
+    log "Daemon reloaded."
+
+    # Determine which services need restart
+    NEEDS_SAFE_RESTART=()
+    NEEDS_CRITICAL_RESTART=()
+
+    for changed_file in $(echo "$CHANGED" | grep "^infra/host/systemd/"); do
+        unit_name=$(basename "$changed_file")
+        # Check if it's a critical service
+        is_critical=false
+        for crit in "${CRITICAL_SERVICES[@]}"; do
+            if [ "$unit_name" = "$crit" ]; then
+                is_critical=true
+                break
+            fi
+        done
+        if $is_critical; then
+            NEEDS_CRITICAL_RESTART+=("$unit_name")
+        else
+            NEEDS_SAFE_RESTART+=("$unit_name")
+        fi
+    done
+
+    # Restart safe services immediately
+    for svc in "${NEEDS_SAFE_RESTART[@]:-}"; do
+        [ -z "$svc" ] && continue
+        log "Restarting (safe): ${svc}"
+        systemctl --user restart "${svc}" 2>/dev/null || true
+    done
+
+    # Queue critical service restarts
+    if [ ${#NEEDS_CRITICAL_RESTART[@]} -gt 0 ]; then
+        # Merge with existing queue
+        EXISTING="[]"
+        [ -f "$RESTART_QUEUE" ] && EXISTING=$(cat "$RESTART_QUEUE")
+        python3 -c "
+import json, sys
+existing = json.loads('${EXISTING}')
+new = $(python3 -c "import json; print(json.dumps([s for s in [$(printf '"%s",' "${NEEDS_CRITICAL_RESTART[@]}")] if s]))")
+merged = list(set(existing + new))
+print(json.dumps(merged))
+" > "$RESTART_QUEUE"
+        log "QUEUED critical restarts: ${NEEDS_CRITICAL_RESTART[*]}"
+        log "Will restart when no agent sessions are active."
+    fi
+fi
+
+# 5. Try to process any queued restarts
+process_restart_queue
+
+# 6. Record update
+python3 -c "
+import json, datetime
+print(json.dumps({
+    'timestamp': datetime.datetime.utcnow().isoformat() + 'Z',
+    'before': '${BEFORE}',
+    'after': '${AFTER}',
+    'changed_files': $(echo "$CHANGED" | python3 -c "import sys,json; print(json.dumps(sys.stdin.read().strip().split('\n')))")
+}, indent=2))
+" > "$LAST_RUN"
+
+log "Self-update complete."
