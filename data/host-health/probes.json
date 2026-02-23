@@ -1,0 +1,32 @@
+{
+  "cpu": {
+    "load1": 2.60009765625,
+    "load15": 1.87841796875,
+    "load5": 2.1259765625
+  },
+  "disk": {
+    "freeBytes": 9547730944,
+    "totalBytes": 32162967552,
+    "usedBytes": 22598459392,
+    "usedPct": 70.26
+  },
+  "findings": [],
+  "mem": {
+    "memAvailableKb": 5405572,
+    "memAvailablePct": 67.5,
+    "memTotalKb": 8008656
+  },
+  "ports": {
+    "listening": [
+      "100.71.71.17:3000",
+      "127.0.0.1:18801"
+    ]
+  },
+  "services": {
+    "openclaw-chromium.service": "active",
+    "openclaw-gateway.service": "active",
+    "task-dashboard.service": "active",
+    "whatsapp-personal-listener.service": "active"
+  },
+  "ts": "2026-02-21T21:36:16Z"
+}

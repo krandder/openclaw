@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "updatedAt": "2026-02-16T03:30:00Z",
+  "entities": [
+    {
+      "entityId": "person.kelvin",
+      "type": "person",
+      "display": "Kelvin",
+      "aliases": [
+        "Kas",
+        "kelvin",
+        "@azsantosk"
+      ],
+      "notes": "Primary user"
+    },
+    {
+      "entityId": "person.jose_benfati",
+      "type": "person",
+      "display": "Jose Benfati",
+      "aliases": [
+        "Jose",
+        "Benfati"
+      ],
+      "notes": "Business partner approved for professional topics"
+    },
+    {
+      "entityId": "agent.hermes",
+      "type": "agent",
+      "display": "Hermes",
+      "aliases": [
+        "hermes",
+        "@azhermes_bot"
+      ],
+      "notes": "Primary OpenClaw assistant"
+    },
+    {
+      "entityId": "agent.kasclaudebot",
+      "type": "agent",
+      "display": "@kasclaudebot",
+      "aliases": [
+        "kasclaudebot"
+      ],
+      "notes": "Fallback Telegram bot"
+    },
+    {
+      "entityId": "project.futarchy_labs",
+      "type": "project",
+      "display": "Futarchy Labs",
+      "aliases": [
+        "FAO",
+        "futarchy-fi"
+      ],
+      "notes": "Core product/org context"
+    }
+  ]
+}

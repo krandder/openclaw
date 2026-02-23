@@ -1,0 +1,15 @@
+01. 33667 | neighbors=31 | wmad_pnl=673.9312
+02. 33602 | neighbors=69 | wmad_pnl=712.2924
+03. 34692 | neighbors=122 | wmad_pnl=722.9062
+04. 34433 | neighbors=87 | wmad_pnl=723.4561
+05. 33668 | neighbors=40 | wmad_pnl=736.8837
+06. 35837 | neighbors=112 | wmad_pnl=742.6861
+07. 34936 | neighbors=68 | wmad_pnl=771.5621
+08. 34969 | neighbors=146 | wmad_pnl=799.7138
+09. 35672 | neighbors=120 | wmad_pnl=842.1403
+10. 31426 | neighbors=119 | wmad_pnl=877.1071
+11. 35901 | neighbors=211 | wmad_pnl=882.5941
+12. 36937 | neighbors=66 | wmad_pnl=882.9252
+13. 32725 | neighbors=32 | wmad_pnl=896.5132
+14. 35972 | neighbors=120 | wmad_pnl=907.8581
+15. 35640 | neighbors=156 | wmad_pnl=910.4225

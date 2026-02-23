@@ -1,0 +1,599 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "id": "544fc9bb-a480-46d1-a405-f4bbfd026406",
+      "agentId": "main",
+      "name": "Daily GTD check-in with kas (9am UTC-3)",
+      "enabled": true,
+      "createdAtMs": 1769868617673,
+      "updatedAtMs": 1771644159282,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 9 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "next-heartbeat",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "You are a scheduled daily check-in reminder.\n\nWrite the exact Telegram message to /tmp/cron_out.txt (short GTD-style): ask Kas for (1) top 1–3 priorities today, (2) blockers, (3) quick inbox capture.\n\nIdempotency / dedup:\n- Run: python3 /home/ubuntu/.openclaw/workspace/scripts/outbound_dedup.py --job 544fc9bb-a480-46d1-a405-f4bbfd026406 --window-seconds 3600 --text-file /tmp/cron_out.txt\n- If it prints NO_SEND, output exactly NO_REPLY.\n\nThen read /tmp/cron_out.txt. If it is exactly NO_REPLY, do nothing.\nOtherwise send to Kas via message tool with notifications disabled:\n  message(action=send, channel=telegram, target=1129753305, silent=true, message=<text>)\nThen output exactly NO_REPLY.",
+        "timeoutSeconds": 120,
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "thinking": "low",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "state": {
+        "nextRunAtMs": 1771675200000,
+        "lastRunAtMs": 1771644154520,
+        "lastStatus": "ok",
+        "lastDurationMs": 4762,
+        "consecutiveErrors": 0
+      },
+      "delivery": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "5d814c8f-5621-459d-b692-a507497243e4",
+      "agentId": "main",
+      "name": "Daily accountability update to Adriana (mid-afternoon UTC-3)",
+      "enabled": false,
+      "createdAtMs": 1769868617696,
+      "updatedAtMs": 1769869537902,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 15 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "next-heartbeat",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Send Adriana a concise accountability update about kas on Telegram (id 5824402579). If no concrete task progress is known, ask her if she has seen progress today and what kas told her. Avoid sensitive/private details; include status + small details + blockers."
+      },
+      "state": {},
+      "delivery": {
+        "mode": "announce"
+      }
+    },
+    {
+      "id": "e4519931-d5e2-47f3-b41e-16ba4adc84dc",
+      "agentId": "main",
+      "name": "Daily accountability update to Adriana (night UTC-3)",
+      "enabled": false,
+      "createdAtMs": 1769868617713,
+      "updatedAtMs": 1769869537922,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 22 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "next-heartbeat",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Send Adriana a short night check-in on Telegram (id 5824402579): ask if kas completed his top tasks today and note any blockers. Avoid sensitive/private details."
+      },
+      "state": {},
+      "delivery": {
+        "mode": "announce"
+      }
+    },
+    {
+      "id": "8ae76920-6ca1-4235-9c73-65d0da1b3f63",
+      "agentId": "main",
+      "name": "[TO: Kas] Browser debug updates (COMPLETED)",
+      "enabled": false,
+      "createdAtMs": 1770770276946,
+      "updatedAtMs": 1770779356624,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 1770775173983
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "systemEvent",
+        "text": "[TO: Kas] Send browser-debug progress update. Include: (1) hypothesis tested, (2) exact action/command run, (3) result/evidence (log line or command output), (4) conclusion, (5) next experiment. If no new evidence, state exact blocker/dependency. If 3 consecutive no-delta updates, send 'BLOCKED' + top 3 root-cause candidates + missing access/info + one concrete ask to Kas."
+      },
+      "state": {
+        "lastRunAtMs": 1770779073987,
+        "lastStatus": "ok",
+        "lastDurationMs": 16679,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "c56852f2-9cca-4ad8-99dc-9800ee1bb33a",
+      "agentId": "main",
+      "name": "Kas progress update every 10min (until resolved)",
+      "enabled": false,
+      "createdAtMs": 1770996948485,
+      "updatedAtMs": 1771007504951,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 1770997818662
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "systemEvent",
+        "text": "[TO: Kas] 5-minute progress update required. Include: (1) Hypothesis being tested, (2) Exact action run, (3) Result/evidence (log line/config key+value/command outcome), (4) Conclusion, (5) Next experiment. If no new evidence since last update, state exact blocking dependency. If this is the 3rd consecutive no-delta update, send BLOCKED with top 3 root-cause candidates, missing access/info, and one concrete request to Kas. Never send this proactive stream to Jose."
+      },
+      "state": {
+        "lastRunAtMs": 1771007418666,
+        "lastStatus": "ok",
+        "lastDurationMs": 7803,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "f882cf04-9d94-468f-87b2-561cf8aaa834",
+      "agentId": "main",
+      "name": "Host safety guardrail monitor (Kas)",
+      "enabled": true,
+      "createdAtMs": 1771004565672,
+      "updatedAtMs": 1771650182492,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 1771004565672
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Run: python3 /home/ubuntu/.openclaw/workspace/scripts/host_safety_probe.py\nReturn exactly its stdout (likely NO_REPLY).",
+        "timeoutSeconds": 20,
+        "thinking": "low",
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1771650173141,
+        "lastStatus": "error",
+        "lastDurationMs": 9351,
+        "consecutiveErrors": 1,
+        "nextRunAtMs": 1771650465672,
+        "lastError": "Error: All models failed (2): openai-codex/gpt-5.3-codex-spark: ⚠️ API rate limit reached. Please try again later. (rate_limit) | openai-codex/gpt-5.3-codex: No available auth profile for openai-codex (all in cooldown or unavailable). (rate_limit)"
+      }
+    },
+    {
+      "id": "a79546d4-b303-4bf5-938b-b972a6b2ebeb",
+      "agentId": "orchestrator",
+      "name": "Task worker",
+      "enabled": true,
+      "createdAtMs": 1771010382517,
+      "updatedAtMs": 1771650339002,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 600000,
+        "anchorMs": 1771190440774
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Use Taskmaster as source of truth at /home/ubuntu/.openclaw/workspace/.taskmaster/tasks/tasks.json.\nReference systemic-improvement policy at /home/ubuntu/.openclaw/workspace/5WHY.md.\n\nTask worker contract v3 (strict + anti-premature-block):\n- Run budget: finish this run in under 8 minutes.\n- Execute one meaningful step for exactly one selected task.\n- End with exactly one machine envelope line:\n  TASK_ENVELOPE: {json}\n- Allowed envelope status values only: done | blocked | continue | pivot.\n  - continue = some_progress (continue same task next turn)\n  - pivot = alternate deterministic approach next turn\n- needs_input is forbidden in this worker.\n\nDeterministic preflight:\n1) python3 /home/ubuntu/.openclaw/workspace/scripts/safe_mode_guard.py --block-level critical\n   - If it prints NO_REPLY, emit envelope with taskId=0 status=blocked reasonCode=safe_mode_critical blocker=safe_mode_critical blockerType=safe_mode and stop.\n2) python3 /home/ubuntu/.openclaw/workspace/scripts/lane_lease_reclaim.py --grace-sec 30\n3) LANE_AUTO_CLAIM=1 python3 /home/ubuntu/.openclaw/workspace/scripts/task_picker_idempotent.py --json --with-plan --with-schedule\n   - If NO_TASK, emit envelope with taskId=0 status=done reasonCode=no_runnable_tasks and stop.\n4) python3 /home/ubuntu/.openclaw/workspace/scripts/task_timebox_guard.py --max-minutes 40 --skip-safe-mode --safe-block-level critical\n5) python3 /home/ubuntu/.openclaw/workspace/scripts/lane_heartbeat.py --task-id <selectedTaskId>\n6) Emit one explicit marker before meaningful work:\n   SELECTED_TASK: T<id>\n\nExecution ladder before blocked (required for runtime blockers):\nA) Attempt primary deterministic path for the selected task.\nB) If A fails, attempt one fallback/minimal variant that could still advance acceptance.\nC) Only mark blocked after A+B both fail on the same concrete prerequisite.\n- Exception: blockerType=policy|human|safe_mode may block immediately when evidence is explicit.\n- For transient runtime issues, prefer continue/pivot with blockerType=runtime_transient + retryAfterSec.\n\nBlocker taxonomy (required when blocked):\n- runtime_transient: external/transient issue likely recoverable soon.\n- runtime_hard: deterministic prerequisite missing after A+B attempts.\n- policy: restricted by explicit policy/rule.\n- human: missing credential/decision/human-owned dependency.\n- safe_mode: host safety guard active.\n\nExecution policy:\n- Subagents are disabled in this phase: do not call sessions_spawn or sessions_send.\n- Never ask for permission. Keep autonomy.\n- Keep writes deterministic (tasks.json + TASK_LOG via scripts).\n- If done criteria are met: set status=done + completedAtMs.\n- If progress but not done: keep status in-progress and use continue or pivot.\n- blocked should be rare and must include concrete evidence from failed attempts.\n\nMachine envelope schema (single line, strict):\nTASK_ENVELOPE: {\"v\":1,\"taskId\":123,\"status\":\"continue\",\"summary\":\"what changed\",\"next\":\"next deterministic step\",\"reasonCode\":\"progress\",\"blocker\":\"optional\",\"blockerType\":\"runtime_transient\",\"retryAfterSec\":300}\nRules:\n- taskId must match selected task (except no-runnable/safe-mode uses taskId=0).\n- blocked requires blocker + blockerType.\n- blockerType must be one of: runtime_transient|runtime_hard|policy|human|safe_mode.\n- retryAfterSec is optional, integer seconds, and required for runtime_transient when no hard stop exists.\n- Missing/invalid envelope is treated as runtime failure.\nCurrent time: Friday, February 20th, 2026 (UTC).\n",
+        "timeoutSeconds": 480,
+        "thinking": "low",
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex",
+          "cerebras/llama-3.3-70b",
+          "cerebras/zai-glm-4.7"
+        ]
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1771650338988,
+        "lastStatus": "error",
+        "lastDurationMs": 14,
+        "consecutiveErrors": 3,
+        "nextRunAtMs": 1771650640774,
+        "lastError": "Error: All models failed (2): openai-codex/gpt-5.3-codex-spark: Provider openai-codex is in cooldown (all profiles unavailable) (rate_limit) | openai-codex/gpt-5.3-codex: Provider openai-codex is in cooldown (all profiles unavailable) (rate_limit)"
+      }
+    },
+    {
+      "id": "4214bdeb-efe0-46bc-895f-3fdd8b760284",
+      "agentId": "orchestrator",
+      "name": "Progress update",
+      "enabled": false,
+      "createdAtMs": 1771010382533,
+      "updatedAtMs": 1771010476789,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 */2 * * *",
+        "tz": "America/New_York",
+        "staggerMs": 300000
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Send a concise progress report from TASKS.md + TASK_LOG.md: each task, status, % complete, blocker, next step, ETA.",
+        "timeoutSeconds": 120
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "telegram",
+        "to": "1129753305"
+      },
+      "state": {}
+    },
+    {
+      "id": "ef5d92b1-031c-40de-b95e-697915c92c9e",
+      "agentId": "orchestrator",
+      "name": "Tasks progress ping",
+      "enabled": false,
+      "createdAtMs": 1771010471870,
+      "updatedAtMs": 1771643779103,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 600000,
+        "anchorMs": 1771125388784
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Do this fast (<10s):\nRun: bash /home/ubuntu/.openclaw/workspace/scripts/progress_ping_run.sh\nReturn exactly its stdout (likely NO_REPLY).",
+        "timeoutSeconds": 60,
+        "thinking": "low",
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1771643778578,
+        "lastStatus": "ok",
+        "lastDurationMs": 525,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "6c273c8a-ab32-465e-95c3-7e6c801a2d99",
+      "agentId": "orchestrator",
+      "name": "Tasks digest (disabled; canonical reporter=ef5d92b1)",
+      "enabled": false,
+      "createdAtMs": 1771010471991,
+      "updatedAtMs": 1771047725169,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 1800000,
+        "anchorMs": 1771010471991
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Generate a delta-only tasks digest.\n\nRun:\n- cd /home/ubuntu/.openclaw/workspace\n- python3 scripts/taskmaster_sync.py\n- python3 scripts/task_digest_delta.py > /tmp/cron_out.txt\n\nIdempotency / dedup:\n- Run: python3 /home/ubuntu/.openclaw/workspace/scripts/outbound_dedup.py --job 6c273c8a-ab32-465e-95c3-7e6c801a2d99 --window-seconds 1800 --text-file /tmp/cron_out.txt\n- If it prints NO_SEND, output exactly NO_REPLY.\n\nThen read /tmp/cron_out.txt. If the output is exactly NO_REPLY, do nothing.\nOtherwise send it to Kas via message tool with notifications disabled:\n  message(action=send, channel=telegram, target=1129753305, silent=true, message=<digest>)\nThen output exactly NO_REPLY.",
+        "timeoutSeconds": 120
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {}
+    },
+    {
+      "id": "e44dba86-6544-497e-9d39-45dd678e71da",
+      "agentId": "orchestrator",
+      "name": "T17 WhatsApp followups digest (daily 09:00 UTC)",
+      "enabled": true,
+      "createdAtMs": 1771026797493,
+      "updatedAtMs": 1771644452686,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 9 * * *",
+        "tz": "UTC"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "You are a scheduled reminder. Generate the WhatsApp followups digest and report it concisely.\n\nSafe-mode gate:\n- python3 /home/ubuntu/.openclaw/workspace/scripts/safe_mode_guard.py -- python3 /home/ubuntu/.openclaw/workspace/scripts/whatsapp_digest.py --max 10 > /tmp/cron_out.txt\n\nIdempotency / dedup:\n- python3 /home/ubuntu/.openclaw/workspace/scripts/outbound_dedup.py --job e44dba86-6544-497e-9d39-45dd678e71da --window-seconds 3600 --text-file /tmp/cron_out.txt\n- If it prints NO_SEND, output exactly NO_REPLY.\n\nThen read /tmp/cron_out.txt. If it is exactly NO_REPLY, do nothing.\nOtherwise send it to Kas via message tool (silent):\n  message(action=send, channel=telegram, target=1129753305, silent=true, message=<digest>)\nThen output exactly NO_REPLY.\n\nIf the script errors, include the error and the likely fix in /tmp/cron_out.txt before dedup.",
+        "timeoutSeconds": 120,
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "thinking": "low",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "nextRunAtMs": 1771664400000,
+        "lastRunAtMs": 1771644452277,
+        "lastStatus": "ok",
+        "lastDurationMs": 409,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "3eeb71c9-20bb-4cb8-8b76-27d1059e6119",
+      "agentId": "orchestrator",
+      "name": "Dashboard change notifier (internal)",
+      "enabled": true,
+      "createdAtMs": 1771032788142,
+      "updatedAtMs": 1771650182741,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 900000,
+        "anchorMs": 1771536520803
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "systemEvent",
+        "text": "Run dashboard event watcher and surface any dashboard edits to Hermes (internal only; do not message Kas). Command: python3 /home/ubuntu/.openclaw/workspace/scripts/dashboard_event_watch.py",
+        "message": "Internal dashboard watcher (quiet).\\nRun: python3 /home/ubuntu/.openclaw/workspace/scripts/dashboard_event_watch.py > /tmp/cron_out.txt\\nIf /tmp/cron_out.txt is empty, output exactly NO_REPLY.\\nDo not send any user-facing messages.\\nIf non-empty, keep output concise and internal only.",
+        "timeoutSeconds": 90,
+        "thinking": "low",
+        "model": "openai-codex/gpt-5.1-mini"
+      },
+      "state": {
+        "nextRunAtMs": 1771650820803,
+        "lastRunAtMs": 1771650182739,
+        "lastStatus": "skipped",
+        "lastDurationMs": 2,
+        "consecutiveErrors": 0,
+        "lastError": "isolated job requires payload.kind=agentTurn"
+      },
+      "delivery": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "90ecc733-774a-4030-ae73-74d84d2e48c3",
+      "agentId": "orchestrator",
+      "name": "Idle watchdog (auto-start next task when idle)",
+      "enabled": false,
+      "createdAtMs": 1771178029901,
+      "updatedAtMs": 1771644462961,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 60000,
+        "anchorMs": 1771178029901
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "You are a scheduled internal watchdog (quiet).\n\nRun:\npython3 /home/ubuntu/.openclaw/workspace/scripts/idle_watchdog.py\n\nOutput exactly its stdout (should be NO_REPLY).",
+        "timeoutSeconds": 30,
+        "thinking": "low",
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1771644462023,
+        "lastStatus": "ok",
+        "lastDurationMs": 938,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "aefa4318-c522-49a9-a7c6-346a4fb77ed2",
+      "agentId": "orchestrator",
+      "name": "Dashboard SLO probe cadence",
+      "enabled": false,
+      "createdAtMs": 1771378314081,
+      "updatedAtMs": 1771531015635,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 1771378314081
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Run: python3 /home/ubuntu/.openclaw/workspace/scripts/dashboard_slo_probe.py\nReturn exactly stdout.",
+        "timeoutSeconds": 45,
+        "thinking": "low",
+        "model": "codex-cheap"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1771531014098,
+        "lastStatus": "ok",
+        "lastDurationMs": 1537,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "67d17231-fc53-4ac7-a845-2250b07b64c4",
+      "agentId": "orchestrator",
+      "name": "Lembrete cobrança Ingrid (acidente carro) - criar tarefa",
+      "enabled": true,
+      "createdAtMs": 1771438891155,
+      "updatedAtMs": 1771438891155,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 9 30 * *",
+        "tz": "UTC"
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "systemEvent",
+        "text": "Lembrete financeiro (cobrança Ingrid - acidente de carro): hoje é dia 30, criar/atualizar uma tarefa no Taskmaster para cobrar a parcela mensal da Ingrid. Contexto: acordo total com entrada de R$500 já paga; restam 8 parcelas de R$350 iniciando em 30/03 e seguindo todo dia 30. Não enviar apenas mensagem solta; registrar como tarefa com status e evidência no TASK_LOG. Se já quitado integralmente, marcar tarefa como done e encerrar lembretes."
+      },
+      "state": {
+        "nextRunAtMs": 1774861200000
+      }
+    },
+    {
+      "id": "10ab82a6-d585-4130-a5df-60a8ab1433ac",
+      "agentId": "orchestrator",
+      "name": "disk-watch:cleanup-plan-confirm",
+      "enabled": true,
+      "createdAtMs": 1771560622129,
+      "updatedAtMs": 1771650182972,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 21600000,
+        "anchorMs": 1771560622129
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "thinking": "low",
+        "timeoutSeconds": 180,
+        "message": "You are a scheduled disk-usage monitor.\nGoal: if root disk is high, propose a cleanup plan and ask Kas for confirmation in chat. Do NOT run cleanup commands automatically.\n\nRun these read-only checks:\n1) ROOT_PCT=$(df -P / | awk 'NR==2{gsub(\"%\", \"\", $5); print $5}')\n2) If ROOT_PCT is empty, output exactly NO_REPLY.\n3) Threshold: if ROOT_PCT < 88, output exactly NO_REPLY.\n\nIf ROOT_PCT >= 88:\n- Collect evidence:\n  - df -h /\n  - du -xhd1 /home/ubuntu 2>/dev/null | sort -h | tail -n 20\n  - du -xhd1 /var 2>/dev/null | sort -h | tail -n 20\n  - du -xhd1 /var/log 2>/dev/null | sort -h | tail -n 20\n  - journalctl --disk-usage 2>/dev/null || true\n\n- Compose a concise Telegram message in Portuguese with:\n  1) current root usage,\n  2) top contributors,\n  3) a safe cleanup plan (preview only; no execution),\n  4) explicit confirmation request from Kas:\n     \"Responda com 1 (aprovar limpeza segura), 2 (ajustar plano), ou 3 (ignorar por agora).\"\n\n- Idempotency guard:\n  - Write the final message to /tmp/disk_alert.txt\n  - Run:\n    python3 /home/ubuntu/.openclaw/workspace/scripts/outbound_dedup.py --job disk-watch-cleanup-plan-confirm --window-seconds 21600 --text-file /tmp/disk_alert.txt\n  - If it prints NO_SEND, output exactly NO_REPLY.\n\n- If SEND, deliver with message tool:\n  message(action=send, channel=telegram, target=1129753305, silent=true, message=<contents of /tmp/disk_alert.txt>)\n\n- After sending, output exactly NO_REPLY.",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "nextRunAtMs": 1771668622129,
+        "lastRunAtMs": 1771650182742,
+        "lastStatus": "error",
+        "lastDurationMs": 230,
+        "consecutiveErrors": 1,
+        "lastError": "Error: All models failed (2): openai-codex/gpt-5.3-codex-spark: Provider openai-codex is in cooldown (all profiles unavailable) (rate_limit) | openai-codex/gpt-5.3-codex: Provider openai-codex is in cooldown (all profiles unavailable) (rate_limit)"
+      }
+    },
+    {
+      "id": "439b3c8d-18a3-4541-9054-b4ae796d8b86",
+      "agentId": "orchestrator",
+      "name": "LLM CPU Hog Guard (safe renderer kill)",
+      "enabled": true,
+      "createdAtMs": 1771560762612,
+      "updatedAtMs": 1771650282903,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 120000,
+        "anchorMs": 1771560762612
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "You are the CPU safety janitor for this host.\n\nGoal:\n- Reduce sustained CPU pressure safely.\n- Use judgment, but only terminate processes that are explicitly safe by policy.\n\nHard safety policy:\n- You MAY terminate only Chromium renderer processes whose command includes BOTH:\n  - /snap/chromium/\n  - --type=renderer\n- You MUST NEVER terminate:\n  - openclaw-gateway\n  - any python process\n  - sshd/systemd/cloudflared/tailscaled\n  - chromium main/browser/gpu/utility processes without --type=renderer\n\nPer run steps:\n1) Collect signals:\n   - uptime\n   - python3 /home/ubuntu/.openclaw/workspace/scripts/host_safety_probe.py\n   - ps -eo pid,pcpu,etime,cmd --sort=-pcpu | head -n 120\n2) Count renderer processes and compute pressure:\n   - if load_ratio <= 1.5 AND renderer_count <= 12: do not kill anything.\n3) If pressure is high (load_ratio > 1.5 OR renderer_count > 12), choose up to 4 safe renderer candidates using judgment:\n   - prefer highest CPU first\n   - prefer older processes (etime >= 10m)\n   - avoid killing very new renderers when older candidates exist\n4) Terminate selected candidates gracefully:\n   - kill -TERM <pid>\n   - sleep 2\n   - if still alive, kill -KILL <pid>\n5) Append one JSON line audit event to:\n   /home/ubuntu/.openclaw/workspace/data/host-health/cpu_hog_llm_actions.jsonl\n   Include: ts, load1, load_ratio, renderer_count, selected_pids, killed_pids, reason.\n6) Output exactly NO_REPLY.\n\nConstraints:\n- Max 4 kills per run.\n- If no safe candidate, kill none.\n- Never ask for permission.",
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "thinking": "low",
+        "timeoutSeconds": 50,
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "delivery": {
+        "mode": "none",
+        "channel": "last"
+      },
+      "state": {
+        "nextRunAtMs": 1771650402612,
+        "lastRunAtMs": 1771650282659,
+        "lastStatus": "error",
+        "lastDurationMs": 244,
+        "consecutiveErrors": 2,
+        "lastError": "Error: All models failed (2): openai-codex/gpt-5.3-codex-spark: Provider openai-codex is in cooldown (all profiles unavailable) (rate_limit) | openai-codex/gpt-5.3-codex: Provider openai-codex is in cooldown (all profiles unavailable) (rate_limit)"
+      }
+    },
+    {
+      "id": "c4f5b762-b55b-4371-a95d-e7bf9da8e902",
+      "agentId": "orchestrator",
+      "name": "Lane occupancy guard (runnable-task aware)",
+      "enabled": true,
+      "createdAtMs": 1771596546961,
+      "updatedAtMs": 1771650247009,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 1771596546961
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "You are a scheduled lane occupancy guard.\n\n1) Run:\n   python3 /home/ubuntu/.openclaw/workspace/scripts/lane_occupancy_alert.py --min-lanes 2 > /tmp/cron_out.txt\n2) If /tmp/cron_out.txt is exactly NO_REPLY, output exactly NO_REPLY.\n3) Dedup (10-minute window):\n   python3 /home/ubuntu/.openclaw/workspace/scripts/outbound_dedup.py --job lane-occupancy-guard --window-seconds 600 --text-file /tmp/cron_out.txt\n   - If it prints NO_SEND, output exactly NO_REPLY.\n4) If SEND, deliver to Kas silently via message tool:\n   message(action=send, channel=telegram, target=1129753305, silent=true, message=<contents of /tmp/cron_out.txt>)\n5) Output exactly NO_REPLY.",
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "thinking": "low",
+        "timeoutSeconds": 60,
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "delivery": {
+        "mode": "none",
+        "channel": "last"
+      },
+      "state": {
+        "nextRunAtMs": 1771650546961,
+        "lastRunAtMs": 1771650246973,
+        "lastStatus": "error",
+        "lastDurationMs": 36,
+        "consecutiveErrors": 2,
+        "lastError": "Error: All models failed (2): openai-codex/gpt-5.3-codex-spark: Provider openai-codex is in cooldown (all profiles unavailable) (rate_limit) | openai-codex/gpt-5.3-codex: Provider openai-codex is in cooldown (all profiles unavailable) (rate_limit)"
+      }
+    },
+    {
+      "id": "312adc5b-2a55-4965-abdf-23216aa139a1",
+      "agentId": "orchestrator",
+      "name": "Task worker lane-2",
+      "enabled": true,
+      "createdAtMs": 1771614753425,
+      "updatedAtMs": 1771650341778,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 600000,
+        "anchorMs": 1771190740774
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Use Taskmaster as source of truth at /home/ubuntu/.openclaw/workspace/.taskmaster/tasks/tasks.json.\nReference systemic-improvement policy at /home/ubuntu/.openclaw/workspace/5WHY.md.\n\nTask worker contract v3 (strict + anti-premature-block):\n- Run budget: finish this run in under 8 minutes.\n- Execute one meaningful step for exactly one selected task.\n- End with exactly one machine envelope line:\n  TASK_ENVELOPE: {json}\n- Allowed envelope status values only: done | blocked | continue | pivot.\n  - continue = some_progress (continue same task next turn)\n  - pivot = alternate deterministic approach next turn\n- needs_input is forbidden in this worker.\n\nDeterministic preflight:\n1) python3 /home/ubuntu/.openclaw/workspace/scripts/safe_mode_guard.py --block-level critical\n   - If it prints NO_REPLY, emit envelope with taskId=0 status=blocked reasonCode=safe_mode_critical blocker=safe_mode_critical blockerType=safe_mode and stop.\n2) python3 /home/ubuntu/.openclaw/workspace/scripts/lane_lease_reclaim.py --grace-sec 30\n3) LANE_AUTO_CLAIM=1 python3 /home/ubuntu/.openclaw/workspace/scripts/task_picker_idempotent.py --json --with-plan --with-schedule\n   - If NO_TASK, emit envelope with taskId=0 status=done reasonCode=no_runnable_tasks and stop.\n4) python3 /home/ubuntu/.openclaw/workspace/scripts/task_timebox_guard.py --max-minutes 40 --skip-safe-mode --safe-block-level critical\n5) python3 /home/ubuntu/.openclaw/workspace/scripts/lane_heartbeat.py --task-id <selectedTaskId>\n6) Emit one explicit marker before meaningful work:\n   SELECTED_TASK: T<id>\n\nExecution ladder before blocked (required for runtime blockers):\nA) Attempt primary deterministic path for the selected task.\nB) If A fails, attempt one fallback/minimal variant that could still advance acceptance.\nC) Only mark blocked after A+B both fail on the same concrete prerequisite.\n- Exception: blockerType=policy|human|safe_mode may block immediately when evidence is explicit.\n- For transient runtime issues, prefer continue/pivot with blockerType=runtime_transient + retryAfterSec.\n\nBlocker taxonomy (required when blocked):\n- runtime_transient: external/transient issue likely recoverable soon.\n- runtime_hard: deterministic prerequisite missing after A+B attempts.\n- policy: restricted by explicit policy/rule.\n- human: missing credential/decision/human-owned dependency.\n- safe_mode: host safety guard active.\n\nExecution policy:\n- Subagents are disabled in this phase: do not call sessions_spawn or sessions_send.\n- Never ask for permission. Keep autonomy.\n- Keep writes deterministic (tasks.json + TASK_LOG via scripts).\n- If done criteria are met: set status=done + completedAtMs.\n- If progress but not done: keep status in-progress and use continue or pivot.\n- blocked should be rare and must include concrete evidence from failed attempts.\n\nMachine envelope schema (single line, strict):\nTASK_ENVELOPE: {\"v\":1,\"taskId\":123,\"status\":\"continue\",\"summary\":\"what changed\",\"next\":\"next deterministic step\",\"reasonCode\":\"progress\",\"blocker\":\"optional\",\"blockerType\":\"runtime_transient\",\"retryAfterSec\":300}\nRules:\n- taskId must match selected task (except no-runnable/safe-mode uses taskId=0).\n- blocked requires blocker + blockerType.\n- blockerType must be one of: runtime_transient|runtime_hard|policy|human|safe_mode.\n- retryAfterSec is optional, integer seconds, and required for runtime_transient when no hard stop exists.\n- Missing/invalid envelope is treated as runtime failure.\nCurrent time: Friday, February 20th, 2026 (UTC).\n",
+        "timeoutSeconds": 480,
+        "thinking": "low",
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex",
+          "cerebras/llama-3.3-70b",
+          "cerebras/zai-glm-4.7"
+        ]
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1771650341768,
+        "lastStatus": "error",
+        "lastDurationMs": 10,
+        "consecutiveErrors": 4,
+        "nextRunAtMs": 1771651241778,
+        "lastError": "Error: All models failed (2): openai-codex/gpt-5.3-codex-spark: Provider openai-codex is in cooldown (all profiles unavailable) (rate_limit) | openai-codex/gpt-5.3-codex: Provider openai-codex is in cooldown (all profiles unavailable) (rate_limit)"
+      }
+    }
+  ]
+}

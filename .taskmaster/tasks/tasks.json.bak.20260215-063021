@@ -1,0 +1,1980 @@
+{
+  "master": {
+    "tasks": [
+      {
+        "id": 1,
+        "priority": "high",
+        "status": "done",
+        "title": "Install Codex CLI (with dependencies) and validate basic operation."
+      },
+      {
+        "id": 2,
+        "priority": "high",
+        "status": "done",
+        "title": "Install Claude Code CLI (with dependencies) and validate basic operation."
+      },
+      {
+        "id": 3,
+        "priority": "high",
+        "status": "done",
+        "title": "Install a third CLI alternative with lower cost profile; compare options briefly and pick one with justification."
+      },
+      {
+        "id": 4,
+        "priority": "medium",
+        "status": "done",
+        "title": "Configure Codex CLI for Telegram access path + broad local permissions equivalent to OpenClaw workflow; validate end-to-end Telegram command/response flow."
+      },
+      {
+        "id": 5,
+        "priority": "medium",
+        "status": "done",
+        "title": "Configure Claude Code CLI for Telegram access path + broad local permissions equivalent to OpenClaw workflow; validate end-to-end Telegram command/response flow."
+      },
+      {
+        "id": 6,
+        "priority": "medium",
+        "status": "done",
+        "title": "Define and implement fallback ops flow: if OpenClaw fails, Kas can still reach Codex/Claude via Telegram to diagnose/fix issues."
+      },
+      {
+        "id": 7,
+        "priority": "medium",
+        "status": "done",
+        "title": "Build Telegram inbox monitor for @azsantosk: identify unread or unresponded DMs and surface candidate group threads of likely interest not yet read."
+      },
+      {
+        "id": 8,
+        "priority": "low",
+        "status": "done",
+        "title": "Add reporting format + cadence for T7 (what is pending reply, why it matters, suggested next actions)."
+      },
+      {
+        "id": 9,
+        "priority": "low",
+        "status": "done",
+        "title": "Install wa-cli and validate access flow so Hermes can read WhatsApp messages and provide actionable reply advice."
+      },
+      {
+        "id": 10,
+        "priority": "low",
+        "status": "done",
+        "title": "Clone locally all repositories from github.com/futarchy-fi and verify successful checkout list."
+      },
+      {
+        "id": 11,
+        "priority": "medium",
+        "status": "done",
+        "title": "T11 — WhatsApp listener as a service (24/7)"
+      },
+      {
+        "id": 12,
+        "priority": "medium",
+        "status": "done",
+        "title": "T12 — WhatsApp data model + storage backend decision"
+      },
+      {
+        "id": 13,
+        "priority": "medium",
+        "status": "done",
+        "title": "T13 — Ingest pipeline: inbox.jsonl -> DB"
+      },
+      {
+        "id": 14,
+        "priority": "medium",
+        "status": "done",
+        "title": "T14 — Contact & thread registry (CRM layer)"
+      },
+      {
+        "id": 15,
+        "priority": "medium",
+        "status": "done",
+        "title": "T15 — Follow-up detection (needs-reply classifier v1)"
+      },
+      {
+        "id": 16,
+        "priority": "medium",
+        "status": "done",
+        "title": "T16 — Summaries & memory (thread summaries)"
+      },
+      {
+        "id": 17,
+        "priority": "medium",
+        "status": "done",
+        "title": "T17 — Reminder scheduler + Telegram reporting"
+      },
+      {
+        "id": 18,
+        "priority": "medium",
+        "status": "done",
+        "title": "T18 — Privacy & retention controls"
+      },
+      {
+        "id": 19,
+        "priority": "medium",
+        "status": "done",
+        "title": "T19 — Ops & observability"
+      },
+      {
+        "id": 20,
+        "priority": "medium",
+        "status": "done",
+        "title": "T20 — Task state data contract (API-ready)"
+      },
+      {
+        "id": 21,
+        "priority": "medium",
+        "status": "done",
+        "title": "T21 — Local web dashboard (read-only) for task state"
+      },
+      {
+        "id": 22,
+        "priority": "medium",
+        "status": "done",
+        "title": "T22 — Auth + access model for dashboard"
+      },
+      {
+        "id": 23,
+        "priority": "medium",
+        "status": "done",
+        "title": "T23 — Web UI: interactions"
+      },
+      {
+        "id": 24,
+        "priority": "medium",
+        "status": "done",
+        "title": "T24 — Notifications integration"
+      },
+      {
+        "id": 25,
+        "priority": "low",
+        "status": "done",
+        "title": "T25 — Make task progress update messages silent on Telegram"
+      },
+      {
+        "id": 26,
+        "priority": "medium",
+        "status": "blocked",
+        "title": "T26 — Enable Hermes/Codex/Claude bots in Meeting Hall group with anti-loop orchestration"
+      },
+      {
+        "id": 27,
+        "priority": "medium",
+        "status": "blocked",
+        "title": "T27 — Group broadcast visibility: make all bots see Meeting Hall messages without tags"
+      },
+      {
+        "id": 28,
+        "priority": "medium",
+        "status": "blocked",
+        "title": "T28 — Telegram personal inbox intelligence (DMs + groups) like WhatsApp"
+      },
+      {
+        "id": 29,
+        "priority": "high",
+        "status": "done",
+        "title": "T29 — Investigate duplicate/confused Telegram updates (cron parallelism, session routing, clarity)"
+      },
+      {
+        "id": 30,
+        "priority": "high",
+        "status": "blocked",
+        "title": "T30 — Diagnose why Hermes cannot read Ie messages in Jose group",
+        "details": "UPDATE 2026-02-14T23:17:06+00:00Z: Ie reported 'O @azhermes_bot não está aceitando minhas mensagens' (forwarded by Kas). Current state: Jose group chat_id not yet captured/allowlisted in OpenClaw config, so Hermes cannot receive/respond. Dependency: Kas must send '@azhermes_bot ping' inside Jose group (or provide chat_id) so we can add it to allowlist and set requireMention policy."
+      },
+      {
+        "id": 31,
+        "priority": "high",
+        "status": "done",
+        "title": "T31 — Postmortem: why progress updates missed required hypothesis/evidence format; fix it"
+      },
+      {
+        "id": 32,
+        "priority": "medium",
+        "status": "done",
+        "title": "T32 — Single canonical progress reporter"
+      },
+      {
+        "id": 33,
+        "priority": "medium",
+        "status": "done",
+        "title": "T33 — Idempotency keys + dedup for outbound Telegram updates"
+      },
+      {
+        "id": 34,
+        "priority": "medium",
+        "status": "done",
+        "title": "T34 — Session routing audit (orchestrator:main vs direct DM)"
+      },
+      {
+        "id": 35,
+        "priority": "medium",
+        "status": "done",
+        "title": "T35 — Progress update UX spec + tests"
+      },
+      {
+        "id": 36,
+        "priority": "medium",
+        "status": "done",
+        "title": "T36 — Reminder wrapper hardening"
+      },
+      {
+        "id": 37,
+        "priority": "medium",
+        "status": "done",
+        "title": "T37 — Telegram silent mode for routine updates"
+      },
+      {
+        "id": 38,
+        "priority": "medium",
+        "status": "done",
+        "title": "T38 — Cron cadence + rate limiting policy"
+      },
+      {
+        "id": 39,
+        "priority": "medium",
+        "status": "done",
+        "title": "T39 — Reporting 5-Whys integration gate"
+      },
+      {
+        "id": 40,
+        "priority": "medium",
+        "status": "done",
+        "title": "T40 — 5-Whys improvement: Create a 5-Whys incident for progress-reporting noise"
+      },
+      {
+        "id": 41,
+        "priority": "high",
+        "status": "done",
+        "title": "T41 — 5-Whys improvement: Standardize 5-Whys template + lint"
+      },
+      {
+        "id": 42,
+        "priority": "medium",
+        "status": "done",
+        "title": "T42 — 5-Whys improvement: Auto-trigger 5-Whys on recurring signatures across ALL subsystems"
+      },
+      {
+        "id": 43,
+        "priority": "medium",
+        "status": "done",
+        "title": "T43 — 5-Whys improvement: Verification dashboard for incidents"
+      },
+      {
+        "id": 44,
+        "priority": "medium",
+        "status": "done",
+        "title": "T44 — 5-Whys improvement: Incident lifecycle workflow"
+      },
+      {
+        "id": 45,
+        "priority": "medium",
+        "status": "done",
+        "title": "T45 — 5-Whys improvement: Runbook: how to apply controls without spamming"
+      },
+      {
+        "id": 46,
+        "priority": "medium",
+        "status": "done",
+        "title": "T46 — Dashboard auth UX: token persisted in browser"
+      },
+      {
+        "id": 47,
+        "priority": "high",
+        "status": "done",
+        "title": "T47 — MetaTask: ingest ARBITRATION.md into FAO tasks"
+      },
+      {
+        "id": 48,
+        "priority": "medium",
+        "status": "done",
+        "title": "T48 — Phase 0: Identify upstream RealityETH/Realitio repo + commit hash to fork"
+      },
+      {
+        "id": 49,
+        "priority": "medium",
+        "status": "done",
+        "title": "T49 — Phase 0: Vendor RealityETH/Realitio into repo (submodule or src/vendor) with license headers"
+      },
+      {
+        "id": 50,
+        "priority": "medium",
+        "status": "done",
+        "title": "T50 — Phase 0: Extract/annotate Realitio patterns we’re copying (withdraw accounting + finalize semantics)"
+      },
+      {
+        "id": 51,
+        "priority": "medium",
+        "status": "done",
+        "title": "T51 — Phase 0: Locate upstream Snapshot X Solidity contracts repo (ABIs exist but not sources)"
+      },
+      {
+        "id": 52,
+        "priority": "medium",
+        "status": "done",
+        "title": "T52 — Phase 0: Confirm Snapshot X execution strategy call flow + ProposalStatus enum values"
+      },
+      {
+        "id": 53,
+        "priority": "medium",
+        "status": "done",
+        "title": "T53 — Phase 0: Confirm whether wrapping an execution strategy is safe or must fork strategy source"
+      },
+      {
+        "id": 54,
+        "priority": "medium",
+        "status": "done",
+        "title": "T54 — Phase 1: Add src/FutarchyArbitration.sol"
+      },
+      {
+        "id": 55,
+        "priority": "medium",
+        "status": "done",
+        "title": "T55 — Phase 1: Add enums ProposalType, ProposalState"
+      },
+      {
+        "id": 56,
+        "priority": "medium",
+        "status": "done",
+        "title": "T56 — Phase 1: Add structs Bond, Proposal"
+      },
+      {
+        "id": 57,
+        "priority": "medium",
+        "status": "done",
+        "title": "T57 — Phase 1: Add immutable WXDAI token address"
+      },
+      {
+        "id": 58,
+        "priority": "medium",
+        "status": "done",
+        "title": "T58 — Phase 1: Implement createProposal(...) + events"
+      },
+      {
+        "id": 59,
+        "priority": "medium",
+        "status": "done",
+        "title": "T59 — Phase 1: Implement placeYesBond(...) (flip-only, replacement->withdrawable, timestamp reset)"
+      },
+      {
+        "id": 60,
+        "priority": "medium",
+        "status": "done",
+        "title": "T60 — Phase 1: Implement placeNoBond(...) similarly"
+      },
+      {
+        "id": 61,
+        "priority": "medium",
+        "status": "done",
+        "title": "T61 — Phase 1: Implement finalizeByTimeout(...)"
+      },
+      {
+        "id": 62,
+        "priority": "medium",
+        "status": "done",
+        "title": "T62 — Phase 1: Implement withdraw() (pull payments, reentrancy-safe)"
+      },
+      {
+        "id": 63,
+        "priority": "medium",
+        "status": "done",
+        "title": "T63 — Phase 1: Add view helpers (getProposal, isAccepted, isSettled)"
+      },
+      {
+        "id": 64,
+        "priority": "medium",
+        "status": "done",
+        "title": "T64 — Phase 2: Add test/FutarchyArbitration.t.sol"
+      },
+      {
+        "id": 65,
+        "priority": "medium",
+        "status": "done",
+        "title": "T65 — Phase 2: Test cannot NO-bid inactive"
+      },
+      {
+        "id": 66,
+        "priority": "medium",
+        "status": "done",
+        "title": "T66 — Phase 2: Test first YES requires >= m"
+      },
+      {
+        "id": 67,
+        "priority": "medium",
+        "status": "done",
+        "title": "T67 — Phase 2: Test YES->NO requires >= 2x yes"
+      },
+      {
+        "id": 68,
+        "priority": "medium",
+        "status": "done",
+        "title": "T68 — Phase 2: Test NO->YES requires >= max(m, 2x no)"
+      },
+      {
+        "id": 69,
+        "priority": "medium",
+        "status": "done",
+        "title": "T69 — Phase 2: Test no non-flipping bids allowed"
+      },
+      {
+        "id": 70,
+        "priority": "medium",
+        "status": "done",
+        "title": "T70 — Phase 2: Test replacing YES after intervening flip refunds previous YES bond"
+      },
+      {
+        "id": 71,
+        "priority": "medium",
+        "status": "done",
+        "title": "T71 — Phase 2: Test replacing NO after intervening flip refunds previous NO bond"
+      },
+      {
+        "id": 72,
+        "priority": "medium",
+        "status": "done",
+        "title": "T72 — Phase 2: Test timeout settlement after 72h credits winner with both bonds"
+      },
+      {
+        "id": 73,
+        "priority": "medium",
+        "status": "done",
+        "title": "T73 — Phase 2: Test settlement idempotence + post-settlement bidding reverts"
+      },
+      {
+        "id": 74,
+        "priority": "medium",
+        "status": "done",
+        "title": "T74 — Phase 2: Test withdraw works + cannot double-withdraw"
+      },
+      {
+        "id": 75,
+        "priority": "medium",
+        "status": "done",
+        "title": "T75 — Phase 2: Add invariant/fuzz harness to check WXDAI conservation"
+      },
+      {
+        "id": 76,
+        "priority": "medium",
+        "status": "done",
+        "title": "T76 — Phase 3: Extend FutarchyArbitration.sol with queue storage"
+      },
+      {
+        "id": 77,
+        "priority": "medium",
+        "status": "done",
+        "title": "T77 — Phase 3: Add config baseX and MAX_QUEUE"
+      },
+      {
+        "id": 78,
+        "priority": "medium",
+        "status": "done",
+        "title": "T78 — Phase 3: Implement graduation threshold requiredYes(queueLen)"
+      },
+      {
+        "id": 79,
+        "priority": "medium",
+        "status": "done",
+        "title": "T79 — Phase 3: Implement graduation trigger on YES flips only"
+      },
+      {
+        "id": 80,
+        "priority": "medium",
+        "status": "done",
+        "title": "T80 — Phase 3: Add states QUEUED, EVALUATING"
+      },
+      {
+        "id": 81,
+        "priority": "medium",
+        "status": "done",
+        "title": "T81 — Phase 3: Implement startNextEvaluation()"
+      },
+      {
+        "id": 82,
+        "priority": "medium",
+        "status": "done",
+        "title": "T82 — Phase 4: Add src/IFutarchyArbitrationEvaluator.sol"
+      },
+      {
+        "id": 83,
+        "priority": "medium",
+        "status": "done",
+        "title": "T83 — Phase 4: Add src/ManualEvaluator.sol (owner-controlled)"
+      },
+      {
+        "id": 84,
+        "priority": "medium",
+        "status": "done",
+        "title": "T84 — Phase 4: Wire evaluator into arbitration contract"
+      },
+      {
+        "id": 85,
+        "priority": "medium",
+        "status": "done",
+        "title": "T85 — Phase 4: Implement evaluator-only resolveActiveEvaluation(bool accepted)"
+      },
+      {
+        "id": 86,
+        "priority": "medium",
+        "status": "done",
+        "title": "T86 — Phase 5: Test YES flip above threshold graduates"
+      },
+      {
+        "id": 87,
+        "priority": "medium",
+        "status": "done",
+        "title": "T87 — Phase 5: Test graduation reverts if queue full"
+      },
+      {
+        "id": 88,
+        "priority": "medium",
+        "status": "done",
+        "title": "T88 — Phase 5: Test queued/evaluating proposals cannot be bid on"
+      },
+      {
+        "id": 89,
+        "priority": "medium",
+        "status": "done",
+        "title": "T89 — Phase 5: Test evaluation resolves and pays correct winner"
+      },
+      {
+        "id": 90,
+        "priority": "medium",
+        "status": "done",
+        "title": "T90 — Phase 5: Test queue advances after resolution"
+      },
+      {
+        "id": 91,
+        "priority": "medium",
+        "status": "done",
+        "title": "T91 — Phase 6: Track total active NO bonds"
+      },
+      {
+        "id": 92,
+        "priority": "medium",
+        "status": "done",
+        "title": "T92 — Phase 6: Implement safety predicates"
+      },
+      {
+        "id": 93,
+        "priority": "medium",
+        "status": "done",
+        "title": "T93 — Phase 6: Enforce YES-by-timeout disabled during safety"
+      },
+      {
+        "id": 94,
+        "priority": "medium",
+        "status": "done",
+        "title": "T94 — Phase 6: Add safety mode tests"
+      },
+      {
+        "id": 95,
+        "priority": "medium",
+        "status": "done",
+        "title": "T95 — Phase 7: Pull/locate Snapshot X Solidity sources + add to Foundry as dependency"
+      },
+      {
+        "id": 96,
+        "priority": "medium",
+        "status": "done",
+        "title": "T96 — Phase 7: Implement SXArbitrationExecutionStrategy (decode arbId, gate accepted, execute inner payload)"
+      },
+      {
+        "id": 97,
+        "priority": "medium",
+        "status": "done",
+        "title": "T97 — Phase 7: Implement getProposalStatus arbitration gating"
+      },
+      {
+        "id": 98,
+        "priority": "medium",
+        "status": "done",
+        "title": "T98 — Phase 7: Optional SXArbitrationProposalValidationStrategy"
+      },
+      {
+        "id": 99,
+        "priority": "medium",
+        "status": "blocked",
+        "title": "T99 — Phase 7: Add tests deploying Space; ensure cannot execute unless arbitration accepted",
+        "details": "PAUSED: Kas requested to stop all tasks and focus only on stabilization."
+      },
+      {
+        "id": 100,
+        "priority": "medium",
+        "status": "done",
+        "title": "T100 — Phase 8: Implement FutarchyEvaluator integration using existing futarchy stack"
+      },
+      {
+        "id": 101,
+        "priority": "medium",
+        "status": "blocked",
+        "title": "T101 — Phase 8: Fork tests: graduate -> futarchy proposal -> resolve via CTF -> settle -> execute Snapshot X",
+        "details": "BLOCKED: needs resolved futarchy proposal address on Gnosis with CTF payoutDenominator(conditionId)>0 (see 5WHY Incident 2026-02-14-10)."
+      },
+      {
+        "id": 102,
+        "title": "T102 — FAO git: create working branch for arbitration changes",
+        "description": "Create a new branch across FAO repos for all arbitration work done under ARBITRATION.md tasks; ensure clean working tree; document branch naming convention.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\nCreated branch arbitration/phase8-e2e in /home/ubuntu/fao; committed docs/arb-branching.md; working tree clean.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          47
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 103,
+        "title": "T103 — FAO git: inventory all changed files + map to logical commits",
+        "description": "List git status/diff across ~/fao and relevant futarchy-fi/FAO subrepo; cluster changes into logical commit topics (contracts, tests, docs, tooling).",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          102
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 104,
+        "title": "T104 — FAO git: commit 1 — Phase 0 deps & remappings",
+        "description": "Create a commit for Phase0 research/deps: vendoring/remappings/submodules/shims/docs about SnapshotX sources. Ensure build passes.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\n\nDone: committed Phase0 deps/remappings/shims in /home/ubuntu/.openclaw/workspace/repos/futarchy-fi/FAO on branch arbitration/phase8-e2e: commit 6d6861e; forge build OK.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          103
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 105,
+        "title": "T105 — FAO git: commit 2 — Core contract Phase 1",
+        "description": "Commit FutarchyArbitration.sol core escrow + flipping + withdraw + timeout + events (Phase1).",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\nDone: commit c3697c4 on repos/futarchy-fi/FAO branch arbitration/phase8-e2e adds src/FutarchyArbitration.sol; forge build OK.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          103
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 106,
+        "title": "T106 — FAO git: commit 3 — Phase 2 unit tests + invariants",
+        "description": "Commit test suite + invariant harness; ensure forge test passes.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\nDone: commit 78f5797 adds Phase2 unit tests + invariant harness (test/FutarchyArbitration.t.sol, test/FutarchyArbitration.invariants.t.sol); forge test --match-contract FutarchyArbitration PASS (28 tests).",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          103
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 107,
+        "title": "T107 — FAO git: commit 4 — Queue + graduation (Phase 3)",
+        "description": "Commit queue storage, requiredYes, graduation, startNextEvaluation + tests.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\n\nDone (2026-02-14T19:32:46Z): Phase3 queue+graduation already included in commit c3697c4 on branch arbitration/phase8-e2e; verified enum includes QUEUED/EVALUATING and startNextEvaluation test passes: forge test --match-test testStartNextEvaluationMovesHeadToEvaluating.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          103
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 108,
+        "title": "T108 — FAO git: commit 5 — Manual evaluator + wiring (Phase 4/5)",
+        "description": "Commit IFutarchyArbitrationEvaluator, ManualEvaluator, arbitration wiring, evaluation settle logic + tests.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\nDone: commit 4848060 adds IFutarchyArbitrationEvaluator + ManualEvaluator on branch arbitration/phase8-e2e; forge build OK.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          103
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 109,
+        "title": "T109 — FAO git: commit 6 — Safety mode (Phase 6)",
+        "description": "Commit totalActiveNoBonds + safety predicates + YES-by-timeout guard + tests.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\n\nDone (2026-02-14T19:41:00Z): Phase6 safety mode (totalActiveNoBonds + safety predicates + YES-by-timeout disabled during safety + tests) is already present in commit c3697c4 on branch arbitration/phase8-e2e (see git blame src/FutarchyArbitration.sol lines 115-132). Unit tests include testTotalActiveNoBondsTracksActiveNoStateOnly + testSafetyModeActiveWhenTotalActiveNoBondsAtOrAboveThreshold + testSafetyModeBlocksYesTimeout (see TASK_LOG 2026-02-14T12:21Z..12:41Z).",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          103
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 110,
+        "title": "T110 — FAO git: run full test matrix incl fork tests",
+        "description": "Run forge build/test plus fork tests per docs (RUN_GNOSIS_FORK_TESTS=true etc). Fix anything failing before PR.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          103
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 111,
+        "title": "T111 — FAO git: open PR and request review",
+        "description": "Push branch, open PR, include summary, checklist, links to spec, and test evidence outputs.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\nDone: PR opened https://github.com/futarchy-fi/FAO/pull/7 (head arbitration/phase8-e2e -> base main).",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          103,
+          110
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 112,
+        "title": "T112 — Research: Snapshot X upstream solidity sources + strategy wrapper feasibility",
+        "description": "Deep dive upstream Snapshot X contracts, confirm execution strategy wrapper pattern and ProposalStatus enum values; record findings in ~/fao/docs.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\n\nEvidence: wrote repos/futarchy-fi/FAO/docs/t112-snapshotx-upstream-and-wrapper-feasibility.md (sx-evm commit c768f7a).\n\nUpdate (2026-02-14): extended memo with exact Space.getProposalStatus/execute/propose call flow and confirmed wrapper gates both status+execute.",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          47
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 113,
+        "title": "T113 — Research: Bonding mechanism parameterization",
+        "description": "Study Realitio bonding multiplier patterns and recommend parameters (m, baseX, MAX_QUEUE, safety S) + attack analysis.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\nEvidence: wrote repos/futarchy-fi/FAO/docs/t113-bonding-parameterization.md with recommended defaults (m=10e18, baseX=100e18, MAX_QUEUE=16) + tuning guidance.",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          47
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 114,
+        "title": "T114 — Research: Graduation queue game theory + congestion",
+        "description": "Analyze queue threshold baseX*2^q vs alternatives, congestion/safety triggers, and UX implications.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\nEvidence: wrote repos/futarchy-fi/FAO/docs/t114-graduation-queue-game-theory.md (congestion pricing + incentive analysis + alternatives).\n",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          47
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 115,
+        "title": "T115 — Research: Payout/accounting invariants & audit checklist",
+        "description": "Create an audit-style checklist for withdrawal accounting, replacement bonds, reentrancy, idempotence, and conservation invariants.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\nEvidence: wrote repos/futarchy-fi/FAO/docs/t115-payout-accounting-invariants-audit-checklist.md (audit checklist: conservation, replacement refunds, settlement idempotence, withdraw safety, reentrancy, edge cases).",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          47
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 116,
+        "title": "T116 — Research: Integration roadmap after Phase 7",
+        "description": "Propose next 4–5 milestones after arbitration PR: SX integration tests, futarchy evaluator, deployment scripts, monitoring.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\nEvidence: wrote repos/futarchy-fi/FAO/docs/t116-integration-roadmap-after-phase7.md",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          47
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 117,
+        "title": "T117 — Self-task: stabilize progress reporting pipeline",
+        "description": "Audit remaining crons/emitters to ensure delta-only + dedup + silent defaults; remove legacy announce jobs; keep one canonical reporter.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 118,
+        "title": "T118 — Self-task: host safety guardrails",
+        "description": "Implement automated checks for disk/mem/CPU and safe-mode throttling for heavy jobs; document runbook.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Done: host safety probe now persists host-wide safe-mode flag at data/safe_mode.json; added scripts/safe_mode_guard.py; documented docs/host-safety.md; wired task worker to respect safe-mode."
+      },
+      {
+        "id": 119,
+        "title": "T119 — Self-task: parallelization strategy",
+        "description": "Explain and improve how Hermes parallelizes tasks: dependency graph, batching, isolated workers; write doc + add controls to avoid cross-task interference.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Done: documented strategy in docs/parallelization.md; added task log append helper (file locking) + worker instruction updates to reduce cross-task interference."
+      },
+      {
+        "id": 120,
+        "title": "T120 — Role: CEO mode — create Futarchy Labs CEO SOUL/profile",
+        "description": "Create a separate SOUL/identity profile for “CEO of Futarchy Labs” role; define responsibilities, cadence, comms style, and decision log.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 121,
+        "title": "T121 — Role: CEO catch-up dossier",
+        "description": "Read ~/docs and key repos; summarize current state, risks, runway priorities, and recommended focus areas; output 1–2 page brief.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Output: docs/ceo-catchup-dossier.md (1–2 page brief)."
+      },
+      {
+        "id": 122,
+        "title": "T122 — Role: CEO weekly operating rhythm",
+        "description": "Design weekly cadence (metrics, shipping, research, hiring, community) + templates for updates; integrate with Taskmaster.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 123,
+        "title": "T123 — Telegram org: propose channel/group restructuring",
+        "description": "Propose a clean Telegram structure: DM vs status-updates group vs ops group; define who posts what; anti-loop rules; then implement config changes if approved.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\n\nBLOCKER (2026-02-15): Cannot auto-discover new group chat_id via Bot API getUpdates because bot is on webhook (HTTP 409 Conflict). Dependency: Kas must provide the Status Updates group chat_id (e.g., add @rawdatabot/@getidsbot and copy id) or forward a message from that group containing the id.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "blocked",
+        "subtasks": []
+      },
+      {
+        "id": 124,
+        "title": "T124 — Telegram org: create status-updates group (proposal + checklist)",
+        "description": "Draft steps to create a new group for status updates; migration plan; update OpenClaw allowlist/requireMention policies accordingly.",
+        "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 125,
+        "title": "T125 — Context Guardian v2 for Hermes",
+        "description": "Implement context guardrails: thresholds (warn/compact/reset/emergency), cooldown window, model-specific limits. Integrate with Taskmaster + HEARTBEAT to avoid instability.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "stuck",
+        "subtasks": [],
+        "startedAtMs": 1771128786000,
+        "updatedAtMs": 1771131194206,
+        "stuckAtMs": 1771131194206,
+        "stuckReason": "timebox_exceeded_40m"
+      },
+      {
+        "id": 126,
+        "title": "T126 — Auto-compaction cron for large sessions",
+        "description": "Hourly job to compact sessions beyond size threshold; ensure delta-only reporting and keep last N key messages. Include safe dry-run + audit log.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [],
+        "startedAtMs": 1771131717120,
+        "updatedAtMs": 1771133629891,
+        "completedAtMs": 1771133629891
+      },
+      {
+        "id": 127,
+        "title": "T127 — Context pruning + short-term cache TTL",
+        "description": "Add soft-trim/hard-clear policies for high-churn channels; implement 90s cache TTL and message soft-trim limits to reduce token burn.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "stuck",
+        "subtasks": [],
+        "startedAtMs": 1771134198000,
+        "updatedAtMs": 1771136774172,
+        "stuckAtMs": 1771136774172,
+        "stuckReason": "timebox_exceeded_40m"
+      },
+      {
+        "id": 128,
+        "title": "T128 — Model aliasing + routing policy",
+        "description": "Define model aliases (codex, codex-cheap, etc.) and a routing policy: default Codex; fall back to cheaper models for background jobs; document in docs.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 129,
+        "title": "T129 — Credential policy hardening: OAuth/setup-token first",
+        "description": "Standardize auth: prefer OAuth (Codex) and setup-token (Anthropic) to reduce raw API key usage; document storage + rotation; audit env files perms.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 130,
+        "title": "T130 — Embeddings fallback plan",
+        "description": "Design embeddings fallback chain (Voyage -> local) for when memory_search provider is limited; integrate into memory tools pipeline if applicable.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 131,
+        "title": "T131 — Parallel work pattern enforcement",
+        "description": "Codify a “parallelizable tasks” rubric + sessions_spawn usage; cap concurrent workers; add cancellation/cleanup rules; update AGENTS.md.",
+        "details": "Implemented sub-agent parallelism policy for this instance: added /home/ubuntu/.openclaw/workspace/AGENTS.md (rubric, sessions_spawn usage, cleanup rules, output contract) and linked it from docs/parallelization.md. Configured sub-agents to be read-only by default via tools.subagents.tools.deny and reduced concurrency budgets to fit 2-vCPU host.",
+        "testStrategy": "Spawn 2 sub-agents via sessions_spawn (coder + researcher) and verify sessions appear under openclaw sessions; confirm no external chat noise and outputs are usable (summary + diff/next steps).",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Done: AGENTS.md + CLAUDE.md symlink created; sessions_spawn smoke test passed (coder+researcher)."
+      },
+      {
+        "id": 132,
+        "title": "T132 — Concurrency budget & queueing",
+        "description": "Implement max parallel jobs (e.g., 4–8) with backpressure and per-host resource budgeting; avoid OOM/SSH instability.",
+        "details": "Set host-appropriate concurrency caps for reliability (2-vCPU): agents.defaults.maxConcurrent=2 and agents.defaults.subagents.maxConcurrent=2. This provides backpressure via the Gateway command queue and reduces cron overlap/timeouts.",
+        "testStrategy": "Verify openclaw config get agents.defaults.maxConcurrent and agents.defaults.subagents.maxConcurrent reflect caps; monitor cron durations for regressions.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Done: openclaw.json updated + gateway restarted; config get confirms caps."
+      },
+      {
+        "id": 133,
+        "title": "T133 — Dashboard v2: activity feed + filters",
+        "description": "Enhance Task dashboard: activity feed, filters, date-range, URL state persistence, and ⌘K quick search.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          46
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 134,
+        "title": "T134 — Dashboard: cron visualization + incident timeline",
+        "description": "Add visualization for cron jobs and 5WHY incidents timeline to dashboard (read/write aware).",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 135,
+        "title": "T135 — Global search across tasks/log/incidents",
+        "description": "Implement search UI over TASKS.md, TASK_LOG.md, 5WHY.md with caching and AbortController-like cancel for responsiveness.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 136,
+        "title": "T136 — Host health cockpit: probes",
+        "description": "Create probes for gateway, bot services, disk/mem/CPU; show in dashboard + alert only on failure.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          118
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 137,
+        "title": "T137 — Anomaly detection for host metrics",
+        "description": "Add simple anomaly detection (z-score/rolling windows) for CPU/mem/disk and alert on significant deviation.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 138,
+        "title": "T138 — TTS dual workflow standardization",
+        "description": "Standardize fast local TTS (edge) vs higher-quality server TTS; document voices and when to use; integrate with tts tool preferences.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "low",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 139,
+        "title": "T139 — Telegram quick actions menu",
+        "description": "Add inline buttons menu for common ops (health, tasks, restart bots, open dashboard).",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 140,
+        "title": "T140 — Telegram media send fallback",
+        "description": "When allowlist blocks or message tool constraints hit, document a safe fallback path (prefer OpenClaw message tool) and guardrails.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "low",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 141,
+        "title": "T141 — Memory framework alignment",
+        "description": "Align Hermes memory with a 3-layer structure (daily continuity, persona contract, task snapshot). Reduce duplication between MEMORY.md and daily files.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 142,
+        "title": "T142 — Entity linking for people/projects",
+        "description": "Introduce canonical entity registry (names, ids) to avoid ambiguity; integrate into summaries/digests.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 143,
+        "title": "T143 — Template standardization for updates",
+        "description": "Adopt a single update template: Objective -> Current step -> Evidence -> Done criteria; ensure used by cron reporters.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 144,
+        "title": "T144 — Multi-host strategy planning",
+        "description": "Plan for scaling workloads to additional hosts (like strategy-e): which services move where; Tailscale ACLs; deployment patterns.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "low",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 145,
+        "title": "T145 — Research: ERC-8004 and relevance to FAO arbitration",
+        "description": "Study ERC-8004 (Trustless Agents) contracts + docs and evaluate how IdentityRegistry/ReputationRegistry could relate to FAO / futarchy arbitration product (proposal/evaluator identity, reputation gating, discovery). Summarize integration ideas + non-ideas + security implications.",
+        "details": "Source: https://github.com/erc-8004/erc-8004-contracts/tree/master. Output: short memo in ~/FAO/docs/erc8004.md with recommendations.",
+        "testStrategy": "N/A (research). Must include: what ERC8004 is, primitives, how it might integrate, and explicit reasons if not applicable.",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "blocked",
+        "subtasks": [],
+        "notes": "Blocked due to stabilization focus (T146). Unblock after stabilization is verified stable."
+      },
+      {
+        "id": 146,
+        "title": "T146 — Stabilization focus: harden cron/messaging/host safety",
+        "description": "Stabilization-only sprint: verify no noisy cron emissions; enforce dedup/delta-only; ensure host safety guardrails; ensure dashboard/services stable; document runbooks. No new product features until stable.",
+        "details": "Scope: cron inventory + delivery modes + silent defaults; resource guardrails; incident workflow; restart safety. Align with T117/T118/T125/T132/T136.",
+        "testStrategy": "No duplicate messages for 24h; no high-memory spikes from jobs; all critical services have health probes; recovery steps documented.",
+        "priority": "high",
+        "dependencies": [
+          117,
+          118,
+          125,
+          132,
+          136
+        ],
+        "status": "stuck",
+        "subtasks": [],
+        "startedAtMs": 1771087595000,
+        "stuckAtMs": 1771130053097,
+        "stuckReason": "timebox_exceeded_40m",
+        "updatedAtMs": 1771130053097
+      },
+      {
+        "id": 147,
+        "title": "T147 — Stabilization: fix progress ping + host safety monitor timeouts",
+        "description": "Fix cron timeouts/regressions: Tasks progress ping has 7 consecutive timeouts; Host safety guardrail monitor has started timing out again. Goal: both jobs complete reliably (no timeouts) and return to clean ok runs; keep delta-only and low-noise.",
+        "details": "Actions may include: simplify payloads, reduce file scanning, move heavy work to isolated agentTurn, increase timeoutSeconds, add caching/state, and add explicit budget limits. Must not increase message noise.",
+        "testStrategy": "Verify next 20 scheduled runs: 0 timeouts for both jobs; progress ping returns NO_REPLY when no delta; safety monitor emits only on real risk; job durations < 10s (target) and below timeout.",
+        "priority": "high",
+        "dependencies": [
+          146
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 148,
+        "title": "T148 — Progress ping: replace agentTurn logic with deterministic delta script",
+        "description": "Implement scripts/progress_ping_delta.py to compute delta key + formatted text from tasks.json + TASK_LOG tail; cron just runs script. Reduce LLM involvement to near-zero.",
+        "details": "Done in T117: scripts/progress_ping_delta.py implemented and wired into canonical progress ping cron.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          147
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 149,
+        "title": "T149 — Safety monitor: deterministic Python probe script",
+        "description": "Implement scripts/host_safety_probe.py that outputs WARN/CRITICAL/CLEAR messages or NO_REPLY; cron runs it. Avoid journal heavy queries.",
+        "details": "Done in T117: scripts/host_safety_probe.py implemented and wired into safety monitor cron.",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          147
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 150,
+        "title": "T150 — Cron timeout SLO + auto-degrade",
+        "description": "Add logic: if consecutiveErrors>=3 for a job, automatically switch payload to minimal mode and increase timeout temporarily; record in TASK_LOG + incident.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          147
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 151,
+        "title": "T151 — Cron runtime telemetry + dashboard panel",
+        "description": "Persist lastDurationMs/consecutiveErrors per job to data/cron-health.json; show in dashboard; alert Hermes only on threshold breaches.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          147
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 152,
+        "title": "T152 — Rate-limit + dedup simplification for progress ping",
+        "description": "Remove unnecessary guard scripts in progress ping path and consolidate into one fast gate; minimize filesystem writes.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          147
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 153,
+        "title": "T153 — Post-incident verification runbook",
+        "description": "Write docs/runbooks/cron-timeout-recovery.md: how to verify jobs ok, how to rollback payload, how to interpret cron list state.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "low",
+        "dependencies": [
+          147
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 154,
+        "title": "T154 — Dashboard UI: show task dates (added/started/modified)",
+        "description": "Improve Taskmaster Dashboard UI to show dates: (1) date task was added, (2) date first started (status -> in-progress), (3) last modified date. Use vertical layout / expandable row details to avoid too many columns. Persist timestamps reliably (prefer Taskmaster JSON metadata or derived index from TASK_LOG).",
+        "details": "Implementation idea: maintain data/task-dashboard/task_meta.json keyed by taskId with createdAt/startedAt/updatedAt derived from TASK_LOG and dashboard events. UI: show a compact badge line under title (Added • Started • Updated).",
+        "testStrategy": "Verify: new task shows added date; switching status sets started date once; any status change/note updates modified date; UI remains uncluttered; dates render in UTC with tooltip for exact timestamp.",
+        "priority": "medium",
+        "dependencies": [
+          46
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 155,
+        "title": "T155 — Fix local (Mac) dependency bootstrap for sx-evm OpenZeppelin missing",
+        "description": "Resolve Mac build failure: lib/sx-evm expects lib/openzeppelin-contracts but it is not present. Add deterministic dependency bootstrap (submodules recursive + forge install) and CI check. Provide one-line setup instructions.",
+        "details": "Likely fix: git submodule update --init --recursive; ensure sx-evm submodules pulled; or add openzeppelin-contracts as a submodule under lib/sx-evm/lib. Add scripts/bootstrap_deps.sh and document in README.",
+        "testStrategy": "On fresh clone: running scripts/bootstrap_deps.sh then forge build/test succeeds on Mac and Linux; CI verifies missing deps early.",
+        "priority": "high",
+        "dependencies": [
+          146,
+          147
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 156,
+        "title": "T156 — High-priority: enable Hermes to view CI failures (GitHub Actions) directly",
+        "description": "Investigate and fix why Hermes isn't currently inspecting GitHub CI logs automatically. Add a workflow: given a PR/branch URL, fetch CI status + failing logs (via browser or gh CLI) and summarize root cause + fix steps. Add guardrails for tokens/secrets.",
+        "details": "Likely: missing GitHub auth context (no gh auth in this runtime), no repo remote URL provided, or tool choice not wired. Implement: use gh run list/view (with GITHUB_TOKEN) or browser automation. Store token safely (chmod 600).",
+        "testStrategy": "Given a PR URL, Hermes can return: which checks failed, exact error excerpt, and a proposed patch within 5 minutes, without manual copy/paste.",
+        "priority": "high",
+        "dependencies": [
+          146
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 157,
+        "title": "T157 — Investigate provenance awareness: recognize when user text quotes repo docs",
+        "description": "Root-cause why Hermes didn't recognize the user-pasted text as a quote from docs/futarchy-evaluator-integration.md. Improve “provenance awareness”: when a user pastes text that likely exists in repo docs, attempt a fast search/lookup and acknowledge source. Evaluate whether memory/vector search is working and add a lightweight local doc index/search fallback (ripgrep) before responding.",
+        "details": "Add a rule: on long quoted blocks, run quick rg search in ~/fao and workspace docs to detect origin. If found, cite file path and align response to the doc.",
+        "testStrategy": "Given a pasted paragraph from a known file, Hermes identifies file and responds with source-aware clarification in <30s.",
+        "priority": "high",
+        "dependencies": [
+          146
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 158,
+        "title": "T158 — ID mapping: formalize relationships across arbId/conditionId/sdkProposalId/sxProposalId",
+        "description": "Write a canonical doc + invariants describing how IDs relate (arbId hub; CTF conditionId as oracle proof; Snapshot X sxProposalId downstream; SDK proposal ref optional). Add a diagram and naming conventions; ensure code/docs use consistent terms.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          47
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 159,
+        "title": "T159 — Snapshot X binding decision: compare (A) payload-encodes arbId vs (B) registry mapping",
+        "description": "Study pros/cons of binding Snapshot X proposals to arbitration via (A) encoding arbId in executionStrategy.params/payload vs (B) separate onchain registry mapping arbId<->sxProposalId. Cover security, upgradability, composability, UX, indexer needs, and failure modes. Recommend one.",
+        "details": "Decision: choose (A) payload encodes arbId / mapping stored on FutarchyArbitration at create/graduation time (Kas pick). Prefer arbId->payoutConditionId as canonical for bond winner in futarchy mode.",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          47
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 160,
+        "title": "T160 — Implement chosen Snapshot X binding mechanism",
+        "description": "Implement the chosen strategy from prior task: either (A) enforce decoding arbId from payload and gating, or (B) deploy/extend registry + strategy reads mapping. Add tests demonstrating cannot execute unless arbitration accepted + correct binding.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          159
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 161,
+        "title": "T161 — Design: canonical approval boolean derived from Snapshot X outcome (decouple from bond payout)",
+        "description": "Define and implement the canonical “proposal approved?” boolean as a function of Snapshot X proposal status/execution, not of bond payout. Ensure arbitration remains payout-only (winnerSide YES/NO). Update SX strategy binding and docs so approval/executability is canonical from SX, while arbitration is independent.",
+        "details": "Include: mapping between arbId and sxProposalId (payload encoding or registry), how to query SX proposal status onchain, and how downstream consumers should read approval. Clarify how futarchy advisory fits (optional).",
+        "testStrategy": "Tests: (1) bond payout resolution does not imply executable; (2) SX proposal approval/execution can be queried canonically; (3) binding between arbId and sxProposalId is unambiguous.",
+        "priority": "high",
+        "dependencies": [
+          159
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 162,
+        "title": "T162 — Implement payout-as-CTF in futarchy mode (winnerSide derived from payoutConditionId)",
+        "description": "In FutarchyArbitration: add optional mapping arbId->payoutConditionId (bytes32). In FutarchyEvaluator: resolve winnerSide strictly from CTF payoutNumerators for payoutConditionId and call resolveActiveEvaluation(winnerSide). ManualEvaluator path can resolve winnerSide without CTF. Add events + guards (must be resolved before calling).",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          158,
+          161
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 163,
+        "title": "T163 — Docs: unify ID mapping + modes (manual vs futarchy) + separation of concerns",
+        "description": "Update/replace docs (including docs/futarchy-evaluator-integration.md) to explain: arbId hub, payoutConditionId for bonds, SnapshotX sxProposalId canonical approval boolean, advisory optional, and how IDs relate. Include diagrams and examples.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          158,
+          159,
+          161
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 164,
+        "title": "T164 — Tests: payoutConditionId resolution + independence from SnapshotX approval",
+        "description": "Add tests ensuring: (1) futarchy-mode payout reads CTF conditionId; (2) manual-mode works without CTF; (3) payout outcome does not imply SX execution/approval; (4) binding is unambiguous.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          162
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 165,
+        "title": "T165 — Self-improvement: enforce concise replies by default",
+        "description": "Modify Hermes behavior to default to much shorter replies (match user length), with an explicit “expand” option. Implement a response policy: 3–7 lines default, bullet answers, ask 1–2 clarifying questions max, and defer deep dives to docs/tasks. Add a guardrail check before sending any message: if >2x user length, compress.",
+        "details": "Update SOUL.md / internal reply policy; adjust cron reporter prompts to be brief. Add “TL;DR” + “details available” pattern. Avoid repeating context the user already knows.",
+        "testStrategy": "Over next 20 exchanges, median reply length <= user length*1.5; no user complaints about verbosity; still resolves tasks effectively.",
+        "priority": "high",
+        "dependencies": [
+          146
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 166,
+        "title": "T166 — Rename “VENDORS” terminology to “dependencies/forks/partners” in FAO docs",
+        "description": "Replace terminology “vendors” (SX, Reality/Realitio, etc.) with more accurate language: dependencies / forks / upstream partners. Update docs, comments, and any folder names if present. Ensure consistent phrasing across repo.",
+        "details": "Search in ~/fao and repos/futarchy-fi/FAO docs for VENDOR/VENDORS; update to DEPENDENCIES or UPSTREAMS. Keep git history clean (separate rename commit).",
+        "testStrategy": "rg -n \"VENDORS?\" returns zero in docs after change; links still valid; no code behavior change.",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 167,
+        "title": "T167 — FAO cleanup: remove outdated “skeleton” comments + clarify implementation status",
+        "description": "Update src/FutarchyArbitration.sol and related files to remove outdated “skeleton”/WIP comments; add concise header comment stating what is implemented and what remains.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          146
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 168,
+        "title": "T168 — Docs restructure: split stable docs vs planning notes (no deletions)",
+        "description": "Create docs/ for stable “what is implemented” docs; move planning/option A/B discussions into notes/ (or design-notes/). Update links and add README explaining the separation.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          146
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 169,
+        "title": "T169 — Docs: write stable “current implementation” overview",
+        "description": "Write docs/implementation-status.md + docs/architecture.md summarizing current onchain components, ID mapping, evaluator modes, SnapshotX binding, and test matrix. No open questions in stable docs.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          168
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 170,
+        "title": "T170 — Code structure audit + refactor plan",
+        "description": "Audit current contract/test layout; propose refactors (file split, libraries, naming, events/errors organization) without changing behavior; produce plan + small safe commits.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          146
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 171,
+        "title": "T171 — Implement code refactor (no behavior change) + keep tests green",
+        "description": "Apply agreed refactor plan: reorganize code for clarity, split into smaller modules if needed, rename variables/events for clarity; ensure forge test remains passing.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          170
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 172,
+        "title": "T172 — CI: make GitHub Actions green (submodules + deps bootstrap)",
+        "description": "Fix CI workflow so a fresh clone builds/tests: ensure submodules recursive, install foundry, and bootstrap sx-evm deps (openzeppelin). Add a bootstrap script and call it in CI. Verify on Mac too.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          155,
+          156,
+          146
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 173,
+        "title": "T173 — Review-ready checkpoint: rerun full local tests + CI and freeze for review",
+        "description": "Once CI green, rerun full forge test matrix (incl fork tests if configured) and produce a short review checklist + links; pause further changes until Kas re-reviews.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          172
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 174,
+        "title": "T174 — Next steps: propose roadmap + open questions after cleanup/CI",
+        "description": "After cleanup + CI green, propose next steps (deployment, governance params, futarchy oracle, advisory vs execution gating, multi-market per arbId) and list the key questions/blockers for Kas to decide.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          173
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 175,
+        "title": "T175 — Dashboard: show sub-agent/session status per active task",
+        "description": "Add dashboard panel to show current sub-agents (isolated sessions) and which tasks they are working on. For in-progress tasks, show assigned session/agent label, last message time, state (running/idle/error), and link to logs or recent output. Provide a “who is doing what” view.",
+        "details": "Implementation: maintain a mapping taskId->sessionKey/label in data/task-dashboard/agent_map.json; update by worker when it starts a task. Use sessions_list tool (or read cached snapshot) to render active sessions. UI: compact list + per-task badge.",
+        "testStrategy": "Start 2 subagents; dashboard shows both with correct task association and last-updated timestamps; no extra noise in chat.",
+        "priority": "medium",
+        "dependencies": [
+          154
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 176,
+        "title": "T176 — Ops: align openclaw-gateway service version with CLI",
+        "description": "Eliminate version skew between the systemd user service (gateway) and the interactive CLI. The gateway service is pinned to an older OpenClaw dist path; upgrade and/or point ExecStart at the same `openclaw` binary used interactively.",
+        "details": "Evidence: `systemctl --user status openclaw-gateway.service` shows v2026.1.29 while `openclaw --version` shows v2026.2.9. Update unit at ~/.config/systemd/user/openclaw-gateway.service to remove skew.",
+        "testStrategy": "1) `openclaw --version` equals the gateway service version in logs/start banner. 2) `openclaw health` and `openclaw cron list --json` succeed. 3) No regressions in cron scheduler.",
+        "priority": "high",
+        "dependencies": [
+          146
+        ],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Done: updated openclaw-gateway systemd user unit metadata to v2026.2.9 and restarted gateway; gateway health verified."
+      },
+      {
+        "id": 177,
+        "title": "T177 — Security: move secrets out of systemd unit files",
+        "description": "Remove API keys/tokens from `systemctl --user cat` output by moving them into root-readable or user-only secret files with 0600 perms (EnvironmentFile) or systemd credentials. Reduce accidental leakage via logs and support dumps.",
+        "details": "Targets: openclaw-gateway.service (gateway token, provider keys), task-dashboard.service (dashboard token), and any other units with inline secrets.",
+        "testStrategy": "1) `systemctl --user cat` for these units does not contain secret values. 2) Services still start/restart successfully. 3) Permissions verified (0600) for secret files.",
+        "priority": "high",
+        "dependencies": [
+          176
+        ],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Done: moved gateway secrets (OPENCLAW_GATEWAY_TOKEN, XAI_API_KEY) into /home/ubuntu/.config/openclaw/secrets.env (0600) and switched systemd unit to EnvironmentFile. Restarted gateway and verified health."
+      },
+      {
+        "id": 178,
+        "title": "T178 — Cron: fix rate_limit contract drift and stop repeated exec failures",
+        "description": "Progress ping cron instructions call `rate_limit.py --max-per-hour 6`, but the script requires `--max` and `--per-seconds`. Patch the canonical cron payload to use the real CLI and eliminate repeated exec errors in gateway logs.",
+        "details": "Evidence: `journalctl --user -u openclaw-gateway.service` shows repeated `rate_limit.py: error: required: --max, --per-seconds`. Update ef5d92b1 payload accordingly.",
+        "testStrategy": "1) Last 20 ef5d92b1 runs have no `rate_limit.py` usage errors in `openclaw cron runs`. 2) Gateway journal no longer repeats that error.",
+        "priority": "high",
+        "dependencies": [
+          146
+        ],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Patched ef5d92b1 cron payload rate_limit invocation to use --max 6 --per-seconds 3600 (removed --max-per-hour)."
+      },
+      {
+        "id": 179,
+        "title": "T179 — Progress ping: make delta hashing stable (exclude timestamp)",
+        "description": "`progress_ping_delta.py` includes a timestamp in the message and hashes the full message, causing false deltas and repeat sends. Change it to hash only semantic content, or emit a separate stable delta key for hashing/dedup.",
+        "details": "Goal: if tasks.json/TASK_LOG tail are unchanged, progress ping prints NO_REPLY on subsequent runs (even if the wall clock changed).",
+        "testStrategy": "Run script twice with no task changes: first may emit message, second must emit NO_REPLY. Confirm outbound dedup uses a stable delta key.",
+        "priority": "high",
+        "dependencies": [
+          178
+        ],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Updated scripts/progress_ping_delta.py hash to exclude header timestamp; verified second consecutive run returns NO_REPLY."
+      },
+      {
+        "id": 180,
+        "title": "T180 — Progress ping: reduce agentTurn tool-chaining to one exec",
+        "description": "Bundle progress ping steps into a single deterministic wrapper (script/shell) so the agentTurn does at most one `exec` call (or migrate to a pure systemd timer). This removes multi-turn LLM overhead and reduces runtime variance.",
+        "details": "Implement `scripts/progress_ping_run.sh` (sync -> build delta -> dedup -> rate limit -> send). Prefer sending via `openclaw message send` inside the script to avoid the message tool call.",
+        "testStrategy": "1) ef5d92b1 lastDurationMs p95 < 10s over 20 runs. 2) No duplicate messages within dedup window. 3) No tool/exec warnings in cron run summaries.",
+        "priority": "high",
+        "dependencies": [
+          179
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 181,
+        "title": "T181 — Cron payload lint: validate scripts + flags referenced by enabled jobs",
+        "description": "Add a lightweight linter that inspects enabled cron payloads and validates referenced script paths and CLI flags (e.g. rate_limit args). Fail fast before a bad payload runs for hours.",
+        "details": "Implement `scripts/cron_payload_lint.py` to parse `openclaw cron list --json` output and validate known patterns. Run it daily (cron or systemd timer) and alert Hermes on failures.",
+        "testStrategy": "1) Linter passes on current config. 2) A deliberate bad payload change is detected. 3) Alert path is low-noise.",
+        "priority": "medium",
+        "dependencies": [
+          146
+        ],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Done: added scripts/cron_payload_lint.py to validate enabled cron payloads reference existing scripts and avoid known flag drift (rate_limit/outbound_dedup/safe_mode_guard)."
+      },
+      {
+        "id": 182,
+        "title": "T182 — Task worker: deterministic task selection + staleness control",
+        "description": "Current task worker is an agentTurn with natural-language instructions; it can get stuck on meta tasks or fail to enforce dependencies. Replace selection with a deterministic script that: (1) respects dependencies, (2) prefers pending tasks, (3) auto-blocks stale in-progress tasks after N no-delta runs with an incident entry.",
+        "details": "Keep the worker non-chatty: no Telegram sends, and only write TASK_LOG/task state when there is real delta.",
+        "testStrategy": "1) No single in-progress task can starve the queue indefinitely. 2) Dependency cycles are detected and surfaced. 3) Worker never spams TASK_LOG.",
+        "priority": "high",
+        "dependencies": [
+          146
+        ],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Done: updated Task worker cron payload to use deterministic selection (continue in-progress; else highest priority pending) and added staleness policy (3 consecutive runs without transition => 5WHY + block/scope split)."
+      },
+      {
+        "id": 183,
+        "title": "T183 — TASK_LOG hygiene: repair + lint to prevent corrupted records",
+        "description": "Fix existing corrupted TASK_LOG entries (missing timestamp / concatenated lines) and add a linter + append helper to prevent recurrence. Corrupt logs break delta extraction and make tasks appear stuck.",
+        "details": "Implement `scripts/task_log_lint.py` and use file locking for appends. Ensure dashboard/server writes are always well-formed.",
+        "testStrategy": "1) Linter passes on TASK_LOG.md. 2) Recent-events parser in progress ping handles logs deterministically. 3) No new malformed lines over 24h.",
+        "priority": "medium",
+        "dependencies": [
+          146
+        ],
+        "status": "done",
+        "subtasks": [],
+        "notes": "Done: repaired corrupted TASK_LOG.md entry; added scripts/task_log_lint.py and scripts/task_log_append.py (file-locked appends) to prevent recurrence."
+      },
+      {
+        "id": 184,
+        "title": "T184 — Instance architecture + ops runbook (sanitized)",
+        "description": "Write a single source-of-truth architecture doc for this AWS instance: components, ports, systemd user units, cron jobs, data directories, and standard restart/verify commands.",
+        "details": "Include: openclaw-gateway, openclaw-chromium (CDP), wa_personal listener, task dashboard server, telegram fallback bots, cron store/runs locations, and Tailscale binding.",
+        "testStrategy": "Another operator can restart and verify the full stack using only the doc.",
+        "priority": "medium",
+        "dependencies": [
+          146
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 185,
+        "title": "T185 — Reproducibility: bootstrap script for a fresh AWS box",
+        "description": "Create an idempotent bootstrap (docs + script) to provision a new Ubuntu box into a working cloudbot: packages, Node/Python env, OpenClaw install, systemd user units, Tailscale, and workspace layout. This prevents config drift and makes recovery cheap.",
+        "details": "Output: `docs/bootstrap.md` + `scripts/bootstrap_instance.sh` (or similar). Avoid embedding secrets; assume secrets are provided via env files.",
+        "testStrategy": "Dry-run on a fresh instance yields a working gateway + dashboard + cron scheduler within 30 minutes.",
+        "priority": "medium",
+        "dependencies": [
+          184
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "title": "T186 — Security: disable CUPS and close unexpected public port 631",
+        "description": "Port 631 (CUPS) is listening on 0.0.0.0 on this instance; disable/remove it to reduce attack surface.",
+        "details": "Identify which unit opened 631 (likely cups/cupsd). Disable and stop it (system + socket) or reconfigure to bind loopback only. Verify with ss that 0.0.0.0:631 and [::]:631 are gone.",
+        "testStrategy": "1) ss -ltnp shows no LISTEN on :631. 2) Services restart cleanly; OpenClaw still works.",
+        "priority": "high",
+        "dependencies": [
+          184
+        ],
+        "status": "done",
+        "id": 186,
+        "subtasks": [],
+        "notes": "Done: disabled snap CUPS services (snap.cups.cupsd.service, snap.cups.cups-browsed.service); verified no LISTEN on :631."
+      },
+      {
+        "title": "T187 — Ops: disk + workspace housekeeping (tmp_logs, tarballs, caches)",
+        "description": "Root disk is ~81% used; workspace contains ~917MB tmp_logs and large artifacts. Add safe housekeeping to prevent disk pressure incidents.",
+        "details": "Create scripts/housekeeping_instance.sh to prune workspace/tmp_logs older than N days, remove stale logs.tgz artifacts, and optionally clean package caches. Add a systemd user timer or cron to run daily. Keep a dry-run mode and a size budget.",
+        "testStrategy": "1) Housekeeping dry-run reports what would be deleted. 2) Live run reduces disk usage and keeps services healthy. 3) Disk usage stays <75% for 7 days.",
+        "priority": "high",
+        "dependencies": [
+          184
+        ],
+        "status": "pending",
+        "id": 187,
+        "subtasks": []
+      },
+      {
+        "title": "T188 — Observability: cron SLO report + alert on regressions",
+        "description": "Add lightweight telemetry from cron run history: durations, failures, and warning summaries; alert once when thresholds break.",
+        "details": "Implement scripts/cron_slo_report.py reading ~/.openclaw/cron/runs/*.jsonl (or openclaw cron runs) to compute p50/p95 duration per job + last error summary. Emit a short report and (optionally) send to Telegram via gateway. Gate alerts to avoid spam.",
+        "testStrategy": "1) Script runs <1s and produces stable output. 2) Synthetic slow/error entries trigger one alert. 3) No duplicate alerts in a 1h window.",
+        "priority": "medium",
+        "dependencies": [
+          181,
+          184
+        ],
+        "status": "pending",
+        "id": 188,
+        "subtasks": []
+      },
+      {
+        "title": "T189 — Reliability: move stabilization crons to deterministic non-LLM runners",
+        "description": "Progress ping and safety monitor still run as agentTurn (LLM/tool overhead). Replace with deterministic exec-only runners (systemd timers or systemEvent) to hit <10s p95.",
+        "details": "Create wrapper scripts that run sync/delta/dedup/rate-limit and then call openclaw message send (or direct Telegram API) without LLM. Switch ef5d92b1/f882cf04 to systemEvent or disable them and use systemd timers instead. Document rollback.",
+        "testStrategy": "1) p95 runtime <10s for 2 hours. 2) 0 timeouts over 50 runs. 3) Output identical to previous behavior on change events.",
+        "priority": "high",
+        "dependencies": [
+          177,
+          180
+        ],
+        "status": "pending",
+        "id": 189,
+        "subtasks": []
+      },
+      {
+        "title": "T190 — Network hardening: AWS SG + optional UFW plan with safe rollback",
+        "description": "Ensure only intended inbound access exists (SSH + Tailscale). Produce an explicit allowlist plan and apply safely without risking lockout.",
+        "details": "Audit listening ports and AWS Security Group rules. Disable unnecessary services (see T186). If using UFW, ensure Tailscale traffic and existing SSH access remain. Write a rollback procedure (console access / timed revert).",
+        "testStrategy": "1) External scan shows only expected ports reachable. 2) SSH and Tailscale access preserved. 3) No service regressions after restart.",
+        "priority": "medium",
+        "dependencies": [
+          184,
+          186
+        ],
+        "status": "pending",
+        "id": 190,
+        "subtasks": []
+      },
+      {
+        "id": 191,
+        "title": "T191 — Deterministic build: pin sx-evm as submodule + unify import style",
+        "description": "Add Snapshot X EVM (snapshot-labs/sx-evm) as pinned submodule at lib/sx-evm. Unify imports in tests to use sx/... (preferred) and update fork tests currently using sx-evm/src/... . Update foundry.toml remappings so fresh clone + submodule init works.",
+        "details": "",
+        "testStrategy": "Acceptance: fresh clone -> git submodule update --init --recursive -> forge test passes (unit tests). Fork tests gated behind env flags and at least compile.",
+        "priority": "high",
+        "dependencies": [
+          155
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 192,
+        "title": "T192 — OpenZeppelin version decision (v4 vs v5) + doc",
+        "description": "Decide OZ v4 vs v5 given sx-evm pins OZ v4.x. Write docs/openzeppelin-version-decision.md with chosen option and rationale.",
+        "details": "",
+        "testStrategy": "Acceptance: decision recorded + actionable migration plan; CI enforces chosen path.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 193,
+        "title": "T193 — Implement OZ v4 standardization (compatible with sx-evm)",
+        "description": "Option A: standardize repo on OZ v4.x. Update imports and patterns: ReentrancyGuard paths, Ownable init patterns, remove v5-only constructor patterns, replace forceApprove with v4-safe helper. Update remappings.",
+        "details": "",
+        "testStrategy": "Acceptance: forge test passes incl SXArbitrationExecutionStrategy.t.sol.",
+        "priority": "high",
+        "dependencies": [
+          191
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 194,
+        "title": "T194 — OR: keep OZ v5 and stop compiling Snapshot X from source (mocks/interfaces)",
+        "description": "Option B: keep OZ v5; remove Snapshot X source imports from tests; replace with minimal mocks/interfaces so we do not depend on sx-evm source compilation.",
+        "details": "",
+        "testStrategy": "Acceptance: forge test passes, but SX coverage becomes mock-based. (Do only if Option A rejected.)",
+        "priority": "medium",
+        "dependencies": [
+          191
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 195,
+        "title": "T195 — Atomic promote+sync orchestrator: official proposal update must revert if migration fails",
+        "description": "Restore/create an orchestrator contract (like deleted FutarchyOfficialProposalOrchestrator.sol) that sets official proposal, ensures pools exist & init to spot price, calls FutarchyLiquidityManager.sync in same tx, and requires MigratedToConditional; otherwise revert so official proposal does not change.",
+        "details": "",
+        "testStrategy": "Acceptance: unit test where adapter reverts shows official proposal unchanged and liquidity remains in spot.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 196,
+        "title": "T196 — Evaluator hook on startNextEvaluation (gate evaluation start)",
+        "description": "Implement evaluator startEvaluation hook: extend IFutarchyArbitrationEvaluator with startEvaluation(uint256 proposalId) external (revert on failure). Update FutarchyArbitration.startNextEvaluation() to call evaluator.startEvaluation(proposalId) before marking EVALUATING. ManualEvaluator: no-op. FutarchyEvaluator: enforce preconditions (official proposal promoted + liquidity migrated; optionally attempt migration via orchestrator).",
+        "details": "",
+        "testStrategy": "Tests: if FutarchyEvaluator.startEvaluation reverts, startNextEvaluation() reverts and proposal remains QUEUED; manual evaluator path succeeds.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 197,
+        "title": "T197 — Centralization hotspot: replace DEPLOYER with Ownable2Step for setEvaluator",
+        "description": "Remove immutable DEPLOYER control in FutarchyArbitration.sol. Use Ownable2Step and onlyOwner for setEvaluator; owner intended to be timelock in prod.",
+        "details": "",
+        "testStrategy": "Acceptance: evaluator wiring upgradeable via owner/timelock; tests updated.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 198,
+        "title": "T198 — Centralization hotspot: harden FutarchyEvaluator proposal binding",
+        "description": "Harden setFutarchyProposal(proposalId, addr) semantics: set-once OR only while proposalId is active evaluation. Emit events and test invariants to make evil/mistaken rebinding harder.",
+        "details": "",
+        "testStrategy": "Acceptance: binding invariants enforced + tests; cannot silently rebind arbitrary proposals.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 199,
+        "title": "T199 — Docs: “three booleans” glossary + naming cleanup",
+        "description": "Add docs/arbitration-glossary.md defining bondWinner vs evaluationApproved vs snapshotExecutable. Do minimal code rename/aliases so events/vars do not imply Snapshot execution when it's only evaluation approval (keep backward compat).",
+        "details": "",
+        "testStrategy": "Acceptance: docs added; code naming clarified; optional view alias isEvaluationApproved().",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 200,
+        "title": "T200 — Graduation rule decision: initial-YES graduation safety + tests",
+        "description": "Decide whether initial YES can graduate when >= requiredYes(queueLen). If yes: update graduation logic and add tests for no-NO-bond cases (no funds to address(0), no stuck funds; define refund/slash behavior). Document rule.",
+        "details": "",
+        "testStrategy": "Acceptance: clear rule documented + tests; no stuck funds when counterparty missing.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 201,
+        "title": "T201 — Docs/spec drift fix: t101 fork plan + fork test gating",
+        "description": "Update planning docs to reflect createProposalWithId exists; ensure fork tests document env requirements and either compile cleanly or are excluded behind flags.",
+        "details": "",
+        "testStrategy": "Acceptance: docs updated; fork tests compile or are gated; no stale claims.",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 202,
+        "title": "T202 — SnapshotX memo/noop collision avoidance (salted payload or noop strategy)",
+        "description": "If using arbId := executionPayloadHash, ensure memo/no-op proposals cannot collide (empty payload). Add salt requirement and/or a Noop inner execution strategy that includes salt. Document.",
+        "details": "",
+        "testStrategy": "Acceptance: tests show two memo proposals can coexist; no collisions.",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 203,
+        "title": "T203 — Terminology cleanup: arbId naming alternatives",
+        "description": "Decide and apply naming conventions: pipelineId/gateId/decisionId vs arbId; “bonding filter/queue” vs arbitration. Update docs/comments accordingly without breaking interfaces.",
+        "details": "",
+        "testStrategy": "Acceptance: consistent terminology in docs; minimal code impact.",
+        "priority": "low",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 204,
+        "priority": "high",
+        "status": "done",
+        "title": "T204 — Timebox: auto-mark stuck after 40m + dashboard support",
+        "description": "Add deterministic timebox guard to mark in-progress tasks as stuck after 40 minutes; add stuck status support in dashboards/heartbeat/progress pings; wire worker policy to respect timebox."
+      },
+      {
+        "id": 205,
+        "priority": "high",
+        "status": "pending",
+        "title": "T205 — Dashboard: sessions and subagents panel",
+        "description": "Extend the Taskmaster dashboard state export to include per-agent session snapshots (latest session id, last write age, file size, last event kind) and show it in the web UI at :3000. Include subagent sessions (coder/researcher) and basic health; do not expose secrets."
+      },
+      {
+        "id": 206,
+        "priority": "medium",
+        "status": "pending",
+        "title": "T206 — Dashboard: activity feed (tasks/crons/sessions)",
+        "description": "Add an activity feed section to the dashboard that merges: TASK_LOG tail, dashboard events.jsonl, and cron run summaries. Display the last ~50 events with timestamps, kind, and linked task/session when available."
+      },
+      {
+        "id": 207,
+        "priority": "medium",
+        "status": "pending",
+        "title": "T207 — Parallelism monitoring: concurrency budget vs usage",
+        "description": "Expose concurrency settings (agents.defaults.maxConcurrent, agents.defaults.subagents.maxConcurrent) and show current utilization: active cron runs, recent worker durations, and any subagent sessions with recent writes. Add a simple alert if utilization is saturated for >10m."
+      },
+      {
+        "id": 208,
+        "priority": "high",
+        "status": "pending",
+        "title": "T208 — Worker: deterministic task selection + auto-splitting for 40m timebox",
+        "description": "Implement a deterministic task picker script that respects status (skip done/blocked/stuck), priority, and dependsOn. Add an auto-splitting policy when a task hits the 40m timebox: create smaller follow-up tasks with clear acceptance criteria so work continues without leaving epics stuck. Wire the worker to use the picker."
+      },
+      {
+        "id": 209,
+        "priority": "medium",
+        "status": "pending",
+        "title": "T209 — Security: dashboard token in env file (no inline secrets)",
+        "description": "Move DASH_TOKEN out of systemd unit files into an EnvironmentFile under ~/.config/openclaw/secrets.env (or similar). Restart the dashboard service, verify auth still works, and document the runbook + rotation steps."
+      },
+      {
+        "id": 210,
+        "priority": "high",
+        "status": "pending",
+        "title": "T210 — Worker: subagent parallelism for code+research",
+        "description": "Teach the Task worker to spawn read-only subagents (coder/researcher) for parallel work when appropriate, then merge results deterministically. Add guardrails: max subagents, clear prompts, and a merge checklist. Ensure the dashboard/heartbeat can show when subagents are active."
+      },
+      {
+        "id": 211,
+        "priority": "high",
+        "status": "pending",
+        "title": "T211 — Timebox: create follow-up tasks when marking stuck",
+        "description": "Extend scripts/task_timebox_guard.py: when a task is marked stuck, optionally create a new pending follow-up task seeded from the last TASK_LOG next= field and link to the original. Guardrails: no duplicate follow-ups; keep ids monotonic; do not change existing task titles."
+      },
+      {
+        "id": 212,
+        "priority": "medium",
+        "status": "pending",
+        "title": "T212 — Progress ping: avoid total silence when context guard triggers",
+        "description": "Adjust scripts/progress_ping_delta.py behavior when context_guardian_probe returns COMPACT/EMERGENCY: instead of unconditional NO_REPLY, emit a minimal delta-only message once per level change (or with a long TTL) explaining suppression and pointing to the 5-minute ops heartbeat. Must respect rate_limit/dedup and avoid spam."
+      },
+      {
+        "id": 213,
+        "priority": "medium",
+        "status": "pending",
+        "title": "T213 — Context guardian: probe source/confidence + sanity checks",
+        "description": "Improve scripts/context_guardian_probe.py output: include source=token_metadata vs source=heuristic and add a sanity check to prevent false EMERGENCY classifications when token metadata is available and below threshold. Add a tiny self-test (fixtures) so regressions are caught."
+      }
+    ]
+  }
+}

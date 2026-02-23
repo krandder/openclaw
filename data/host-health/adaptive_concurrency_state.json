@@ -1,0 +1,34 @@
+{
+  "updatedAtMs": 1771422102085,
+  "profile": "conservative",
+  "reason": "signals=3 >= threshold=2",
+  "cleanWindows": 0,
+  "recommended": {
+    "maxConcurrent": 1,
+    "subagentsMaxConcurrent": 1
+  },
+  "inputs": {
+    "totalSignals": 3,
+    "signalThreshold": 2,
+    "recoverCleanWindows": 3,
+    "normal": {
+      "maxConcurrent": 2,
+      "subagentsMaxConcurrent": 2
+    },
+    "conservative": {
+      "maxConcurrent": 1,
+      "subagentsMaxConcurrent": 1
+    }
+  },
+  "evidence": {
+    "taskLog": {
+      "path": "/home/ubuntu/.openclaw/workspace/TASK_LOG.md",
+      "samplesScanned": 250,
+      "rateLimitHits": 3
+    },
+    "dashboardState": {
+      "path": "/home/ubuntu/.openclaw/workspace/data/task-dashboard/state.json",
+      "cronRateLimitHits": 0
+    }
+  }
+}

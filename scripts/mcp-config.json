@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "openclaw-tools": {
+      "command": "node",
+      "args": ["/home/ubuntu/.openclaw/workspace/scripts/openclaw-mcp-server.mjs"],
+      "env": {
+        "OPENCLAW_GATEWAY_PORT": "18789",
+        "OPENCLAW_GATEWAY_TOKEN": "qQSIdsZGnTxAbRNxLsapHNpPYyiol6IE2CZzv6-gR3I",
+        "OPENCLAW_STATE_DIR": "/home/ubuntu/.openclaw/workspace"
+      }
+    }
+  }
+}

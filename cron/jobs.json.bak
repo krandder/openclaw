@@ -1,0 +1,339 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "id": "544fc9bb-a480-46d1-a405-f4bbfd026406",
+      "agentId": "main",
+      "name": "Daily GTD check-in with kas (9am UTC-3)",
+      "enabled": false,
+      "createdAtMs": 1769868617673,
+      "updatedAtMs": 1771709971222,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 9 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "next-heartbeat",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "You are a scheduled daily check-in reminder.\n\nWrite the exact Telegram message to /tmp/cron_out.txt (short GTD-style): ask Kas for (1) top 1–3 priorities today, (2) blockers, (3) quick inbox capture.\n\nIdempotency / dedup:\n- Run: python3 /home/ubuntu/.openclaw/workspace/scripts/outbound_dedup.py --job 544fc9bb-a480-46d1-a405-f4bbfd026406 --window-seconds 3600 --text-file /tmp/cron_out.txt\n- If it prints NO_SEND, output exactly NO_REPLY.\n\nThen read /tmp/cron_out.txt. If it is exactly NO_REPLY, do nothing.\nOtherwise send to Kas via message tool with notifications disabled:\n  message(action=send, channel=telegram, target=1129753305, silent=true, message=<text>)\nThen output exactly NO_REPLY.",
+        "timeoutSeconds": 120,
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "thinking": "low",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "state": {
+        "lastRunAtMs": 1771675200014,
+        "lastStatus": "ok",
+        "lastDurationMs": 7518,
+        "consecutiveErrors": 0
+      },
+      "delivery": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "5d814c8f-5621-459d-b692-a507497243e4",
+      "agentId": "main",
+      "name": "Daily accountability update to Adriana (mid-afternoon UTC-3)",
+      "enabled": false,
+      "createdAtMs": 1769868617696,
+      "updatedAtMs": 1769869537902,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 15 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "next-heartbeat",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Send Adriana a concise accountability update about kas on Telegram (id 5824402579). If no concrete task progress is known, ask her if she has seen progress today and what kas told her. Avoid sensitive/private details; include status + small details + blockers."
+      },
+      "state": {},
+      "delivery": {
+        "mode": "announce"
+      }
+    },
+    {
+      "id": "e4519931-d5e2-47f3-b41e-16ba4adc84dc",
+      "agentId": "main",
+      "name": "Daily accountability update to Adriana (night UTC-3)",
+      "enabled": false,
+      "createdAtMs": 1769868617713,
+      "updatedAtMs": 1769869537922,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 22 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "next-heartbeat",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Send Adriana a short night check-in on Telegram (id 5824402579): ask if kas completed his top tasks today and note any blockers. Avoid sensitive/private details."
+      },
+      "state": {},
+      "delivery": {
+        "mode": "announce"
+      }
+    },
+    {
+      "id": "8ae76920-6ca1-4235-9c73-65d0da1b3f63",
+      "agentId": "main",
+      "name": "[TO: Kas] Browser debug updates (COMPLETED)",
+      "enabled": false,
+      "createdAtMs": 1770770276946,
+      "updatedAtMs": 1770779356624,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 1770775173983
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "systemEvent",
+        "text": "[TO: Kas] Send browser-debug progress update. Include: (1) hypothesis tested, (2) exact action/command run, (3) result/evidence (log line or command output), (4) conclusion, (5) next experiment. If no new evidence, state exact blocker/dependency. If 3 consecutive no-delta updates, send 'BLOCKED' + top 3 root-cause candidates + missing access/info + one concrete ask to Kas."
+      },
+      "state": {
+        "lastRunAtMs": 1770779073987,
+        "lastStatus": "ok",
+        "lastDurationMs": 16679,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "c56852f2-9cca-4ad8-99dc-9800ee1bb33a",
+      "agentId": "main",
+      "name": "Kas progress update every 10min (until resolved)",
+      "enabled": false,
+      "createdAtMs": 1770996948485,
+      "updatedAtMs": 1771007504951,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 1770997818662
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "systemEvent",
+        "text": "[TO: Kas] 5-minute progress update required. Include: (1) Hypothesis being tested, (2) Exact action run, (3) Result/evidence (log line/config key+value/command outcome), (4) Conclusion, (5) Next experiment. If no new evidence since last update, state exact blocking dependency. If this is the 3rd consecutive no-delta update, send BLOCKED with top 3 root-cause candidates, missing access/info, and one concrete request to Kas. Never send this proactive stream to Jose."
+      },
+      "state": {
+        "lastRunAtMs": 1771007418666,
+        "lastStatus": "ok",
+        "lastDurationMs": 7803,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "4214bdeb-efe0-46bc-895f-3fdd8b760284",
+      "agentId": "orchestrator",
+      "name": "Progress update",
+      "enabled": false,
+      "createdAtMs": 1771010382533,
+      "updatedAtMs": 1771010476789,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 */2 * * *",
+        "tz": "America/New_York",
+        "staggerMs": 300000
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Send a concise progress report from TASKS.md + TASK_LOG.md: each task, status, % complete, blocker, next step, ETA.",
+        "timeoutSeconds": 120
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "telegram",
+        "to": "1129753305"
+      },
+      "state": {}
+    },
+    {
+      "id": "ef5d92b1-031c-40de-b95e-697915c92c9e",
+      "agentId": "orchestrator",
+      "name": "Tasks progress ping",
+      "enabled": false,
+      "createdAtMs": 1771010471870,
+      "updatedAtMs": 1771643779103,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 600000,
+        "anchorMs": 1771125388784
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Do this fast (<10s):\nRun: bash /home/ubuntu/.openclaw/workspace/scripts/progress_ping_run.sh\nReturn exactly its stdout (likely NO_REPLY).",
+        "timeoutSeconds": 60,
+        "thinking": "low",
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1771643778578,
+        "lastStatus": "ok",
+        "lastDurationMs": 525,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "6c273c8a-ab32-465e-95c3-7e6c801a2d99",
+      "agentId": "orchestrator",
+      "name": "Tasks digest (disabled; canonical reporter=ef5d92b1)",
+      "enabled": false,
+      "createdAtMs": 1771010471991,
+      "updatedAtMs": 1771047725169,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 1800000,
+        "anchorMs": 1771010471991
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Generate a delta-only tasks digest.\n\nRun:\n- cd /home/ubuntu/.openclaw/workspace\n- python3 scripts/taskmaster_sync.py\n- python3 scripts/task_digest_delta.py > /tmp/cron_out.txt\n\nIdempotency / dedup:\n- Run: python3 /home/ubuntu/.openclaw/workspace/scripts/outbound_dedup.py --job 6c273c8a-ab32-465e-95c3-7e6c801a2d99 --window-seconds 1800 --text-file /tmp/cron_out.txt\n- If it prints NO_SEND, output exactly NO_REPLY.\n\nThen read /tmp/cron_out.txt. If the output is exactly NO_REPLY, do nothing.\nOtherwise send it to Kas via message tool with notifications disabled:\n  message(action=send, channel=telegram, target=1129753305, silent=true, message=<digest>)\nThen output exactly NO_REPLY.",
+        "timeoutSeconds": 120
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {}
+    },
+    {
+      "id": "e44dba86-6544-497e-9d39-45dd678e71da",
+      "agentId": "orchestrator",
+      "name": "T17 WhatsApp followups digest (daily 09:00 UTC)",
+      "enabled": false,
+      "createdAtMs": 1771026797493,
+      "updatedAtMs": 1771709974283,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 9 * * *",
+        "tz": "UTC"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "You are a scheduled reminder. Generate the WhatsApp followups digest and report it concisely.\n\nSafe-mode gate:\n- python3 /home/ubuntu/.openclaw/workspace/scripts/safe_mode_guard.py -- python3 /home/ubuntu/.openclaw/workspace/scripts/whatsapp_digest.py --max 10 > /tmp/cron_out.txt\n\nIdempotency / dedup:\n- python3 /home/ubuntu/.openclaw/workspace/scripts/outbound_dedup.py --job e44dba86-6544-497e-9d39-45dd678e71da --window-seconds 3600 --text-file /tmp/cron_out.txt\n- If it prints NO_SEND, output exactly NO_REPLY.\n\nThen read /tmp/cron_out.txt. If it is exactly NO_REPLY, do nothing.\nOtherwise send it to Kas via message tool (silent):\n  message(action=send, channel=telegram, target=1129753305, silent=true, message=<digest>)\nThen output exactly NO_REPLY.\n\nIf the script errors, include the error and the likely fix in /tmp/cron_out.txt before dedup.",
+        "timeoutSeconds": 120,
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "thinking": "low",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1771664400025,
+        "lastStatus": "ok",
+        "lastDurationMs": 7058,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "90ecc733-774a-4030-ae73-74d84d2e48c3",
+      "agentId": "orchestrator",
+      "name": "Idle watchdog (auto-start next task when idle)",
+      "enabled": false,
+      "createdAtMs": 1771178029901,
+      "updatedAtMs": 1771644462961,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 60000,
+        "anchorMs": 1771178029901
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "You are a scheduled internal watchdog (quiet).\n\nRun:\npython3 /home/ubuntu/.openclaw/workspace/scripts/idle_watchdog.py\n\nOutput exactly its stdout (should be NO_REPLY).",
+        "timeoutSeconds": 30,
+        "thinking": "low",
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1771644462023,
+        "lastStatus": "ok",
+        "lastDurationMs": 938,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "aefa4318-c522-49a9-a7c6-346a4fb77ed2",
+      "agentId": "orchestrator",
+      "name": "Dashboard SLO probe cadence",
+      "enabled": false,
+      "createdAtMs": 1771378314081,
+      "updatedAtMs": 1771531015635,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 1771378314081
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Run: python3 /home/ubuntu/.openclaw/workspace/scripts/dashboard_slo_probe.py\nReturn exactly stdout.",
+        "timeoutSeconds": 45,
+        "thinking": "low",
+        "model": "codex-cheap"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1771531014098,
+        "lastStatus": "ok",
+        "lastDurationMs": 1537,
+        "consecutiveErrors": 0
+      }
+    },
+    {
+      "id": "67d17231-fc53-4ac7-a845-2250b07b64c4",
+      "agentId": "orchestrator",
+      "name": "Lembrete cobrança Ingrid (acidente carro) - criar tarefa",
+      "enabled": false,
+      "createdAtMs": 1771438891155,
+      "updatedAtMs": 1771709977329,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 9 30 * *",
+        "tz": "UTC"
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "systemEvent",
+        "text": "Lembrete financeiro (cobrança Ingrid - acidente de carro): hoje é dia 30, criar/atualizar uma tarefa no Taskmaster para cobrar a parcela mensal da Ingrid. Contexto: acordo total com entrada de R$500 já paga; restam 8 parcelas de R$350 iniciando em 30/03 e seguindo todo dia 30. Não enviar apenas mensagem solta; registrar como tarefa com status e evidência no TASK_LOG. Se já quitado integralmente, marcar tarefa como done e encerrar lembretes."
+      },
+      "state": {}
+    }
+  ]
+}

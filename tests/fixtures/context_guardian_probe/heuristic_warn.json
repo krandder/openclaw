@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "sessionId": "fixture-session-2",
+    "contextTokens": 128000
+  },
+  "output": "WARN session=fixture-session-2 tokenEstimate=90000 contextTokens=128000 historyChars=360000 levelChanged=true"
+}

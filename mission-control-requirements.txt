@@ -1,0 +1,23 @@
+# Mission Control PRD
+
+## Objective
+Implement a reliable mission-control workflow for long-running tasks in OpenClaw.
+
+## Requirements
+1. Automatically start a 5-minute progress reporter when a long task starts.
+2. Progress updates must include: hypothesis, exact action, evidence, conclusion, next experiment.
+3. Only send updates when there is measurable delta, blocker, or completion.
+4. If 3 consecutive updates have no measurable delta, emit BLOCKED with root causes, missing access/info, and one concrete request.
+5. Automatically stop/remove progress cron when task is BLOCKED or DONE.
+6. Persist task state in memory/task-state.json with taskId, jobId, status, startedAt, lastDeltaAt, noDeltaCount, stoppedAt.
+7. Enforce recipient lock: proactive progress stream goes only to Kas unless explicitly overridden.
+8. Add host-safety guardrails: prevent heavy parallel work when memory/load risk is high.
+9. Include preflight checks for RAM, swap, disk, and load before heavy operations.
+10. Keep an incident log with trigger, impact, and corrective actions.
+
+## Acceptance Criteria
+- A new long task automatically creates a 5-min reporter.
+- Reporter stops automatically on BLOCKED and DONE.
+- No periodic no-op spam to user.
+- Task state is recoverable from memory/task-state.json after restart.
+- Safety mode can keep control plane responsive under resource pressure.

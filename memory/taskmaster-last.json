@@ -1,0 +1,17 @@
+{
+  "savedAt": "2026-02-14T03:20:00Z",
+  "tasksUpdated": "2026-02-13T21:16:57Z",
+  "statusCounts": {
+    "pending": 1,
+    "in-progress": 1,
+    "done": 38,
+    "blocked": 6
+  },
+  "blockedTasks": [
+    {"id": 25, "title": "T25 — Make task progress update messages silent on Telegram", "incident": "2026-02-14-05"},
+    {"id": 26, "title": "T26 — Enable Hermes/Codex/Claude bots in Meeting Hall group with anti-loop orchestration"},
+    {"id": 27, "title": "T27 — Group broadcast visibility: make all bots see Meeting Hall messages without tags"},
+    {"id": 28, "title": "T28 — Telegram personal inbox intelligence (DMs + groups) like WhatsApp", "incident": "2026-02-14-07"}
+  ],
+  "nextRunnable": {"id": 29, "title": "T29 — Investigate duplicate/confused Telegram updates (cron parallelism, session routing, clarity)", "status": "in-progress"}
+}

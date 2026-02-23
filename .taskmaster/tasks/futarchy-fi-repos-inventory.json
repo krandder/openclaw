@@ -1,0 +1,110 @@
+[
+  {
+    "name": "FAO",
+    "head": "25386eb6db16160642a17646e1d7ec22316035d8",
+    "branch": "main",
+    "remote": "https://github.com/futarchy-fi/FAO.git"
+  },
+  {
+    "name": "client-bots",
+    "head": "16aefd760ce4e77a37fb90f8ded4c29c86c57234",
+    "branch": "master",
+    "remote": "https://github.com/futarchy-fi/client-bots.git"
+  },
+  {
+    "name": "demo",
+    "head": "dbc375d03bcb57025c7aa55661f9216fc123e95d",
+    "branch": "feat/futarchy",
+    "remote": "https://github.com/futarchy-fi/demo.git"
+  },
+  {
+    "name": "docs",
+    "head": "f9cc099d12071b03bdedef052ba963790b163571",
+    "branch": "main",
+    "remote": "https://github.com/futarchy-fi/docs.git"
+  },
+  {
+    "name": "fao_interface",
+    "head": "7e79e83ddf8a518966a1a9af8dee1ba2faa2b949",
+    "branch": "main",
+    "remote": "https://github.com/futarchy-fi/fao_interface.git"
+  },
+  {
+    "name": "futarchy",
+    "head": "d767e6f077a324031efaebf5ae788db2e74f7199",
+    "branch": "master",
+    "remote": "https://github.com/futarchy-fi/futarchy.git"
+  },
+  {
+    "name": "futarchy-arb",
+    "head": "ccad70c59f754c964d58254eac1b6b207d960b9e",
+    "branch": "main",
+    "remote": "https://github.com/futarchy-fi/futarchy-arb.git"
+  },
+  {
+    "name": "futarchy-arbitrage",
+    "head": "d35f81d0c502697ce1a44e8c36be6d0c11e8ad27",
+    "branch": "master",
+    "remote": "https://github.com/futarchy-fi/futarchy-arbitrage.git"
+  },
+  {
+    "name": "futarchy-bots",
+    "head": "c14450d7e4220730617c2d9084dd042f532e64ad",
+    "branch": "master",
+    "remote": "https://github.com/futarchy-fi/futarchy-bots.git"
+  },
+  {
+    "name": "futarchy-charts",
+    "head": "882836b28026d4c0932be21483adedd1da387b46",
+    "branch": "main",
+    "remote": "https://github.com/futarchy-fi/futarchy-charts.git"
+  },
+  {
+    "name": "futarchy-core",
+    "head": "4e5741816e01b4c16631290c92d8a59c64d574d1",
+    "branch": "main",
+    "remote": "https://github.com/futarchy-fi/futarchy-core.git"
+  },
+  {
+    "name": "futarchy-orchestrator",
+    "head": "24a7d052bc11e685db875f40a30bab3df5a708da",
+    "branch": "main",
+    "remote": "https://github.com/futarchy-fi/futarchy-orchestrator.git"
+  },
+  {
+    "name": "futarchy-subgraphs",
+    "head": "7d14f89cd9dcf1c6383c65f4c493590ae4ff03d9",
+    "branch": "main",
+    "remote": "https://github.com/futarchy-fi/futarchy-subgraphs.git"
+  },
+  {
+    "name": "interface",
+    "head": "46b45d4a0659e63cfc0a1f68dcfca90d131dfa10",
+    "branch": "main",
+    "remote": "https://github.com/futarchy-fi/interface.git"
+  },
+  {
+    "name": "merge-files",
+    "head": "4dbf6353151a6b5cea467b15be408ce8a8f45d5b",
+    "branch": "master",
+    "remote": "https://github.com/futarchy-fi/merge-files.git"
+  },
+  {
+    "name": "midpoint-agi",
+    "head": "1bbf6a9549caf075d8cd54db4965fda17943c765",
+    "branch": "master",
+    "remote": "https://github.com/futarchy-fi/midpoint-agi.git"
+  },
+  {
+    "name": "services",
+    "head": "a9cb1651269b65b2311d91bd42d4fc72b66d84a0",
+    "branch": "main",
+    "remote": "https://github.com/futarchy-fi/services.git"
+  },
+  {
+    "name": "sushi-widget-futarchy",
+    "head": "bd142ee25ac7186cd69888cae375eaa86e65ee02",
+    "branch": "master",
+    "remote": "https://github.com/futarchy-fi/sushi-widget-futarchy.git"
+  }
+]

@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "v1",
+  "addresses": {
+    "chainId": 100,
+    "sale": "0x3f3ab07ad792bb89dff7528d1cef78372b0d8b93",
+    "token": "0x19c85acb4ca0ff6fed5f8d7b376bfbb37a2d67e9",
+    "liquidityManager": null,
+    "rpcUrl": "https://rpc.gnosischain.com"
+  },
+  "sale": {
+    "saleStarted": false,
+    "saleStartTime": 0,
+    "initialPhaseEndTime": 0,
+    "salePhase": "NOT_STARTED",
+    "nowTs": 1771394548,
+    "secondsUntilStart": 0,
+    "secondsUntilInitialPhaseEnd": 0,
+    "currentPriceWeiPerTokenRaw": "0",
+    "totalSaleTokensRaw": "0",
+    "bondingCurveSaleTokensRaw": "0",
+    "totalAmountRaisedRaw": "0"
+  },
+  "token": {
+    "name": "Futarchy Autonomous Optimizer",
+    "symbol": "FAO",
+    "decimals": 18,
+    "totalSupplyRaw": "11800000000000000000000",
+    "saleTokenBalanceRaw": "0"
+  },
+  "liquidity": {
+    "address": null
+  },
+  "meta": {
+    "lastRefreshedAt": "2026-02-18T06:02:28.771945+00:00",
+    "lastBlockNumber": 44738446,
+    "stale": false,
+    "errors": [
+      {
+        "source": "saleStarted",
+        "message": "rpc_error {'code': 3, 'message': 'execution reverted', 'data': '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001d46414f53616c653a2066616c6c6261636b206e6f7420616c6c6f776564000000'}"
+      },
+      {
+        "source": "saleStartTime",
+        "message": "rpc_error {'code': 3, 'message': 'execution reverted', 'data': '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001d46414f53616c653a2066616c6c6261636b206e6f7420616c6c6f776564000000'}"
+      },
+      {
+        "source": "initialPhaseEndTime",
+        "message": "rpc_error {'code': 3, 'message': 'execution reverted', 'data': '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001d46414f53616c653a2066616c6c6261636b206e6f7420616c6c6f776564000000'}"
+      },
+      {
+        "source": "currentPriceWeiPerToken",
+        "message": "rpc_error {'code': 3, 'message': 'execution reverted', 'data': '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001d46414f53616c653a2066616c6c6261636b206e6f7420616c6c6f776564000000'}"
+      },
+      {
+        "source": "totalSaleTokens",
+        "message": "rpc_error {'code': 3, 'message': 'execution reverted', 'data': '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001d46414f53616c653a2066616c6c6261636b206e6f7420616c6c6f776564000000'}"
+      },
+      {
+        "source": "bondingCurveSaleTokens",
+        "message": "rpc_error {'code': 3, 'message': 'execution reverted', 'data': '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001d46414f53616c653a2066616c6c6261636b206e6f7420616c6c6f776564000000'}"
+      },
+      {
+        "source": "totalAmountRaised",
+        "message": "rpc_error {'code': 3, 'message': 'execution reverted', 'data': '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001d46414f53616c653a2066616c6c6261636b206e6f7420616c6c6f776564000000'}"
+      }
+    ]
+  }
+}

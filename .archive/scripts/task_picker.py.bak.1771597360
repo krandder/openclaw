@@ -1,0 +1,564 @@
+#!/usr/bin/env python3
+"""Deterministic Taskmaster task picker.
+
+Selection policy:
+1) If any in-progress task exists that is NOT umbrella/meta (title contains
+   Stabilization focus or Self-task), pick the smallest id among them.
+2) Else pick highest priority pending runnable task (high > medium > low),
+   tie-break by smallest id.
+3) Pending task is runnable only when all dependsOn/dependencies are status=done.
+
+Outputs either selected task id (default) or JSON payload (--json).
+Exits 0 always; prints NO_TASK when nothing runnable.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+from typing import Any
+
+from subagent_parallelism_mru import PlanInput, build_multi_parent_schedule, build_plan
+
+TASKS_JSON = Path("/home/ubuntu/.openclaw/workspace/.taskmaster/tasks/tasks.json")
+PARENT_AUTOCLOSE = Path("/home/ubuntu/.openclaw/workspace/scripts/task_parent_autoclose.py")
+PHASE2 = Path("/home/ubuntu/.openclaw/workspace/scripts/lane_runtime_phase2.py")
+PHASE3 = Path("/home/ubuntu/.openclaw/workspace/scripts/lane_runtime_phase3.py")
+CONTROL_JSON = Path("/home/ubuntu/.openclaw/workspace/data/lane-runtime/control.json")
+STATE_JSON = Path("/home/ubuntu/.openclaw/workspace/data/task-dashboard/state.json")
+LEASES_JSON = Path("/home/ubuntu/.openclaw/workspace/data/lane-runtime/leases.json")
+RUN_MAP_JSONL = Path("/home/ubuntu/.openclaw/workspace/data/lane-runtime/run_task_map.jsonl")
+TASK_LOG_APPEND = Path("/home/ubuntu/.openclaw/workspace/scripts/task_log_append.py")
+PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2}
+
+
+def _record_selection(selected: dict[str, Any], dispatcher_meta: dict[str, Any], run_id: str | None = None, now_ms: int | None = None) -> None:
+    if os.getenv("LANE_RECORD_SELECTION", "1").strip().lower() not in {"1", "true", "yes", "on"}:
+        return
+    try:
+        tid = int(selected.get("id"))
+    except Exception:
+        return
+    ts_ms = int(now_ms or (time.time() * 1000))
+    rid = run_id or f"picker-{tid}-{ts_ms}"
+    payload = {
+        "tsMs": ts_ms,
+        "runId": rid,
+        "taskId": tid,
+        "lanePath": f"T{tid}",
+        "state": "selected",
+        "source": "task_picker",
+        "dispatcherMode": dispatcher_meta.get("mode"),
+        "fallbackReason": dispatcher_meta.get("fallbackReason"),
+    }
+    try:
+        RUN_MAP_JSONL.parent.mkdir(parents=True, exist_ok=True)
+        with RUN_MAP_JSONL.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    except Exception:
+        return
+
+
+    _append_task_log(
+        task_id=tid,
+        action="lane_selected",
+        evidence=(
+            f"task_picker selected task (mode={dispatcher_meta.get('mode')}, "
+            f"fallback={dispatcher_meta.get('fallbackReason') or 'none'})"
+        ),
+        status=str(selected.get("status") or ""),
+        run_id=rid,
+        lane_path=f"T{tid}",
+        reason_code="task_picker",
+        phase="phase4",
+        next_step="Begin lane execution.",
+    )
+
+
+
+def _append_task_log(
+    *,
+    task_id: int,
+    action: str,
+    evidence: str,
+    status: str | None,
+    run_id: str | None,
+    lane_path: str | None,
+    owner_session_key: str | None = None,
+    reason_code: str | None = None,
+    phase: str | None = "phase4",
+    next_step: str | None = None,
+) -> None:
+    if not TASK_LOG_APPEND.exists():
+        return
+    cmd = [
+        "python3",
+        str(TASK_LOG_APPEND),
+        "--task-id",
+        str(task_id),
+        "--action",
+        action,
+        "--evidence",
+        evidence,
+    ]
+    if status:
+        cmd += ["--status", status]
+    if run_id:
+        cmd += ["--run-id", run_id]
+    if lane_path:
+        cmd += ["--lane-path", lane_path]
+    if owner_session_key:
+        cmd += ["--owner-session-key", owner_session_key]
+    if reason_code:
+        cmd += ["--reason-code", reason_code]
+    if phase:
+        cmd += ["--phase", phase]
+    if next_step:
+        cmd += ["--next", next_step]
+    subprocess.run(
+        cmd,
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+
+
+def is_umbrella(task: dict[str, Any]) -> bool:
+    title = str(task.get("title", ""))
+    return "Stabilization focus" in title or "Self-task" in title
+
+
+def is_nonrunnable_inprogress(task: dict[str, Any]) -> bool:
+    blocker = str(task.get("blocker") or "").strip().lower()
+    if blocker and blocker not in {"none", "null"}:
+        return True
+
+    details = str(task.get("details") or task.get("description") or "").strip().lower()
+    if details.startswith("paused:") or " paused:" in details:
+        return True
+
+    if str(task.get("stuckReason") or "").strip():
+        return True
+
+    return False
+
+
+def is_nonrunnable_pending(task: dict[str, Any]) -> bool:
+    blocker = str(task.get("blocker") or "").strip().lower()
+    if blocker and blocker not in {"none", "null"}:
+        return True
+
+    details = str(task.get("details") or task.get("description") or "").strip().lower()
+    if details.startswith("paused:") or " paused:" in details:
+        return True
+
+    return False
+
+
+def normalize_deps(task: dict[str, Any]) -> list[int]:
+    deps = task.get("dependsOn")
+    if deps is None:
+        deps = task.get("dependencies")
+    if not isinstance(deps, list):
+        return []
+    out: list[int] = []
+    for d in deps:
+        try:
+            out.append(int(d))
+        except Exception:
+            continue
+    return out
+
+
+def normalize_split_task_ids(task: dict[str, Any]) -> list[int]:
+    ids = task.get("splitTaskIds")
+    if not isinstance(ids, list):
+        return []
+    out: list[int] = []
+    seen: set[int] = set()
+    for x in ids:
+        try:
+            v = int(x)
+        except Exception:
+            continue
+        if v <= 0 or v in seen:
+            continue
+        seen.add(v)
+        out.append(v)
+    return out
+
+
+def dep_done(task: dict[str, Any], by_id: dict[int, dict[str, Any]]) -> bool:
+    for dep in normalize_deps(task):
+        if by_id.get(dep, {}).get("status") != "done":
+            return False
+    return True
+
+
+def has_unfinished_split_children(task: dict[str, Any], by_id: dict[int, dict[str, Any]]) -> bool:
+    split_ids = normalize_split_task_ids(task)
+    if not split_ids:
+        return False
+    for cid in split_ids:
+        if (by_id.get(cid, {}).get("status") or "").lower() != "done":
+            return True
+    return False
+
+
+
+
+def has_active_lane_lease(task_id: int) -> bool:
+    try:
+        data = json.loads(LEASES_JSON.read_text(encoding="utf-8"))
+    except Exception:
+        return False
+
+    items = data.get("items") if isinstance(data, dict) else []
+    if not isinstance(items, list):
+        return False
+
+    now_ms = int(time.time() * 1000)
+    lane = f"T{int(task_id)}"
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        if str(it.get("status") or "") != "active":
+            continue
+        lp = str(it.get("lanePath") or "")
+        if lp != lane and not lp.startswith(lane + "/"):
+            continue
+        exp = it.get("expiresAtMs")
+        try:
+            exp_i = int(exp) if exp is not None else 0
+        except Exception:
+            exp_i = 0
+        if exp_i and exp_i < now_ms:
+            continue
+        return True
+    return False
+def has_runnable_pending_split_sibling(task: dict[str, Any], tasks: list[dict[str, Any]], by_id: dict[int, dict[str, Any]]) -> bool:
+    parent_id = task.get("splitFromTaskId")
+    if not isinstance(parent_id, int):
+        return False
+
+    # Only yield after a lane cycle has been finalized.
+    if task.get("laneCycleFinalizedAtMs") is None:
+        return False
+
+    try:
+        current_id = int(task.get("id") or -1)
+    except Exception:
+        current_id = -1
+
+    for other in tasks:
+        try:
+            other_id = int(other.get("id") or -1)
+        except Exception:
+            continue
+        if other_id == current_id:
+            continue
+        if other.get("splitFromTaskId") != parent_id:
+            continue
+        if (other.get("status") or "") != "pending":
+            continue
+        if is_nonrunnable_pending(other):
+            continue
+        if not dep_done(other, by_id):
+            continue
+        return True
+    return False
+
+
+def run_parent_autoclose() -> None:
+    if not PARENT_AUTOCLOSE.exists():
+        return
+    subprocess.run(
+        ["python3", str(PARENT_AUTOCLOSE), "--quiet"],
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+
+
+def pick(tasks: list[dict[str, Any]]) -> dict[str, Any] | None:
+    by_id = {int(t.get("id")): t for t in tasks if isinstance(t.get("id"), int)}
+
+    inprog = [
+        t
+        for t in tasks
+        if t.get("status") == "in-progress"
+        and not is_umbrella(t)
+        and not is_nonrunnable_inprogress(t)
+        and not has_unfinished_split_children(t, by_id)
+        and not has_runnable_pending_split_sibling(t, tasks, by_id)
+        and not has_active_lane_lease(int(t.get("id") or -1))
+    ]
+    if inprog:
+        return min(inprog, key=lambda t: int(t.get("id")))
+
+    pending = [
+        t
+        for t in tasks
+        if t.get("status") == "pending" and dep_done(t, by_id) and not is_nonrunnable_pending(t)
+    ]
+    if pending:
+        return sorted(
+            pending,
+            key=lambda t: (PRIORITY_RANK.get(str(t.get("priority", "low")).lower(), 9), int(t.get("id"))),
+        )[0]
+
+    return None
+
+
+def _canary_enabled() -> bool:
+    return os.getenv("LANE_CANARY_DISPATCH", "0").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _phase3_enabled() -> bool:
+    return os.getenv("LANE_DISPATCH_AUTHORITY", "").strip().lower() == "phase3"
+
+
+def _phase3_control_block() -> str | None:
+    try:
+        c = json.loads(CONTROL_JSON.read_text(encoding="utf-8"))
+        if bool(c.get("dispatcherPaused")):
+            return "phase3_paused"
+        if bool(c.get("forceLegacyFallback")):
+            return "phase3_forced_fallback"
+        return None
+    except Exception:
+        return None
+
+
+def _phase2_gates_ok() -> tuple[bool, str | None]:
+    if not PHASE2.exists():
+        return False, "phase2_script_missing"
+    try:
+        p = subprocess.run(
+            ["python3", str(PHASE2), "eval-gates"],
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=6,
+            check=False,
+        )
+        if p.returncode != 0:
+            return False, "phase2_eval_error"
+        obj = json.loads((p.stdout or "").strip() or "{}")
+        ok = bool(obj.get("allHealthy"))
+        return ok, None if ok else ("gate_failed:" + ",".join(obj.get("reasonCodes") or []))
+    except Exception:
+        return False, "phase2_eval_exception"
+
+
+def _shadow_pick(tasks: list[dict[str, Any]]) -> dict[str, Any] | None:
+    try:
+        data = json.loads(STATE_JSON.read_text(encoding="utf-8"))
+        sl = data.get("shadowLanes") if isinstance(data, dict) else None
+        if not isinstance(sl, dict):
+            return None
+        cand = None
+        active = sl.get("active") if isinstance(sl.get("active"), list) else []
+        runnable = sl.get("runnable") if isinstance(sl.get("runnable"), list) else []
+        if active:
+            cand = active[0]
+        elif runnable:
+            cand = runnable[0]
+        if not isinstance(cand, dict):
+            return None
+        tid = cand.get("taskId")
+        if not isinstance(tid, int):
+            return None
+        for t in tasks:
+            if isinstance(t.get("id"), int) and int(t.get("id")) == tid:
+                return t
+        return None
+    except Exception:
+        return None
+
+
+def _auto_claim_and_start_if_pending(selected: dict[str, Any], run_id: str | None = None, now_ms: int | None = None) -> dict[str, Any]:
+    """Automatic lane claim/start transition when a pending task is picked.
+
+    Disabled by default. Enable explicitly with LANE_AUTO_CLAIM=1.
+    """
+    if os.getenv("LANE_AUTO_CLAIM", "0").strip().lower() not in {"1", "true", "yes", "on"}:
+        return selected
+
+    try:
+        tid = int(selected.get("id"))
+    except Exception:
+        return selected
+
+    if str(selected.get("status") or "") != "pending":
+        return selected
+
+    now_ms = int(now_ms or (time.time() * 1000))
+    run_id = run_id or f"picker-{tid}-{now_ms}"
+
+    # 1) create/refresh lease claim
+    try:
+        root = json.loads(LEASES_JSON.read_text(encoding="utf-8")) if LEASES_JSON.exists() else {"items": []}
+        items = root.get("items") if isinstance(root, dict) else []
+        if not isinstance(items, list):
+            items = []
+        lane_path = f"T{tid}"
+        found = None
+        for it in items:
+            if isinstance(it, dict) and str(it.get("lanePath") or "") == lane_path:
+                found = it
+                break
+        if found is None:
+            found = {"lanePath": lane_path, "createdAtMs": now_ms}
+            items.append(found)
+        found["status"] = "active"
+        found["ownerSessionKey"] = f"auto-picker:{tid}"
+        found["runId"] = run_id
+        found["lastHeartbeatAtMs"] = now_ms
+        found["expiresAtMs"] = now_ms + 10 * 60 * 1000
+        LEASES_JSON.parent.mkdir(parents=True, exist_ok=True)
+        LEASES_JSON.write_text(json.dumps({"items": items}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except Exception:
+        return selected
+
+    # 2) promote task to in-progress atomically in tasks.json
+    try:
+        data = json.loads(TASKS_JSON.read_text(encoding="utf-8"))
+        tasks = (data.get("master") or {}).get("tasks") or []
+        changed = False
+        for t in tasks:
+            if isinstance(t, dict) and int(t.get("id") or -1) == tid:
+                if str(t.get("status") or "") == "pending":
+                    t["status"] = "in-progress"
+                    t["updatedAtMs"] = now_ms
+                    if t.get("startedAtMs") is None:
+                        t["startedAtMs"] = now_ms
+                    selected = dict(t)
+                    changed = True
+                break
+        if changed:
+            TASKS_JSON.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            try:
+                RUN_MAP_JSONL.parent.mkdir(parents=True, exist_ok=True)
+                with RUN_MAP_JSONL.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps({
+                        "tsMs": now_ms,
+                        "runId": run_id,
+                        "taskId": tid,
+                        "lanePath": f"T{tid}",
+                        "state": "claimed_started",
+                    }, ensure_ascii=False) + "\n")
+            except Exception:
+                pass
+            _append_task_log(
+                task_id=tid,
+                action="lane_claimed_started",
+                evidence="Auto-claimed pending task and promoted to in-progress.",
+                status="in-progress",
+                run_id=run_id,
+                lane_path=f"T{tid}",
+                owner_session_key=f"auto-picker:{tid}",
+                reason_code="lane_auto_claim",
+                phase="phase4",
+                next_step="Execute the next task step.",
+            )
+    except Exception:
+        return selected
+
+    return selected
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Deterministically pick next runnable task")
+    ap.add_argument("--json", action="store_true", help="print full selected task json")
+    ap.add_argument("--with-plan", action="store_true", help="attach sub-agent parallelism plan for selected task")
+    ap.add_argument("--with-schedule", action="store_true", help="attach multi-parent split-lane scheduler candidates")
+    ap.add_argument("--safe-mode", choices=["true", "false"], default="false", help="safe-mode input for plan generation")
+    ap.add_argument("--read-only", choices=["true", "false"], default="false", help="whether selected next step is read-only")
+    ap.add_argument("--expected-minutes", type=int, default=1, help="expected effort minutes for selected next step")
+    ap.add_argument("--requested-agents", nargs="*", default=["coder", "researcher"])
+    args = ap.parse_args()
+
+    # Keep parent task statuses reconciled before picking next runnable item.
+    run_parent_autoclose()
+
+    data = json.loads(TASKS_JSON.read_text())
+    tasks = (data.get("master") or {}).get("tasks") or []
+    if not isinstance(tasks, list):
+        print("NO_TASK")
+        return 0
+
+    dispatcher_meta: dict[str, Any] = {
+        "mode": "legacy",
+        "canaryEnabled": _canary_enabled(),
+        "phase3Enabled": _phase3_enabled(),
+        "fallbackReason": None,
+    }
+
+    selected = None
+    use_shadow = _canary_enabled() or _phase3_enabled()
+    if use_shadow:
+        ctrl_block = _phase3_control_block() if _phase3_enabled() else None
+        if ctrl_block:
+            dispatcher_meta["fallbackReason"] = ctrl_block
+        else:
+            ok, reason = _phase2_gates_ok()
+            if ok:
+                sp = _shadow_pick(tasks)
+                if sp is not None:
+                    selected = sp
+                    dispatcher_meta["mode"] = "shadow-phase3" if _phase3_enabled() else "shadow-canary"
+                else:
+                    dispatcher_meta["fallbackReason"] = "shadow_pick_unavailable"
+            else:
+                dispatcher_meta["fallbackReason"] = reason or "gate_failed"
+
+    if selected is None:
+        selected = pick(tasks)
+
+    if selected is None:
+        print("NO_TASK")
+        return 0
+
+    now_ms = int(time.time() * 1000)
+    run_id = None
+    try:
+        run_id = f"picker-{int(selected["id"])}-{now_ms}"
+    except Exception:
+        run_id = None
+    _record_selection(selected, dispatcher_meta, run_id=run_id, now_ms=now_ms)
+    selected = _auto_claim_and_start_if_pending(selected, run_id=run_id, now_ms=now_ms)
+
+    if args.with_plan or args.with_schedule:
+        payload: dict[str, Any] = {"task": selected, "dispatcher": dispatcher_meta}
+        if args.with_plan:
+            payload["plan"] = build_plan(
+                PlanInput(
+                    task_id=int(selected["id"]),
+                    safe_mode=(args.safe_mode == "true"),
+                    read_only_step=(args.read_only == "true"),
+                    expected_minutes=int(args.expected_minutes),
+                    requested_agents=list(args.requested_agents),
+                    split_task_ids=normalize_split_task_ids(selected),
+                )
+            )
+        if args.with_schedule:
+            payload["schedule"] = build_multi_parent_schedule(tasks)
+        print(json.dumps(payload, ensure_ascii=False))
+    elif args.json:
+        out = dict(selected)
+        out["dispatcher"] = dispatcher_meta
+        print(json.dumps(out, ensure_ascii=False))
+    else:
+        print(int(selected["id"]))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

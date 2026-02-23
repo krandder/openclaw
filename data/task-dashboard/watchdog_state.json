@@ -1,0 +1,51 @@
+{
+  "history": [
+    {
+      "failed": true,
+      "latencyMs": 166.6,
+      "reasons": [
+        "/api/healthz:exception:HTTPError",
+        "/api/state.json:exception:HTTPError"
+      ],
+      "ts": 1771709504557
+    },
+    {
+      "failed": true,
+      "latencyMs": 67.0,
+      "reasons": [
+        "/api/healthz:exception:HTTPError",
+        "/api/state.json:exception:HTTPError"
+      ],
+      "ts": 1771709574186
+    },
+    {
+      "failed": true,
+      "latencyMs": 115.5,
+      "reasons": [
+        "/api/healthz:exception:HTTPError",
+        "/api/state.json:exception:HTTPError"
+      ],
+      "ts": 1771709641420
+    },
+    {
+      "failed": true,
+      "latencyMs": 73.2,
+      "reasons": [
+        "/api/healthz:exception:HTTPError",
+        "/api/state.json:exception:HTTPError"
+      ],
+      "ts": 1771709704193
+    },
+    {
+      "failed": true,
+      "latencyMs": 170.2,
+      "reasons": [
+        "/api/healthz:exception:HTTPError",
+        "/api/state.json:exception:HTTPError"
+      ],
+      "ts": 1771709770669
+    }
+  ],
+  "lastReason": "/api/healthz:exception:HTTPError,/api/state.json:exception:HTTPError",
+  "lastRestartAtMs": 1771709044185
+}

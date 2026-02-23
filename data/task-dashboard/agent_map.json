@@ -1,0 +1,303 @@
+{
+  "210": {
+    "taskId": 210,
+    "sessionKey": "agent:researcher:subagent:676180c4-0e6d-46da-b151-8506cdbf37bc",
+    "label": "T210 subagent-tracking smoke",
+    "agentId": "researcher",
+    "updatedAtMs": 1771198359042
+  },
+  "251": {
+    "taskId": 251,
+    "sessionKey": "agent:coder:subagent:015704bf-d072-4e53-9d17-0193d7e0004e",
+    "label": "T251 bench-coder-A",
+    "agentId": "coder",
+    "updatedAtMs": 1771228885864
+  },
+  "274": {
+    "taskId": 274,
+    "sessionKey": "agent:coder:subagent:2cdb296d-7108-4c97-8419-5e3832631f71",
+    "label": "T274 coder",
+    "agentId": "coder",
+    "updatedAtMs": 1771305089247
+  },
+  "436": {
+    "taskId": 436,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:63f362d3-3f0a-40ba-bf0b-b090c2e5f4bc",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/63f362d3-3f0a-40ba-bf0b-b090c2e5f4bc.jsonl",
+    "label": "T436 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771471331710,
+    "assignments": [
+      {
+        "taskId": 436,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:63f362d3-3f0a-40ba-bf0b-b090c2e5f4bc",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/63f362d3-3f0a-40ba-bf0b-b090c2e5f4bc.jsonl",
+        "label": "T436 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771471331710
+      }
+    ]
+  },
+  "455": {
+    "taskId": 455,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:95ad0132-8f6e-4648-8532-af016a3ce6a5",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/95ad0132-8f6e-4648-8532-af016a3ce6a5.jsonl",
+    "label": "T455 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771537384430,
+    "assignments": [
+      {
+        "taskId": 455,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:95ad0132-8f6e-4648-8532-af016a3ce6a5",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/95ad0132-8f6e-4648-8532-af016a3ce6a5.jsonl",
+        "label": "T455 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771537384430
+      }
+    ]
+  },
+  "461": {
+    "taskId": 461,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:083b3357-54d9-42c5-8faa-11cc0f6664a9",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/083b3357-54d9-42c5-8faa-11cc0f6664a9.jsonl",
+    "label": "T461 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771561105747,
+    "assignments": [
+      {
+        "taskId": 461,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:083b3357-54d9-42c5-8faa-11cc0f6664a9",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/083b3357-54d9-42c5-8faa-11cc0f6664a9.jsonl",
+        "label": "T461 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771561105747
+      }
+    ]
+  },
+  "462": {
+    "taskId": 462,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:083b3357-54d9-42c5-8faa-11cc0f6664a9",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/083b3357-54d9-42c5-8faa-11cc0f6664a9.jsonl",
+    "label": "T462 via parent T461",
+    "agentId": "orchestrator",
+    "subTaskId": 462,
+    "updatedAtMs": 1771563320607,
+    "assignments": [
+      {
+        "taskId": 462,
+        "subTaskId": 462,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:083b3357-54d9-42c5-8faa-11cc0f6664a9",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/083b3357-54d9-42c5-8faa-11cc0f6664a9.jsonl",
+        "label": "T462 via parent T461",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771563320607
+      }
+    ]
+  },
+  "463": {
+    "taskId": 463,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:083b3357-54d9-42c5-8faa-11cc0f6664a9",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/083b3357-54d9-42c5-8faa-11cc0f6664a9.jsonl",
+    "label": "T463 via parent T461",
+    "agentId": "orchestrator",
+    "subTaskId": 463,
+    "updatedAtMs": 1771563320685,
+    "assignments": [
+      {
+        "taskId": 463,
+        "subTaskId": 463,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:083b3357-54d9-42c5-8faa-11cc0f6664a9",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/083b3357-54d9-42c5-8faa-11cc0f6664a9.jsonl",
+        "label": "T463 via parent T461",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771563320685
+      }
+    ]
+  },
+  "28": {
+    "taskId": 28,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:9ee5f43b-8b25-4c7d-9f02-758caf30465e",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/9ee5f43b-8b25-4c7d-9f02-758caf30465e.jsonl",
+    "label": "T28 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771598751716,
+    "assignments": [
+      {
+        "taskId": 28,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:9ee5f43b-8b25-4c7d-9f02-758caf30465e",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/9ee5f43b-8b25-4c7d-9f02-758caf30465e.jsonl",
+        "label": "T28 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771598751716
+      }
+    ]
+  },
+  "147": {
+    "taskId": 147,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:9ee5f43b-8b25-4c7d-9f02-758caf30465e",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/9ee5f43b-8b25-4c7d-9f02-758caf30465e.jsonl",
+    "label": "T147 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771604634537,
+    "assignments": [
+      {
+        "taskId": 147,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:9ee5f43b-8b25-4c7d-9f02-758caf30465e",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/9ee5f43b-8b25-4c7d-9f02-758caf30465e.jsonl",
+        "label": "T147 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771604634537
+      }
+    ]
+  },
+  "444": {
+    "taskId": 444,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:10333b8a-d3e4-4ad1-8feb-945ffa0d36b7",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/10333b8a-d3e4-4ad1-8feb-945ffa0d36b7.jsonl",
+    "label": "T444 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771612947530,
+    "assignments": [
+      {
+        "taskId": 444,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:10333b8a-d3e4-4ad1-8feb-945ffa0d36b7",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/10333b8a-d3e4-4ad1-8feb-945ffa0d36b7.jsonl",
+        "label": "T444 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771612947530
+      }
+    ]
+  },
+  "400": {
+    "taskId": 400,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:a2d81a28-3575-4196-b34e-dec4731f1342",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/a2d81a28-3575-4196-b34e-dec4731f1342.jsonl",
+    "label": "T400 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771616590654,
+    "assignments": [
+      {
+        "taskId": 400,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:a2d81a28-3575-4196-b34e-dec4731f1342",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/a2d81a28-3575-4196-b34e-dec4731f1342.jsonl",
+        "label": "T400 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771616590654
+      }
+    ]
+  },
+  "454": {
+    "taskId": 454,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:a2d81a28-3575-4196-b34e-dec4731f1342",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/a2d81a28-3575-4196-b34e-dec4731f1342.jsonl",
+    "label": "T454 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771616603867,
+    "assignments": [
+      {
+        "taskId": 454,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:a2d81a28-3575-4196-b34e-dec4731f1342",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/a2d81a28-3575-4196-b34e-dec4731f1342.jsonl",
+        "label": "T454 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771616603867
+      }
+    ]
+  },
+  "479": {
+    "taskId": 479,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:a2d81a28-3575-4196-b34e-dec4731f1342",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/a2d81a28-3575-4196-b34e-dec4731f1342.jsonl",
+    "label": "T479 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771618659015,
+    "assignments": [
+      {
+        "taskId": 479,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:a2d81a28-3575-4196-b34e-dec4731f1342",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/a2d81a28-3575-4196-b34e-dec4731f1342.jsonl",
+        "label": "T479 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771618659015
+      }
+    ]
+  },
+  "480": {
+    "taskId": 480,
+    "sessionKey": "agent:orchestrator:cron:312adc5b-2a55-4965-abdf-23216aa139a1:run:4a1be342-e685-48db-8170-9a09759b610a",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/4a1be342-e685-48db-8170-9a09759b610a.jsonl",
+    "label": "T480 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771618861265,
+    "assignments": [
+      {
+        "taskId": 480,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:312adc5b-2a55-4965-abdf-23216aa139a1:run:4a1be342-e685-48db-8170-9a09759b610a",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/4a1be342-e685-48db-8170-9a09759b610a.jsonl",
+        "label": "T480 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771618861265
+      }
+    ]
+  },
+  "397": {
+    "taskId": 397,
+    "sessionKey": "agent:orchestrator:cron:312adc5b-2a55-4965-abdf-23216aa139a1:run:4a1be342-e685-48db-8170-9a09759b610a",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/4a1be342-e685-48db-8170-9a09759b610a.jsonl",
+    "label": "T397 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771618972646,
+    "assignments": [
+      {
+        "taskId": 397,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:312adc5b-2a55-4965-abdf-23216aa139a1:run:4a1be342-e685-48db-8170-9a09759b610a",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/4a1be342-e685-48db-8170-9a09759b610a.jsonl",
+        "label": "T397 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771618972646
+      }
+    ]
+  },
+  "101": {
+    "taskId": 101,
+    "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:a2d81a28-3575-4196-b34e-dec4731f1342",
+    "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/a2d81a28-3575-4196-b34e-dec4731f1342.jsonl",
+    "label": "T101 orchestrator-worker",
+    "agentId": "orchestrator",
+    "subTaskId": null,
+    "updatedAtMs": 1771620940161,
+    "assignments": [
+      {
+        "taskId": 101,
+        "subTaskId": null,
+        "sessionKey": "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:a2d81a28-3575-4196-b34e-dec4731f1342",
+        "sessionFile": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/a2d81a28-3575-4196-b34e-dec4731f1342.jsonl",
+        "label": "T101 orchestrator-worker",
+        "agentId": "orchestrator",
+        "updatedAtMs": 1771620940161
+      }
+    ]
+  }
+}

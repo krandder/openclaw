@@ -1,0 +1,5 @@
+{
+  "exitCode": 0,
+  "output": "HOST_ANOMALY WARN | MemAvail=67.4% load_ratio=1.30 disk_root_used=71.0% | z={mem:-3.88,load:1.71,disk:0.04} | triggers=mem_z=-3.88",
+  "ts": "2026-02-21T21:36:16Z"
+}

@@ -1,0 +1,34 @@
+{
+  "ts": "2026-02-23T01:32:09+00:00",
+  "ok": true,
+  "bind": "100.71.71.17",
+  "port": 3000,
+  "checks": [
+    {
+      "name": "bind_ipv4",
+      "ok": true,
+      "detail": "100.71.71.17"
+    },
+    {
+      "name": "port_range",
+      "ok": true,
+      "detail": 3000
+    },
+    {
+      "name": "tailscale_bind_match",
+      "ok": true,
+      "detail": {
+        "bind": "100.71.71.17",
+        "tailscaleIps": [
+          "100.71.71.17"
+        ]
+      }
+    },
+    {
+      "name": "bind_probe",
+      "ok": true,
+      "detail": "100.71.71.17:3000"
+    }
+  ],
+  "remediation": []
+}

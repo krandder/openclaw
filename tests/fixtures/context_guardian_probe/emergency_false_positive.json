@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "sessionId": "fixture-session-1",
+    "totalTokens": 180000,
+    "totalTokensFresh": true,
+    "contextTokens": 272000
+  },
+  "output": "EMERGENCY session=fixture-session-1 tokenEstimate=900000 contextTokens=272000 historyChars=3600000 levelChanged=true"
+}

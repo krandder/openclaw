@@ -1,0 +1,104 @@
+{
+  "generatedAtMs": 1771709769321,
+  "targets": {
+    "uptimePct": 99.0,
+    "errorRatePct": 1.0,
+    "p95LatencyMs": 1200
+  },
+  "lastProbe": [
+    {
+      "tsMs": 1771709769321,
+      "path": "/",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 94,
+      "sizeBytes": 4096,
+      "error": null
+    },
+    {
+      "tsMs": 1771709769321,
+      "path": "/app.js",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 2,
+      "sizeBytes": 4096,
+      "error": null
+    },
+    {
+      "tsMs": 1771709769321,
+      "path": "/api/state.json",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 26,
+      "sizeBytes": 4096,
+      "error": null
+    }
+  ],
+  "overall": {
+    "24h": {
+      "samples": 6063,
+      "uptimePct": 99.951,
+      "errorRatePct": 0.049,
+      "p95LatencyMs": 100,
+      "status": "OK"
+    },
+    "7d": {
+      "samples": 8000,
+      "uptimePct": 88.913,
+      "errorRatePct": 11.088,
+      "p95LatencyMs": 107,
+      "status": "CRIT"
+    }
+  },
+  "endpoints": {
+    "/": {
+      "24h": {
+        "samples": 2021,
+        "uptimePct": 99.951,
+        "errorRatePct": 0.049,
+        "p95LatencyMs": 152,
+        "status": "OK"
+      },
+      "7d": {
+        "samples": 2666,
+        "uptimePct": 88.935,
+        "errorRatePct": 11.065,
+        "p95LatencyMs": 164,
+        "status": "CRIT"
+      }
+    },
+    "/app.js": {
+      "24h": {
+        "samples": 2021,
+        "uptimePct": 99.951,
+        "errorRatePct": 0.049,
+        "p95LatencyMs": 4,
+        "status": "OK"
+      },
+      "7d": {
+        "samples": 2667,
+        "uptimePct": 88.901,
+        "errorRatePct": 11.099,
+        "p95LatencyMs": 4,
+        "status": "CRIT"
+      }
+    },
+    "/api/state.json": {
+      "24h": {
+        "samples": 2021,
+        "uptimePct": 99.951,
+        "errorRatePct": 0.049,
+        "p95LatencyMs": 58,
+        "status": "OK"
+      },
+      "7d": {
+        "samples": 2667,
+        "uptimePct": 88.901,
+        "errorRatePct": 11.099,
+        "p95LatencyMs": 64,
+        "status": "CRIT"
+      }
+    }
+  },
+  "eventsPath": "/home/ubuntu/.openclaw/workspace/data/task-dashboard/slo_events.jsonl"
+}

@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Task status updater — update a task's status with evidence and blocker info.
+
+Replaces taskmaster_update_status.py. Used by all agents to report progress.
+
+Usage:
+    python3 task_update.py --task-id 502 --status review \
+        --evidence "Added filter component to dashboard.jsx, tested locally"
+
+    python3 task_update.py --task-id 502 --status blocked \
+        --blocker "Need API schema for /api/filters. Ask: analyst"
+
+    python3 task_update.py --task-id 502 --status done \
+        --evidence "Reviewed and approved: all acceptance criteria met"
+
+Valid statuses: pending, in_progress, review, blocked, done
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+WORKSPACE = Path(__file__).resolve().parents[1]
+TASKS_JSON = WORKSPACE / ".taskmaster" / "tasks" / "tasks.json"
+TASK_LOG_APPEND = Path(__file__).resolve().parent / "task_log_append.py"
+
+VALID_STATUSES = {"pending", "in_progress", "in-progress", "review", "blocked", "done"}
+# Canonical form uses hyphens
+NORMALIZE = {"in_progress": "in-progress"}
+
+
+def _now_iso() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _load_tasks() -> tuple[dict | list, list]:
+    """Supports both formats: flat list [] or nested {"master": {"tasks": []}}."""
+    data = json.loads(TASKS_JSON.read_text(encoding="utf-8"))
+    if isinstance(data, list):
+        return data, data
+    tasks = data.get("master", {}).get("tasks", [])
+    return data, tasks
+
+
+def _save_tasks(data: dict) -> None:
+    tmp = TASKS_JSON.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.rename(TASKS_JSON)
+
+
+def _log_to_task_log(task_id: int, action: str, evidence: str, status: str, blocker: str | None = None) -> None:
+    if not TASK_LOG_APPEND.exists():
+        return
+    cmd = [
+        sys.executable, str(TASK_LOG_APPEND),
+        "--task-id", str(task_id),
+        "--action", action,
+        "--evidence", evidence,
+        "--status", status,
+    ]
+    if blocker and blocker != "none":
+        cmd.extend(["--blocker", blocker])
+    try:
+        subprocess.run(cmd, check=True, timeout=10, capture_output=True)
+    except Exception as e:
+        print(f"Warning: TASK_LOG append failed: {e}", file=sys.stderr)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Update a task's status")
+    ap.add_argument("--task-id", type=int, required=True, help="Task ID to update")
+    ap.add_argument("--status", required=True, choices=sorted(VALID_STATUSES), help="New status")
+    ap.add_argument("--evidence", default="", help="What was done, which files changed, how to verify")
+    ap.add_argument("--blocker", default="none", help="Blocker description (for blocked status)")
+    ap.add_argument("--next", dest="next_step", default="", help="Next step description")
+    args = ap.parse_args()
+
+    if not TASKS_JSON.exists():
+        print(json.dumps({"error": f"Tasks file not found: {TASKS_JSON}"}))
+        return 1
+
+    data, tasks = _load_tasks()
+    target = None
+    for t in tasks:
+        if int(t.get("id", 0)) == args.task_id:
+            target = t
+            break
+
+    if target is None:
+        print(json.dumps({"error": f"Task {args.task_id} not found"}))
+        return 1
+
+    old_status = target.get("status", "?")
+    now = _now_iso()
+
+    # Normalize to canonical form
+    canonical = NORMALIZE.get(args.status, args.status)
+
+    # Update the task
+    target["status"] = canonical
+
+    # Store evidence on the task for reviewers
+    if args.evidence:
+        target["evidence"] = (
+            f"{target.get('evidence', '')}\n---\n{args.evidence}".strip("- \n")
+            if target.get("evidence")
+            else args.evidence
+        )
+
+    # Update metadata
+    meta = target.get("metadata", {})
+    meta["lastUpdatedAt"] = now
+    meta["lastUpdatedBy"] = "task_update"
+    if canonical == "done":
+        meta["completedAt"] = now
+    if canonical == "blocked" and args.blocker != "none":
+        meta["blockerReason"] = args.blocker
+    target["metadata"] = meta
+
+    # Save
+    if isinstance(data, list):
+        pass
+    else:
+        data["master"]["tasks"] = tasks
+    _save_tasks(data)
+
+    # Determine action name for TASK_LOG
+    action_map = {
+        "done": "task_complete",
+        "blocked": "task_blocked",
+        "review": "task_review",
+        "pending": "task_pending",
+        "in-progress": "task_in_progress",
+    }
+    action = action_map.get(canonical, f"status_update_{canonical}")
+    evidence = args.evidence or f"Status changed from '{old_status}' to '{canonical}'"
+
+    _log_to_task_log(
+        task_id=args.task_id,
+        action=action,
+        evidence=evidence,
+        status=canonical,
+        blocker=args.blocker if args.blocker != "none" else None,
+    )
+
+    result = {
+        "taskId": args.task_id,
+        "title": target.get("title", ""),
+        "oldStatus": old_status,
+        "newStatus": canonical,
+        "updatedAt": now,
+    }
+    print(json.dumps(result))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

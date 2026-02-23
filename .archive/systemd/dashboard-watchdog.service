@@ -1,0 +1,8 @@
+[Unit]
+Description=Dashboard watchdog auto-remediation
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/ubuntu/.openclaw/workspace
+ExecStart=/usr/bin/python3 /home/ubuntu/.openclaw/workspace/scripts/dashboard_watchdog.py --base-url http://127.0.0.1:3001 --window 5 --threshold 3 --cooldown-minutes 20 --max-latency-ms 800

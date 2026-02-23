@@ -1,0 +1,561 @@
+{
+  "master": {
+    "metadata": {
+      "created": "2026-02-13T19:10:39.941Z",
+      "updated": "2026-02-13T21:16:57Z",
+      "description": "Execution source of truth for Kas task pipeline (synced to TASKS.md)"
+    },
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Install Codex CLI (with dependencies) and validate basic operation.",
+        "description": "Install Codex CLI (with dependencies) and validate basic operation.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 2,
+        "title": "Install Claude Code CLI (with dependencies) and validate basic operation.",
+        "description": "Install Claude Code CLI (with dependencies) and validate basic operation.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 3,
+        "title": "Install a third CLI alternative with lower cost profile; compare options briefly and pick one with justification.",
+        "description": "Install a third CLI alternative with lower cost profile; compare options briefly and pick one with justification.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 4,
+        "title": "Configure Codex CLI for Telegram access path + broad local permissions equivalent to OpenClaw workflow; validate end-to-end Telegram command/response flow.",
+        "description": "Configure Codex CLI for Telegram access path + broad local permissions equivalent to OpenClaw workflow; validate end-to-end Telegram command/response flow.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 5,
+        "title": "Configure Claude Code CLI for Telegram access path + broad local permissions equivalent to OpenClaw workflow; validate end-to-end Telegram command/response flow.",
+        "description": "Configure Claude Code CLI for Telegram access path + broad local permissions equivalent to OpenClaw workflow; validate end-to-end Telegram command/response flow.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 6,
+        "title": "Define and implement fallback ops flow: if OpenClaw fails, Kas can still reach Codex/Claude via Telegram to diagnose/fix issues.",
+        "description": "Define and implement fallback ops flow: if OpenClaw fails, Kas can still reach Codex/Claude via Telegram to diagnose/fix issues.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 7,
+        "title": "Build Telegram inbox monitor for @azsantosk: identify unread or unresponded DMs and surface candidate group threads of likely interest not yet read.",
+        "description": "Build Telegram inbox monitor for @azsantosk: identify unread or unresponded DMs and surface candidate group threads of likely interest not yet read.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 8,
+        "title": "Add reporting format + cadence for T7 (what is pending reply, why it matters, suggested next actions).",
+        "description": "Add reporting format + cadence for T7 (what is pending reply, why it matters, suggested next actions).",
+        "details": "",
+        "testStrategy": "",
+        "priority": "low",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 9,
+        "title": "Install wa-cli and validate access flow so Hermes can read WhatsApp messages and provide actionable reply advice.",
+        "description": "Install wa-cli and validate access flow so Hermes can read WhatsApp messages and provide actionable reply advice.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "low",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 10,
+        "title": "Clone locally all repositories from github.com/futarchy-fi and verify successful checkout list.",
+        "description": "Clone locally all repositories from github.com/futarchy-fi and verify successful checkout list.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "low",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 11,
+        "title": "T11 — WhatsApp listener as a service (24/7)",
+        "description": "Create and enable a systemd --user service for scripts/wa_personal.mjs with restart/backoff, env config, and log rotation. Ensure it captures DMs+groups and outbound when enabled.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 12,
+        "title": "T12 — WhatsApp data model + storage backend decision",
+        "description": "Define schema for contacts/threads/messages/followups/summaries. Decide and implement storage backend (SQLite or Postgres), migrations, and indexing.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 13,
+        "title": "T13 — Ingest pipeline: inbox.jsonl -> DB",
+        "description": "Implement incremental ingester that tails data/whatsapp/inbox.jsonl, deduplicates by messageId, normalizes fields, and writes to DB.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 14,
+        "title": "T14 — Contact & thread registry (CRM layer)",
+        "description": "Implement contact/group registry with tagging (client/investor/friend/etc), priority, notes, and last_interaction. Include ability to store Kas outbound replies in same timeline.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 15,
+        "title": "T15 — Follow-up detection (needs-reply classifier v1)",
+        "description": "Implement heuristic rules to mark messages as needing reply (DMs default, groups on mention/keywords/whitelist). Track state changes when Kas replies.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 16,
+        "title": "T16 — Summaries & memory (thread summaries)",
+        "description": "Generate incremental per-thread summaries and key facts. Store in DB and optionally in markdown memory store.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 17,
+        "title": "T17 — Reminder scheduler + Telegram reporting",
+        "description": "Create cron jobs to send Kas reminders/digests of pending followups, with suggested replies. Configure cadence and quiet hours.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 18,
+        "title": "T18 — Privacy & retention controls",
+        "description": "Add controls for what content is stored (full text vs metadata+summaries), retention windows, redaction, and allow/deny lists for specific groups/contacts.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 19,
+        "title": "T19 — Ops & observability",
+        "description": "Add health endpoints/commands: listener status, lag/backlog, last message time, error alerts, and safe restart procedures.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 20,
+        "title": "T20 — Task state data contract (API-ready)",
+        "description": "Define a canonical task state schema that merges Taskmaster tasks + runtime service health (whatsapp listener, codex/claude bots) + last run times. Output as JSON for UI consumption.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 21,
+        "title": "T21 — Local web dashboard (read-only) for task state",
+        "description": "Implement a lightweight local-only web UI (bind 127.0.0.1) to view task state, statuses, blockers, and recent logs. Provide links/buttons to open relevant files.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 22,
+        "title": "T22 — Auth + access model for dashboard",
+        "description": "Decide how you access it from your laptop (SSH tunnel vs Tailscale vs reverse proxy). Implement auth (basic/token) and safe exposure rules.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 23,
+        "title": "T23 — Web UI: interactions",
+        "description": "Add actions to mark task done/blocked, add notes, and trigger safe commands (restart services, run health checks) with confirmations.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 24,
+        "title": "T24 — Notifications integration",
+        "description": "From dashboard, configure reminder schedules and see upcoming reminders; show last notifications sent.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 25,
+        "title": "T25 — Make task progress update messages silent on Telegram",
+        "description": "Adjust Telegram delivery for quick task progress updates/digests to be sent with notifications disabled (silent=true) while keeping critical alerts audible. Identify which jobs/messages are progress pings and apply silent send. Validate in Telegram UX.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "low",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 26,
+        "title": "T26 — Enable Hermes/Codex/Claude bots in Meeting Hall group with anti-loop orchestration",
+        "description": "Ensure Hermes (OpenClaw), Codex Telegram bot, and Claude Telegram bot can read and reply in the Meeting Hall group. Hermes acts as orchestrator. Implement guardrails to prevent bot-to-bot infinite chatter: only respond when mentioned/commanded or when assigned a specific work item; include turn-ownership tokens; suppress replies to other bots by default; rate-limit and detect repeated patterns. Validate with controlled tests in group and document operating protocol.",
+        "details": "",
+        "testStrategy": "Controlled group tests: mention each bot and verify reply; send unmentioned chatter and verify silence; simulate multi-bot workflow with explicit turn token and confirm no loops.",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "in-progress",
+        "subtasks": []
+      },
+      {
+        "id": 27,
+        "title": "T27 — Group broadcast visibility: make all bots see Meeting Hall messages without tags",
+        "description": "Ensure Kas can post a normal message in Meeting Hall and Hermes/Codex/Claude all receive it without @mentions. Evaluate approaches: (A) disable BotFather privacy mode for Codex/Claude bots and add strong anti-loop guards (do-not-reply unless commanded, ignore other bots, rate limit); (B) keep privacy ON and implement an orchestrator relay where Hermes sees all and forwards specific tasks to Codex/Claude out-of-band; (C) use a userbot/client (not recommended; higher risk/ToS). Implement chosen approach and validate.",
+        "details": "",
+        "testStrategy": "Post untagged message in group; verify each bot receives (via logs/ack); verify bots do not auto-reply; verify no loops under chatter.",
+        "priority": "medium",
+        "dependencies": [
+          26
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 28,
+        "title": "T28 — Telegram personal inbox intelligence (DMs + groups) like WhatsApp",
+        "description": "Build Telegram inbox ingestion + CRM + followup reminders similar to WhatsApp pipeline. Read Kas personal Telegram messages (DMs and relevant groups), store normalized messages and Kas replies, detect needs-reply, summarize threads, and schedule reminder digests. Respect privacy mode constraints and allowlists.",
+        "details": "",
+        "testStrategy": "Validate ingestion from Telegram updates/events; confirm message normalization; confirm followup detection; confirm digest reminders; ensure no unsolicited replies in groups unless configured.",
+        "priority": "medium",
+        "dependencies": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 29,
+        "title": "T29 — Investigate duplicate/confused Telegram updates (cron parallelism, session routing, clarity)",
+        "description": "Investigate why Hermes sometimes sends duplicate/confusing progress messages (e.g., repeated \"T17 next\" updates and inconsistent task statuses). Hypotheses: multiple cron jobs posting overlapping digests/pings; multiple sessions (orchestrator:main vs direct) routing to same Telegram peer; stale/incorrect task state reads; progress ping not truly delta-only; retries/timeouts causing duplicate sends. Deliverables: root cause analysis + fix plan; implement message deduplication (idempotency key), single source-of-truth routing, and clearer update format.",
+        "details": "",
+        "testStrategy": "Create a reproducible case: trigger progress ping + digest + worker run; verify only one message posts when no delta; verify task state claims match tasks.json; verify no duplicate sends on retry; verify message format includes task id/status/evidence.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 30,
+        "title": "T30 — Diagnose why Hermes cannot read Ie messages in Jose group",
+        "description": "Investigate why Hermes (OpenClaw Telegram) is not seeing/processing messages from user \"Ie\" in the group with Jose. Check Telegram group allowlist, requireMention settings, privacy mode, admin permissions, bot membership, message types, and whether messages are being filtered (e.g., forwarded, media-only, topic threads, anonymous admins). Deliverables: reproduce, identify root cause with logs, and apply fix without increasing bot spam.",
+        "details": "",
+        "testStrategy": "In the target group, have Ie send a test text + reply + mention. Verify receipt in gateway logs and session routing. Confirm fix by seeing message arrive in Hermes session without unintended group noise.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 31,
+        "title": "T31 — Postmortem: why progress updates missed required hypothesis/evidence format; fix it",
+        "description": "Read the conversation history/prompt that defines the required progress update format (hypothesis, exact action, evidence, conclusion, next experiment). Investigate why latest updates did not follow it. Identify which component emitted them (cron jobs, worker, digest, manual). Patch the cron payload(s) and/or reporter logic to enforce the required structure and delta-only rule. Add guardrails to prevent vague/duplicated updates.",
+        "details": "",
+        "testStrategy": "Trigger a progress update run with and without deltas; verify messages include required sections and cite concrete evidence; verify no repeats when no delta; verify idempotency/dedup works.",
+        "priority": "high",
+        "dependencies": [
+          29
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 32,
+        "title": "T32 — Single canonical progress reporter",
+        "description": "Consolidate progress messaging so only one job can post routine progress updates. Disable or set NO_REPLY for other overlapping digests/wrappers. Ensure one source of truth and consistent format.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 33,
+        "title": "T33 — Idempotency keys + dedup for outbound Telegram updates",
+        "description": "Add idempotency/dedup mechanism for progress updates (hash of {jobId, delta, window}) to prevent duplicates on retries/timeouts and multi-session routing.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 34,
+        "title": "T34 — Session routing audit (orchestrator:main vs direct DM)",
+        "description": "Audit why orchestrator:main session posts to Kas and causes confusing duplicates. Decide canonical sessionKey for Kas updates and enforce routing.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 35,
+        "title": "T35 — Progress update UX spec + tests",
+        "description": "Define a formal progress update spec (structured sections, delta-only, silence rules, critical alert override) and add automated tests/simulations to validate before deploying changes.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 36,
+        "title": "T36 — Reminder wrapper hardening",
+        "description": "Harden reminder relay logic: ignore generic wrapper prompts unless there is actual actionable reminder content; ensure wrappers cannot force spammy status repeats.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 37,
+        "title": "T37 — Telegram silent mode for routine updates",
+        "description": "Implement silent=true for routine progress pings/digests and keep audible notifications only for critical alerts or direct mentions.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 38,
+        "title": "T38 — Cron cadence + rate limiting policy",
+        "description": "Set a policy for cron frequencies and add rate-limits per channel/thread to prevent message storms.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 39,
+        "title": "T39 — Reporting 5-Whys integration gate",
+        "description": "Extend 5WHY policy: recurring reporting/noise issues must generate a 5-Whys incident with prevention/detection/recovery controls and verification metrics.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 40,
+        "title": "T40 — 5-Whys improvement: Create a 5-Whys incident for progress-reporting noise",
+        "description": "Add a dedicated incident entry in 5WHY.md for Telegram progress-reporting duplicates/confusion (problem statement + evidence + 5 whys + controls + verification). Link it to T29/T31/T32+.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 41,
+        "title": "T41 — 5-Whys improvement: Standardize 5-Whys template + lint",
+        "description": "Create a strict incident template and a linter/check script that ensures each incident has: evidence, 5 whys depth>=4, prevention/detection/recovery controls, owner, deadline, verification metrics.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "high",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 42,
+        "title": "T42 — 5-Whys improvement: Auto-trigger 5-Whys on recurring signatures across ALL subsystems",
+        "description": "Extend recurring-blocker detector beyond Task worker: include cron reporters, reminder relays, and messaging. Detect repeated message patterns/emitters and open/update 5WHY incident automatically.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 43,
+        "title": "T43 — 5-Whys improvement: Verification dashboard for incidents",
+        "description": "Add a read-only view (later in web dashboard) showing active incidents, linked tasks, last recurrence timestamp, and verification metrics status.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 44,
+        "title": "T44 — 5-Whys improvement: Incident lifecycle workflow",
+        "description": "Define lifecycle states for incidents (open/mitigated/verified/closed) and require verification before closure. Add guidance on when to reopen.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 45,
+        "title": "T45 — 5-Whys improvement: Runbook: how to apply controls without spamming",
+        "description": "Document how to implement prevention/detection/recovery controls with anti-noise rules (NO_REPLY, silent mode) and how to test safely.",
+        "details": "",
+        "testStrategy": "",
+        "priority": "medium",
+        "dependencies": [
+          29,
+          31
+        ],
+        "status": "pending",
+        "subtasks": []
+      }
+    ]
+  }
+}

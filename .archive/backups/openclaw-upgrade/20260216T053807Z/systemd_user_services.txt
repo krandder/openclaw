@@ -1,0 +1,18 @@
+  UNIT                               LOAD   ACTIVE     SUB     JOB   DESCRIPTION
+  claude-telegram-bot.service        loaded active     running       Claude Telegram Fallback Bot
+  codex-telegram-bot.service         loaded active     running       Codex Telegram Fallback Bot
+  dbus.service                       loaded active     running       D-Bus User Message Bus
+  openclaw-chromium.service          loaded active     running       Headless Chromium for OpenClaw (CDP)
+  openclaw-gateway.service           loaded active     running       OpenClaw Gateway (v2026.2.9)
+  openclaw-task-notify.service       loaded activating start   start OpenClaw Task transition notifier (deterministic)
+  task-dashboard.service             loaded active     running       Taskmaster Dashboard
+  townhall-mvp.service               loaded active     running       Townhall MVP server (:3001)
+  whatsapp-personal-listener.service loaded active     running       WhatsApp personal inbox listener (Baileys) — user service
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+        JOB    → Pending job for the unit.
+
+9 loaded units listed. Pass --all to see loaded but inactive units, too.
+To show all installed unit files use 'systemctl list-unit-files'.

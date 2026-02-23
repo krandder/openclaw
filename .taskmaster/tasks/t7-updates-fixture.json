@@ -1,0 +1,77 @@
+{
+  "ok": true,
+  "result": [
+    {
+      "update_id": 1001,
+      "message": {
+        "date": 1760110000,
+        "chat": {"id": 111, "type": "private", "username": "alice"},
+        "from": {"id": 501, "is_bot": false, "username": "alice"},
+        "text": "Hey Kas, can you review the proposal today?"
+      }
+    },
+    {
+      "update_id": 1002,
+      "message": {
+        "date": 1760110100,
+        "chat": {"id": -200, "type": "supergroup", "title": "futarchy-core"},
+        "from": {"id": 601, "is_bot": false, "username": "dev1"},
+        "text": "We need a decision on token vesting"
+      }
+    },
+    {
+      "update_id": 1003,
+      "message": {
+        "date": 1760110200,
+        "chat": {"id": -200, "type": "supergroup", "title": "futarchy-core"},
+        "from": {"id": 602, "is_bot": false, "username": "dev2"},
+        "text": "+1, this is blocking launch docs"
+      }
+    },
+    {
+      "update_id": 1004,
+      "message": {
+        "date": 1760110300,
+        "chat": {"id": -200, "type": "supergroup", "title": "futarchy-core"},
+        "from": {"id": 603, "is_bot": false, "username": "dev3"},
+        "text": "Can we align by EOD UTC?"
+      }
+    },
+    {
+      "update_id": 1005,
+      "message": {
+        "date": 1760110400,
+        "chat": {"id": -200, "type": "supergroup", "title": "futarchy-core"},
+        "from": {"id": 700, "is_bot": true, "username": "hermes_bot"},
+        "text": "Noted, I'll summarize pending decisions."
+      }
+    },
+    {
+      "update_id": 1006,
+      "message": {
+        "date": 1760110500,
+        "chat": {"id": -201, "type": "supergroup", "title": "ops-alerts"},
+        "from": {"id": 610, "is_bot": false, "username": "ops1"},
+        "text": "API error spike in region eu-west"
+      }
+    },
+    {
+      "update_id": 1007,
+      "message": {
+        "date": 1760110600,
+        "chat": {"id": -201, "type": "supergroup", "title": "ops-alerts"},
+        "from": {"id": 611, "is_bot": false, "username": "ops2"},
+        "text": "Seeing same, investigating logs now"
+      }
+    },
+    {
+      "update_id": 1008,
+      "message": {
+        "date": 1760110700,
+        "chat": {"id": -201, "type": "supergroup", "title": "ops-alerts"},
+        "from": {"id": 612, "is_bot": false, "username": "ops3"},
+        "text": "No mitigation yet"
+      }
+    }
+  ]
+}

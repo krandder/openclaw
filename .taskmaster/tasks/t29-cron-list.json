@@ -1,0 +1,8 @@
+{
+  "capturedAtUtc": "2026-02-14T03:11:00Z",
+  "note": "cron list output captured during T29 investigation",
+  "jobs": [
+    "(see source via functions.cron list in run logs; stored separately to keep file small)",
+    "Key candidates for duplicate/confusing updates: ef5d92b1 (Tasks progress ping, every 60s), 6c273c8a (Tasks digest, every 30m), a79546d4 (Task worker, every 5m), plus older disabled reporters."
+  ]
+}

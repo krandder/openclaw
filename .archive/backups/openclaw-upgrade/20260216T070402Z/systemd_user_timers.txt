@@ -1,0 +1,18 @@
+UNIT FILE                           STATE    PRESET
+launchpadlib-cache-clean.timer      enabled  enabled
+openclaw-5why-backup.timer          enabled  enabled
+openclaw-host-health-probes.timer   enabled  enabled
+openclaw-host-metrics-anomaly.timer enabled  enabled
+openclaw-host-safety-probe.timer    enabled  enabled
+openclaw-idle-watchdog.timer        enabled  enabled
+openclaw-llm-usage-snapshot.timer   enabled  enabled
+openclaw-models-guard.timer         enabled  enabled
+openclaw-ops-heartbeat.timer        disabled enabled
+openclaw-progress-ping.timer        disabled enabled
+openclaw-safety-probe.timer         enabled  enabled
+openclaw-sessions-housekeep.timer   enabled  enabled
+openclaw-task-notify.timer          enabled  enabled
+openclaw-worker-kick.timer          enabled  enabled
+systemd-tmpfiles-clean.timer        disabled enabled
+
+15 unit files listed.

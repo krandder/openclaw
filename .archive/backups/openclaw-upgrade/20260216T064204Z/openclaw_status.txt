@@ -1,0 +1,74 @@
+OpenClaw status
+
+Overview
+┌─────────────────┬───────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Item            │ Value                                                                                             │
+├─────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Dashboard       │ http://127.0.0.1:18789/                                                                           │
+│ OS              │ linux 6.14.0-1018-aws (x64) · node 22.22.0                                                        │
+│ Tailscale       │ off                                                                                               │
+│ Channel         │ stable (default)                                                                                  │
+│ Update          │ available · pnpm · npm update 2026.2.15                                                           │
+│ Gateway         │ local · ws://127.0.0.1:18789 (local loopback) · reachable 76ms · auth token · ip-172-31-19-212    │
+│                 │ (172.31.19.212) app unknown linux 6.14.0-1018-aws                                                 │
+│ Gateway service │ systemd installed · enabled · running (pid 291752, state active)                                  │
+│ Node service    │ systemd not installed                                                                             │
+│ Agents          │ 5 · 4 bootstrapping · sessions 471 · default orchestrator active 2m ago                           │
+│ Memory          │ 9 files · 16 chunks · sources memory · plugin memory-core · vector ready · fts ready · cache on   │
+│                 │ (20)                                                                                              │
+│ Probes          │ skipped (use --deep)                                                                              │
+│ Events          │ none                                                                                              │
+│ Heartbeat       │ 30m (orchestrator), disabled (coder), disabled (main), disabled (ops), disabled (researcher)      │
+│ Sessions        │ 471 active · default gpt-5.3-codex (272k ctx) · 5 stores                                          │
+└─────────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Security audit
+Summary: 1 critical · 3 warn · 1 info
+  CRITICAL Small models require sandboxing and web tools disabled
+    Small models (<=300B params) detected: - cerebras/llama-3.3-70b (70B) @ agents.defaults.model.fallbacks (unsafe; sandbox=off; web=[web_fetch, browser]) - cereb…
+    Fix: If you must use small models, enable sandboxing for all sessions (agents.defaults.sandbox.mode="all") and disable web_search/web_fetch/browser (tools.deny=["group:web","browser"]).
+  WARN Reverse proxy headers are not trusted
+    gateway.bind is loopback and gateway.trustedProxies is empty. If you expose the Control UI through a reverse proxy, configure trusted proxies so local-client c…
+    Fix: Set gateway.trustedProxies to your proxy IPs or keep the Control UI local-only.
+  WARN Some gateway.nodes.denyCommands entries are ineffective
+    gateway.nodes.denyCommands uses exact command-name matching only. - Unknown command names (not in defaults/allowCommands): camera.snap, camera.clip, screen.rec…
+    Fix: Use exact command names (for example: canvas.present, canvas.hide, canvas.navigate, canvas.eval, canvas.snapshot, canvas.a2ui.push, canvas.a2ui.pushJSONL, canvas.a2ui.reset). If you need broader restrictions, remove risky commands from allowCommands/default workflows.
+  WARN Telegram allowlist contains non-numeric entries
+    Telegram sender authorization requires numeric Telegram user IDs. Found non-numeric allowFrom entries: @azsantosk, azsantosk, Ie Chul, Ie Chul Oh.
+    Fix: Replace @username entries with numeric Telegram user IDs (use onboarding to resolve), then re-run the audit.
+Full report: openclaw security audit
+Deep probe: openclaw security audit --deep
+
+Channels
+┌──────────┬─────────┬────────┬───────────────────────────────────────────────────────────────────────────────────────┐
+│ Channel  │ Enabled │ State  │ Detail                                                                                │
+├──────────┼─────────┼────────┼───────────────────────────────────────────────────────────────────────────────────────┤
+│ Telegram │ ON      │ WARN   │ token config (7876…3PK0 · len 46) · accounts 1/1 · gateway: Config allows             │
+│          │         │        │ unmentioned group messages (requireMention=false). Telegram Bot API p…                │
+└──────────┴─────────┴────────┴───────────────────────────────────────────────────────────────────────────────────────┘
+
+Sessions
+┌──────────────────────────────────────────────────────────────┬────────┬─────────┬───────────────┬───────────────────┐
+│ Key                                                          │ Kind   │ Age     │ Model         │ Tokens            │
+├──────────────────────────────────────────────────────────────┼────────┼─────────┼───────────────┼───────────────────┤
+│ agent:orchestrator:cron:a79546d…                             │ direct │ 2m ago  │ gpt-5.3-codex │ unknown/272k (?%) │
+│ agent:orchestrator:cron:a79546d…                             │ direct │ 2m ago  │ gpt-5.3-codex │ unknown/272k (?%) │
+│ agent:orchestrator:cron:a79546d…                             │ direct │ 12m ago │ gpt-5.3-codex │ 22k/272k (8%)     │
+│ agent:orchestrator:cron:a79546d…                             │ direct │ 22m ago │ gpt-5.3-codex │ 61k/272k (22%)    │
+│ agent:orchestrator:cron:a79546d…                             │ direct │ 32m ago │ gpt-5.3-codex │ 80k/272k (29%)    │
+│ agent:orchestrator:telegram:dir…                             │ direct │ 32m ago │ gpt-5.3-codex │ 150k/272k (55%)   │
+│ agent:orchestrator:main                                      │ direct │ 33m ago │ gpt-5.3-codex │ 188k/272k (69%)   │
+│ agent:orchestrator:cron:a79546d…                             │ direct │ 42m ago │ gpt-5.3-codex │ 41k/272k (15%)    │
+│ agent:orchestrator:cron:a79546d…                             │ direct │ 52m ago │ gpt-5.3-codex │ 93k/272k (34%)    │
+│ agent:orchestrator:cron:a79546d…                             │ direct │ 1h ago  │ gpt-5.3-codex │ 12k/272k (4%)     │
+└──────────────────────────────────────────────────────────────┴────────┴─────────┴───────────────┴───────────────────┘
+
+FAQ: https://docs.openclaw.ai/faq
+Troubleshooting: https://docs.openclaw.ai/troubleshooting
+
+Update available (npm 2026.2.15). Run: openclaw update
+
+Next steps:
+  Need to share?      openclaw status --all
+  Need to debug live? openclaw logs --follow
+  Need to test channels? openclaw status --deep

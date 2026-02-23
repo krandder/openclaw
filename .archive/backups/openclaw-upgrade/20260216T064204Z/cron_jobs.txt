@@ -1,0 +1,14 @@
+│
+◇  Doctor warnings ────────────────────────────────────────────────────────╮
+│                                                                          │
+│  - Telegram allowFrom contains 4 non-numeric entries (e.g. @azsantosk);  │
+│    Telegram authorization requires numeric sender IDs.                   │
+│  - Run "openclaw doctor --fix" to auto-resolve @username entries to      │
+│    numeric IDs (requires a Telegram bot token).                          │
+│                                                                          │
+├──────────────────────────────────────────────────────────────────────────╯
+ID                                   Name                     Schedule                         Next       Last       Status    Target    Agent     
+a79546d4-b303-4bf5-938b-b972a6b2ebeb Task worker              every 10m                        2m ago     12m ago    running   isolated  orchest...
+3eeb71c9-20bb-4cb8-8b76-27d1059e6119 Dashboard change noti... every 5m                         in <1m     4m ago     skipped   main      orchest...
+e44dba86-6544-497e-9d39-45dd678e71da T17 WhatsApp followup... cron 0 9 * * * @ UTC             in 2h      5h ago     ok        isolated  orchest...
+544fc9bb-a480-46d1-a405-f4bbfd026406 Daily GTD check-in wi... cron 0 9 * * * @ America/Sao_... in 5h      5h ago     ok        isolated  main

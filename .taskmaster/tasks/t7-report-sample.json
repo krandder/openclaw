@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "window_hours": 99999,
+  "messages_scanned": 8,
+  "unread_or_unresponded_dms": [
+    {
+      "chat_id": 111,
+      "username": "alice",
+      "last_inbound_text": "Hey Kas, can you review the proposal today?",
+      "last_inbound_ts": 1760110000
+    }
+  ],
+  "candidate_groups_of_interest": [
+    {
+      "chat_id": -201,
+      "title": "ops-alerts",
+      "recent_nonbot_messages": 3,
+      "last_message_preview": "No mitigation yet",
+      "last_message_ts": 1760110700
+    }
+  ]
+}

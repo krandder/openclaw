@@ -1,0 +1,3 @@
+snapshot_ts=20260216T053807Z
+host=ip-172-31-19-212
+note=pre-upgrade canary snapshot

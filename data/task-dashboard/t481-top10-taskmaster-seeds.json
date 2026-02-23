@@ -1,0 +1,66 @@
+{
+  "parentTaskId": 481,
+  "generatedAt": "2026-02-20T20:31:00Z",
+  "items": [
+    {
+      "title": "Dashboard public-safe read-only verification host alias",
+      "priority": "high",
+      "acceptance": "Browser-tool can open dashboard via allowed host and run deterministic UI checks without internal-IP blocks.",
+      "dependsOn": []
+    },
+    {
+      "title": "Task detail page persistent back-link with return-context",
+      "priority": "high",
+      "acceptance": "`/tasks/<id>` always renders back-link and preserves `from` context when provided.",
+      "dependsOn": []
+    },
+    {
+      "title": "Edge route health tile (DNS + Access gate markers)",
+      "priority": "high",
+      "acceptance": "Dashboard shows deterministic dns/access status for critical public routes.",
+      "dependsOn": [1]
+    },
+    {
+      "title": "No-spin dispatch reason visibility in UI",
+      "priority": "medium",
+      "acceptance": "Operators can see why a task was skipped and which fallback task was selected.",
+      "dependsOn": []
+    },
+    {
+      "title": "Task acceptance checklist panel from testStrategy + recent evidence",
+      "priority": "medium",
+      "acceptance": "Task view shows unmet acceptance items before done transition.",
+      "dependsOn": []
+    },
+    {
+      "title": "One-click URL probe actions from task detail",
+      "priority": "medium",
+      "acceptance": "Probe action emits artifact + TASK_LOG evidence line deterministically.",
+      "dependsOn": [3]
+    },
+    {
+      "title": "Structured blocker form validation (blockerType/retryAfterSec)",
+      "priority": "medium",
+      "acceptance": "Blocked transitions are rejected if blocker payload is invalid.",
+      "dependsOn": []
+    },
+    {
+      "title": "Evidence delta viewer for latest two task log entries",
+      "priority": "low",
+      "acceptance": "Task view highlights newly added facts between most recent evidence entries.",
+      "dependsOn": []
+    },
+    {
+      "title": "Served-instance freshness/build marker",
+      "priority": "low",
+      "acceptance": "Dashboard displays process/build freshness to detect stale reloads.",
+      "dependsOn": []
+    },
+    {
+      "title": "Mobile compact controls for task navigation/actions",
+      "priority": "low",
+      "acceptance": "No horizontal overflow on 390px viewport for key task actions/navigation.",
+      "dependsOn": [2]
+    }
+  ]
+}

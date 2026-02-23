@@ -1,0 +1,1 @@
+openclaw status skipped in snapshot script due known CLI hang risk; capture with manual check if needed.

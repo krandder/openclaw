@@ -1,0 +1,13 @@
+{
+  "lastChecks": {
+    "urgent": null,
+    "comms": null,
+    "calendar": null,
+    "weather": null,
+    "hygiene": null
+  },
+  "lastAlerts": {
+    "calendar": null,
+    "weather": null
+  }
+}

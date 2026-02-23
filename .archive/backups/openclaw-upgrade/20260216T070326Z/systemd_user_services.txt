@@ -1,0 +1,40 @@
+UNIT FILE                                        STATE     PRESET
+app-at\x2dspi\x2ddbus\x2dbus@autostart.service   generated -
+app-snap\x2duserd\x2dautostart@autostart.service generated -
+app-xdg\x2duser\x2ddirs@autostart.service        generated -
+at-spi-dbus-bus.service                          static    -
+claude-telegram-bot.service                      enabled   enabled
+codex-telegram-bot.service                       enabled   enabled
+dbus.service                                     static    -
+dconf.service                                    static    -
+dirmngr.service                                  static    -
+gpg-agent.service                                static    -
+keyboxd.service                                  static    -
+launchpadlib-cache-clean.service                 static    -
+openclaw-5why-backup.service                     static    -
+openclaw-chromium.service                        enabled   enabled
+openclaw-gateway.service                         enabled   enabled
+openclaw-host-health-probes.service              static    -
+openclaw-host-metrics-anomaly.service            static    -
+openclaw-host-safety-probe.service               static    -
+openclaw-idle-watchdog.service                   static    -
+openclaw-llm-usage-snapshot.service              static    -
+openclaw-models-guard.service                    static    -
+openclaw-ops-heartbeat.service                   static    -
+openclaw-progress-ping.service                   static    -
+openclaw-safety-probe.service                    static    -
+openclaw-sessions-housekeep.service              static    -
+openclaw-task-notify.service                     static    -
+openclaw-worker-kick.service                     static    -
+pk-debconf-helper.service                        static    -
+session-migration.service                        enabled   enabled
+snapd.session-agent.service                      static    -
+ssh-agent.service                                static    -
+systemd-exit.service                             static    -
+systemd-tmpfiles-clean.service                   static    -
+systemd-tmpfiles-setup.service                   disabled  enabled
+task-dashboard.service                           enabled   enabled
+townhall-mvp.service                             enabled   enabled
+whatsapp-personal-listener.service               enabled   enabled
+
+37 unit files listed.

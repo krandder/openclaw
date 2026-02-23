@@ -1,0 +1,237 @@
+# 5WHY.md
+
+Purpose: convert recurring errors, mistakes, and problems into systemic improvements, not repetitive patches.
+
+## Canonical template
+Use: `references/incident-template.md`
+
+## Method
+1. Define one concrete problem statement with timestamp window + affected task/system.
+2. Attach evidence (log line/time, command output, state snapshot).
+3. Ask Why repeatedly until reaching a process/control-level root cause (usually 4–6 layers).
+4. Distinguish:
+- Proximate cause (what failed now)
+- Systemic root cause (why recurrence was possible)
+5. Create corrective actions at three levels:
+- Prevention control (stops recurrence)
+- Detection control (flags early)
+- Recovery control (safe fallback/pivot)
+6. Assign owner + deadline.
+7. Add measurable verification metrics.
+8. Apply changes immediately (task state transitions + automation/prompt/config).
+
+## Incident lifecycle
+Reference: `docs/incident-lifecycle.md`
+
+Lifecycle states (required going forward):
+- open → mitigated → verified → closed
+- reopened (if recurrence after verified/closed)
+
+Rule: **never close** an incident without first reaching **verified** (verification metrics satisfied over the stated window).
+
+Template: `references/incident-template.md` now includes a required `Current status` block with `State`, `Last updated`, and `Verification window`.
+
+## Quality bar
+- No shallow fixes-only entries.
+- Every incident must include prevention/detection/recovery controls.
+- Need-user-input blockers must include one clear dependency request then task -> blocked (no infinite retries).
+
+---
+
+## Incident 2026-02-13-01: T4 repeating AUTH_MISSING loop
+
+Problem statement:
+- T4 was reported as in-progress across multiple runs with repeated AUTH_MISSING / 401 Unauthorized and no closure path.
+
+Evidence:
+- TASK_LOG.md entries at 20:27, 20:32, 20:37, 20:42 UTC all report same blocker class.
+
+### 5 Whys
+1. Why was T4 not completing?
+- Codex validation failed due to missing authentication.
+2. Why did we keep retrying without completion?
+- Worker continued implementation/doc updates without changing task state to blocked.
+3. Why was state not changed to blocked after repeated same blocker?
+- Workflow prompt lacked a recurring-blocker escalation rule.
+4. Why was there no escalation rule?
+- System emphasized always make progress but lacked a control for external-dependency deadlocks.
+5. Why did this become noisy?
+- Progress updates were emitted for incremental artifacts even when acceptance-critical dependency remained unresolved.
+
+Systemic root cause:
+- Missing control-loop policy for repeated external-dependency blockers (no mandatory pivot/escalation threshold).
+
+### Corrective actions
+Prevention:
+- Add worker rule: if same blocker repeats 2 consecutive runs for same task, require 5-Whys entry and set task to blocked unless dependency is resolved.
+- Add worker rule: after blocking, automatically continue with next runnable task.
+
+Detection:
+- Progress ping must flag repeated blocker count and reference this file entry id.
+
+Recovery:
+- For auth-dependent tasks, emit one explicit dependency request (exact key/path), then stop retries until dependency changes.
+
+### Verification
+- Success metric A: no more than 2 consecutive runs with identical blocker on same task.
+- Success metric B: when blocked by external dependency, task status changes to blocked within 2 runs.
+- Success metric C: queue continues on next runnable task instead of stalling.
+
+### Owner and deadline
+- Owner: orchestrator task worker policy
+- Deadline: 2026-02-13 (applied same day)
+
+### Current status
+- Applied on 2026-02-13 20:46 UTC.
+- T4 transitioned to blocked pending OPENAI_API_KEY provisioning for .env.codex.
+
+---
+
+## Incident 2026-02-13-02: T5 repeating Claude fallback hang
+
+Problem statement:
+- T5 repeated non-interactive Claude fallback smoke tests without obtaining a deterministic CLI response, stalling acceptance progress.
+
+Evidence:
+- TASK_LOG entry at 20:48 UTC reports host-context hang for `claude --print` path.
+- Current run repeated the same hang signature when invoking `scripts/claude_telegram_fallback.sh`.
+
+### 5 Whys
+1. Why did T5 not advance to acceptance?
+- Claude wrapper call did not return output in expected non-interactive mode.
+2. Why did repeated runs continue without closure?
+- We retried the same invocation path without a successful bridge-level round-trip proof.
+3. Why was bridge-level proof missing?
+- Telegram router/invocation path for Claude fallback is not yet wired and verified.
+4. Why does that matter for this task?
+- T5 acceptance requires local + Telegram-triggered round trips; local hang without bridge evidence leaves the dependency unresolved.
+5. Why did this become recurring noise?
+- Task remained runnable instead of transitioning to blocked after two consecutive same blocker signatures.
+
+Systemic root cause:
+- Missing enforced transition to blocked when runtime-specific external dependency (Telegram bridge invocation proof) remains unmet after repeated identical blocker.
+
+### Corrective actions
+Prevention:
+- After 2 consecutive hang signatures for same CLI path, force blocked state and pivot queue.
+
+Detection:
+- Log blocker signature with `blocker_count` for each affected run.
+
+Recovery:
+- Continue with next runnable task (T6) while preserving exact dependency request for T5.
+
+### Verification
+- T5 moved to `blocked` within this run after repeated blocker_count=2.
+- Work continued on next runnable task without stall.
+
+### Owner and deadline
+- Owner: orchestrator task worker policy
+- Deadline: 2026-02-13 (applied same run)
+
+### Current status
+- Applied on 2026-02-13 20:51 UTC.
+- T5 transitioned to blocked pending proven Telegram bridge invocation path for Claude fallback (`scripts/claude_telegram_fallback.sh`) with deterministic return.
+
+---
+
+## Incident 2026-02-13-03: T6 repeated missing Telegram round-trip artifact
+
+Problem statement:
+- T6 remained in-progress while repeating the same blocker: no verified Telegram-triggered `/ops` round-trip artifact proving end-to-end fallback execution.
+
+Evidence:
+- TASK_LOG entries at 20:57 and 21:02 UTC both report missing Telegram-triggered round-trip evidence and unresolved upstream engine dependencies.
+
+### 5 Whys
+1. Why did T6 fail acceptance?
+- Acceptance requires Telegram-triggered execution evidence; only local shell validation was captured.
+2. Why was Telegram evidence not captured?
+- No connected Telegram handler invocation transcript/artifact was produced during runs.
+3. Why did runs continue without closure?
+- Worker continued local script improvements while dependency (real Telegram trigger) stayed unmet.
+4. Why was this allowed to repeat?
+- Recurring-blocker threshold was reached but not yet enforced on T6.
+5. Why does this create noise?
+- Status stayed runnable with repeated blocker phrasing instead of transitioning to blocked and moving queue forward.
+
+Systemic root cause:
+- Missing strict enforcement of blocker-count transition for evidence-dependent integration tasks when external trigger proof is unavailable.
+
+### Corrective actions
+Prevention:
+- Enforce blocker_count=2 rule for integration-evidence blockers exactly as for auth/runtime blockers.
+
+Detection:
+- Require each run to record whether a new Telegram transcript artifact was captured (yes/no + path).
+
+Recovery:
+- Block T6 until dependency is met, then continue next runnable task in queue.
+
+### Verification
+- T6 transitioned to `blocked` in Taskmaster in this run.
+- Queue resumed immediately with T7.
+
+### Owner and deadline
+- Owner: orchestrator task worker policy
+- Deadline: 2026-02-13 (applied same run)
+
+### Current status
+- Applied on 2026-02-13 21:07 UTC.
+- T6 blocked pending dependency: first real Telegram-triggered `/ops health` round-trip transcript/artifact (request + response) from production path.
+
+---
+
+## Incident 2026-02-15-14: Task marked in-progress but no logs/progress due to worker timeouts
+
+## Problem statement
+- T133 (Dashboard v2) was observed as `in-progress` but had **no TASK_LOG evidence** for a period, creating the user-visible impression of “no progress”. Root cause was not the dashboard code itself, but the control loop: worker runs were timing out/unstable, so state could change without the expected audit trail.
+
+## Evidence
+- Task state: T133 `status=in-progress` with `startedAtMs` set, but no matching TASK_LOG line until `2026-02-15T19:25:31Z | T133 | dashboard_activity_feed_date_filters | ...`.
+- Cron job health: Task worker (`a79546d4-b303-4bf5-938b-b972a6b2ebeb`) had repeated `job execution timed out` errors in run history, and state showed elevated consecutive errors/timeouts.
+
+## 5 Whys
+1. Why did it look like there was no progress on T133?
+- Because there were no TASK_LOG lines for the task while it was marked `in-progress`.
+2. Why were there no TASK_LOG lines?
+- The task worker frequently timed out or errored before reaching the “append TASK_LOG line” step.
+3. Why can a task be `in-progress` without guaranteed logging?
+- The worker sets task status early in the run, but logging is done later; on timeout, the run can exit without producing an audit record.
+4. Why did timeouts persist long enough to be user-visible?
+- There was no strict SLO/guardrail that enforces “worker run must produce a heartbeat/log record” and no automatic recovery path (e.g., switch to deterministic runner) when timeouts repeat.
+5. Why is this systemic?
+- The system conflated “state transition happened” with “work happened + was auditable”. Without an invariant tying state transitions to durable logs, user trust depends on a fragile best-effort worker completion.
+
+## Proximate cause
+- Worker runs timed out before logging.
+
+## Systemic root cause
+- Missing invariant + guardrail: **every state transition to `in-progress` must be accompanied by a durable audit record**, and repeated worker timeouts must trigger automatic degradation/recovery.
+
+## Corrective actions
+### Prevention
+- Make logging/state transitions atomic at the control layer: when setting a task to `in-progress`, write a minimal TASK_LOG “start” record (or write a per-task run journal) in the same critical section.
+- Add a rule: if an `in-progress` task has no new TASK_LOG line within N minutes, auto-mark `stuck` (or revert to `pending`) with a recorded blocker.
+
+### Detection
+- Add dashboard/ops panel: “In-progress tasks with lastLogAge > N min” highlighted.
+- Add a deterministic probe that checks: (a) worker is running on schedule, (b) last TASK_LOG timestamp age, (c) worker lastError.
+
+### Recovery
+- On repeated worker timeouts, automatically switch worker to a deterministic systemd runner mode (or reduce scope/work per run) until stable.
+- Provide an operator command/runbook: “force-next-task” and “un-stall in-progress without logs”.
+
+## Owner and deadline
+- Owner: Hermes control-loop reliability
+- Deadline: 2026-02-16
+
+## Verification metrics
+- Metric A: Any transition to `in-progress` results in a TASK_LOG line within 60s.
+- Metric B: No `in-progress` task exists with lastLogAge > 30 minutes (unless explicitly blocked) over 24h.
+- Metric C: Worker has 0 timeouts over 50 consecutive scheduled runs.
+
+## Current status
+- State: open
+- Last updated: 2026-02-15T19:47:00Z
+- Verification window: 24 hours

@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily OpenClaw workspace housekeeping timer
+
+[Timer]
+OnCalendar=*-*-* 03:40:00 UTC
+Persistent=true
+Unit=housekeeping-instance.service
+
+[Install]
+WantedBy=timers.target

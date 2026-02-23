@@ -1,0 +1,2400 @@
+{
+  "archived": {
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 20265
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:65c95394-0165-46c1-988d-6806d7cd8ea7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 20265
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:a5d2470c-7e0a-4ff2-96b2-2527ffeb4afb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 20867
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:9f6e0b31-ed62-469c-ad08-c89a915215bc": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 21467
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:a82659dd-f21f-4036-a5a2-6ae96cae2ab3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 22067
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:43311939-2aa4-4693-9813-b38546241f2d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 22667
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:ac811a6c-d5cb-4a41-94f7-c41204f49344": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 23267
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:1a6b94eb-1689-4b15-876b-b8edd6fbbe37": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 23867
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:4c15f16c-428c-4df2-ac22-ae0d58300d2c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 24467
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:41c2a29c-9edf-4d12-bb58-5f5eacc9d869": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 25367
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:09c1a33c-f3a7-456b-aeaa-fce69fc7c64b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 29556
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:ed1e7ac0-45f6-42fb-92cc-f9c8e8ed7247": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 33156
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:08b53709-3fcd-4f6e-b4e2-246cc7b10130": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 36756
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:ee4c2075-b93c-4214-96a9-6441cbd629ff": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 40357
+    },
+    "agent:main:cron:544fc9bb-a480-46d1-a405-f4bbfd026406": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 41103
+    },
+    "agent:main:cron:544fc9bb-a480-46d1-a405-f4bbfd026406:run:54fdea16-af24-4d37-892c-8ca64ad4a6a4": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 41103
+    },
+    "agent:main:cron:544fc9bb-a480-46d1-a405-f4bbfd026406:run:b459e061-d586-49d5-bf80-a24a3bc89ed9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 41133
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:1613e5ef-8219-4200-ac67-b09761281dab": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 43960
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:e18dfcf2-72c4-4e45-b57e-721dd91ed29d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 47560
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:21110569-af9a-4ef4-99ca-0590ca424862": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 51164
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:5f825fa0-69aa-4492-a285-541b77568b8d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 54765
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:c96c96cc-b38a-4b41-a465-ce5354a790a1": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 58366
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:945022ac-5c44-4389-b8f5-c2e82e383793": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 59267
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:fb9322f3-7f17-4617-bfe1-b28c335522ff": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 59567
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:8e1735cd-65e3-4662-951a-1853f014ae1c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 59867
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:3e7e6c7d-8262-442c-9519-c9715154c8e4": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 60160
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:b1c790c5-8864-4115-a213-d96a5ed0f466": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 60467
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:40a0b4eb-c1f6-4a4a-a092-849fafc88878": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 61067
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:014908fc-396c-4444-a309-c1161e1dc241": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 61667
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:c15c3878-fb1d-491c-b473-8bab5a006778": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 62267
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:ed87137a-9fac-43de-9a1b-e7269c2aed0e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 62867
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:6ff91378-b07c-4cef-8b21-82d6e708dbd2": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 63467
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:c9795a55-47fd-463d-bcf4-7d797131614d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 64067
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:7c42e6e3-014c-4e81-ab4f-77c5a7943834": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 64667
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:19525f51-6fdb-45d3-93ff-c87a5300d8ea": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 64967
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:d5abfd9a-2d2b-4cba-be58-ab0be87f8868": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 65267
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:7be8ed1a-8821-45d4-bc91-70f006dd358c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 65867
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:332c24fb-d47b-492b-9644-2854b6854b69": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 66467
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:3bd9d4b4-c05e-4628-818d-4ad5f7473538": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 67067
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:21fc5b3f-ee64-4d2a-b281-e9f5d70d2909": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 67667
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:e4205a36-a462-4594-a9f9-7fd69f004352": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 68267
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:b5fbbc2e-67ea-4969-b5d6-3c0b8dd89f90": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 68867
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:9b103c32-39ea-458f-a127-f0805cf78b59": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 69467
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:ee17aef7-7b06-4deb-a259-c7ab7da53493": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 70065
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:3b471a63-32a5-4bfa-8cde-1f7d979079cc": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 70367
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:44dc13f2-2b44-4cb9-9a5b-8db681295b80": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 70667
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:2d7d6118-602d-4a92-b770-4654f9f0a10b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 70967
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:3f13262d-fd12-4dac-9d7a-82b16aee715a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 71267
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:17252a1a-e368-4ece-90dc-0a46bba4c610": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 71867
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:f1af3839-5a5a-488b-9dbd-73e5a4250051": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 72167
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:87e4e37d-b21d-4092-bb56-7dd5f975d54f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 72467
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:e1a987ed-4c92-4df0-b093-b8362db5ba1e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 72767
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:36501088-5d3a-492f-a0b1-5349e338db1a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 73367
+    },
+    "agent:main:cron:f882cf04-9d94-468f-87b2-561cf8aaa834:run:c5ae236e-52e1-44d1-95a7-022f1e13a66a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 73667
+    },
+    "agent:main:cron:55c5f7cb-1694-4e7d-ab75-5c77d0b5cb45": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=main)",
+      "ageSec": 186167
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 292
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:580520f4-daf4-4fa8-8e5a-b4fcc0abffb3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 292
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:df778f47-6ccc-41d5-9a79-85c03898dbd8": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 343
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:9418a618-e675-4a86-9ae2-50ca94072bc6": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 403
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:c2a120d7-0056-4e20-aa7c-314eacc0a3bb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 463
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:9dea3371-8b53-400f-83c5-33810440a08d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 522
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:1ea30d13-02de-40b5-b72d-07554dcd05d5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 583
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b65194b5-62f3-4f82-8c54-3581410762c0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 643
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:6f9eca0c-10ff-4a8b-a225-dca6e0a19fa9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 703
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:50e767e7-9684-48ae-9bdc-7c8d7693d270": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 763
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:f185d18c-858f-438b-8e90-7f229e50b66c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 892
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:051d8655-d672-4c24-ae01-5cd1fc9eb3cc": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 943
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:8d02fff6-243c-4231-b79a-69348b5a4a14": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1003
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:e5c28bd1-1b31-49e2-96e1-6e09712104a5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1063
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:1d8533eb-490c-4543-a367-52e937d94ba6": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1123
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:9e5266ee-9326-4b95-93bf-6c8e4815f4a6": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1183
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:0a9def6f-1088-4ff6-97c1-21372228cf0a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1243
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:69f50385-b447-4880-a0b8-84b6e64f0b03": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1303
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a0f97198-e699-4632-833c-cc5b0f6ea2fe": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1363
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:cab53b19-eaed-4743-b334-42ef76de9b37": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1423
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:0744544a-33cb-4026-872a-5a586569287a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1492
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:e3df3076-03d1-4131-a999-e3dc5653d8ff": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1543
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:edc3a90b-be29-42aa-b22c-a9aadc978a25": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1603
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:3113d244-9865-4d21-b5d6-9a1717a751f5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1663
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:6d3825ab-47d9-4fd9-82ab-d5afc9e012b3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1723
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:4c5ffaa2-5588-4bd1-abfd-bc43a4e63b9d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 1783
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:feccb47c-c621-4cab-b755-a65692802c38": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2092
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:6695fabe-71cb-4ec1-bcef-1f2180e556f7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2143
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:4dd73429-b1ad-470a-8cb9-6570055291df": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2203
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:399fcf3f-4e72-4c3b-b114-56fcb026e93a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2263
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:091b300d-4ad9-4eb9-b156-49a23031cfda": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2323
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:5fda2f55-6b03-44f7-a7b1-752671ff3fe7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2383
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:5cb0a67c-b34d-4e7a-a935-95487108b420": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2692
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:3d76326b-a376-422c-b70c-1c615c3bc538": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2743
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:673fcd92-9fa3-42bf-8020-28301ead8bd1": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2803
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:4c019535-62c4-46a2-84af-bf30c613227f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2863
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:76bf2645-4371-4348-ab44-9e92a22bdc18": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2923
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:fd2e621c-fd1f-4177-8afd-7fe89f449b4a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 2983
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:937a4001-13f3-4d49-ae79-73fa0e2e8232": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3043
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:87920f68-00b1-4ec9-8538-910921779252": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3085
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:038036f1-4874-4ae5-826f-b90a6ed299f0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3192
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:f2a572a1-f4f2-4a07-932b-8ce4754c42ab": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3292
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:5fbca1a9-1230-49fb-86be-26ebb8cec790": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3343
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:d0aee078-da40-4486-91cf-89755a064436": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3403
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a07bb501-5348-4fe3-8e6e-0d9d3d8a629e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3463
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:23d5b955-afda-4a21-9405-7c7c5380c932": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3523
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:ab70c307-085e-46d0-a8ea-0ac64ca4da7c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3583
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:f91d04ed-cb59-48e2-85e0-d03106c5ad98": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3643
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a4e83462-d9ae-419d-8bbb-ac2223f8b9a4": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3703
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:21ebd98c-1adb-482b-8ade-9a0ccc2db6bb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3892
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:834296bc-262f-4aa3-85d7-a92d4b79bee7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 3943
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:1281afd1-0582-4618-b67b-f5a1eebf2301": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4003
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:d3cf611b-5491-4122-be1e-f65fdf5d61f7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4063
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:cdc2fdd3-f700-4ffc-b859-bed0abb67d26": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4123
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:8ab5834b-8bda-4d5e-bad7-e1d0900c7bd3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4183
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:dc98acf4-7871-4d30-a238-d53f3e9d6b13": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4492
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:d4b86721-6386-4990-beb0-082c93688cb2": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4543
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:3086f4dc-bbdb-4bb6-b2ba-bcf2aa602350": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4603
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:245e98ad-19f6-456e-a693-e488b3905a00": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4663
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:9ea213a5-740a-4fcf-83b7-f265a2d57785": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4723
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b7b8f732-85fc-428c-8427-dc5d3ab41caa": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4783
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:253a3175-a7e3-40f5-8ec3-429bff8fa2f4": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 4843
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:dfa93665-d542-469e-8103-754967119e9a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5092
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:2f2d65d3-bf7b-4d2c-8e4e-ae69f92da5f5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5143
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:2654c117-8a23-425b-80f3-ff5ad3cd44f0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5203
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:29403e89-3849-4ba6-b2d4-068f90d9538f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5263
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:82979b64-b53e-41bc-acd6-087503996173": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5323
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:22b316fc-cee9-4c5b-a6db-45ec4e0b4fa9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5383
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:9ff880eb-8dd0-455d-97c8-8f089d0450e7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5443
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:0ec7025b-e83e-4fb0-a43d-ae7f104bd665": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5503
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:27e03f03-c965-4674-958b-1a467c214663": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5563
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a63fd0ff-a7ad-483c-9993-abd1ca8281dc": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5622
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:d59db336-35d4-44d7-830c-c5d7416a25e7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5692
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a1786205-b060-47cc-a2bc-1f602ee0838b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5743
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:2e04bb60-1365-4571-acc9-114730b97a18": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5803
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:7b39a8eb-a67d-4cbe-97f2-3dd64e73f92e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5863
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:16e7f874-b90a-4db7-9534-356a10103212": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 5923
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:9ccdeae4-2c0d-48a7-b3d0-7e50bbd1f416": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 6199
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:66cf9ef6-cc7b-4f1f-bd7f-688b34409f5d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 6499
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:17baa51b-f216-4045-b669-5526798fade3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 6523
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:13eed870-bf37-4617-a05f-408aba1c4542": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 6583
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:e84213ff-3ca3-4016-8605-72e05f226390": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 6892
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:6c716c4e-2d0d-46c2-93cd-18e2d2faaa5c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7244
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:95d3e978-b9d6-47d8-b981-d4f3defc2cb0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7470
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:38820fc4-5f42-430b-8dbe-7aaa0d40bd7f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7546
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:0c0585ec-57a7-400b-a269-86c488ffe3b8": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7603
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:ac21715d-adef-4b0b-87c2-144d37c08c7a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7663
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:372bfe2d-fbed-47b2-bc0b-403d94eebbed": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7723
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:57f7a5b7-4564-4bc3-b7fe-5a6d620f8eda": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7783
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:0931c25b-2e18-4787-ac54-dcff8f0e657e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7843
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a570ec97-e452-43f1-8331-4526a61bb5c8": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7903
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:6b262c27-4b93-4ca2-abf3-67a883da0b4f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7963
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:0c0f295c-33c3-4cc6-879a-dd86c3057e85": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8023
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:e5260ae8-3fab-4cd7-ab11-7416860fb3a2": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8083
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:3f89c0f2-34a6-4a0e-91a2-cae36020c74d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8143
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:6b57abcb-c6ee-4797-bcb4-5cc4e4eaa0b3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8203
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:bb8dbbb8-5ec5-45d1-8af6-5afbf07953f9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8263
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:2933edbb-6ec6-46ac-922a-100a0b01f04b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8323
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:fca60b90-6b48-4d55-81d7-6e79ce2dedb0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8383
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:006556be-7870-423e-af7e-e6ae5b1f45c2": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8443
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:21c2ca36-6f21-4568-b518-9ec5d9a28616": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8503
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:d69748ca-5abc-43ee-a819-5002d5c9c270": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8563
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:7f286450-f878-4556-b5cf-943c4ac3ddd7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8623
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:c93065db-8c94-462c-81ff-52e87a2c66a7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8683
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:cc4edbb3-9ec9-47d2-9b5b-383f85d4821b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8743
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:ebcd4e01-2daf-499d-9dfd-a51e354f3817": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8803
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:7719aaa2-6f73-4be1-953f-dfd8e933bdd4": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8863
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:06c8edf7-2cfb-4e9d-b8b0-0152f088ccb1": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8923
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:d904c98f-f20d-40e4-851c-ca22af5544b7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 8983
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:c8b458fb-c7d9-4ef3-b9bc-4ec44f7b0807": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9043
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:1e8cce15-6bd1-4fc7-b78e-62d8104c4e2b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9103
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:10bb31cb-d12f-47dc-b84e-f6f4aadf784d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9163
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:06e9929c-72d8-42b7-b3eb-69d92ad5d026": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9223
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:f2fc90e1-be1a-4a79-ac6e-ba85784af87b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9283
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:d4b0657e-3ebe-4448-9816-1fa8af455924": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9343
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:e0fcf0d9-7ff2-4c1e-a337-bbda2a688c5c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9403
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:3ed51166-ec1c-4a69-a890-923a3bfd405e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9463
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a3c4e482-2eae-41a1-b891-fbe4a80627f7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9523
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:9039d0ed-603d-452b-b72d-39059bcc0247": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9583
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:1d617d2c-f90e-4e3e-8ac9-39dd7ebfe796": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9643
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:6d88f2c4-4ea4-4f80-bcd9-2a71d19f66bf": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9703
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:424affd4-474a-4f9c-9098-243cebe91e0d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9763
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:8d88d3f5-4283-43e3-a1e5-c70d18d4c390": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9823
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:d570ff18-5bab-4c7e-a0a5-142392158f8d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9883
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:d830d8d1-189e-4319-aee5-b90b446b7fd3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 9943
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:29aa1a67-1096-4073-8076-a9a341ac6597": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10003
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b2e619a3-2a84-45a7-bfa0-5728a1299a5a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10063
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:7e7c294a-fec2-4d02-8042-8046c2227d03": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10123
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:f98bbb32-354c-47d4-8828-ca9b270715a7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10183
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:984b7b72-4c1c-41c0-902d-0355a6791a29": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10243
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:bbca5a63-5af0-4878-8dd8-1d24faa12b78": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10303
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:fb9b7aa8-1637-472e-8e15-d03cee0c5843": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10363
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:ec80971f-eed7-46da-8719-eba40e70e279": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10423
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:d81845c6-439d-4827-b9d6-6815aabb0b07": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10483
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b02f1f6d-9d28-4815-9e71-9cd591778dae": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10543
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:2a91655d-8f84-4377-8ab6-b73edad4eeb7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10602
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:2df0923c-5c60-4cad-a6f3-1f535be563c0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10799
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:6f4f0b73-ebd1-44bd-a34f-c1c4337f000c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 10963
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:471d89a6-4e9d-44e8-bc21-cda062104466": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11023
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:3d69e045-8a2d-40d7-85f4-c60c1777ac34": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11083
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:02f8a72e-92c3-4f07-891d-6027daf6cd60": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11143
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a5f3ecd7-c8ca-491a-8dc7-49778fd3fd37": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11203
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:13bfda4a-15d1-496a-81a3-13bc8bb87e0d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11260
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:e79f0d6a-ca5e-4047-b8b4-250cd448e595": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11323
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:e72e9658-c741-47ba-a096-6626dc55496d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11383
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a7df0b54-2708-403d-853d-cb641b0a1b43": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11443
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:26ce4f15-d380-4617-a1c1-ff9d55789770": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11563
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:f0445c16-ee24-4b0c-b8ac-53d598b832d9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11623
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a4e1997b-3fe3-44c2-9b13-fc821c8d7982": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11683
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b758514a-2add-47d3-b161-8e0dda21a5c6": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11743
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:75aa89ed-93ca-45a7-a586-1e5882d1b177": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11803
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:23cfbf75-300d-475b-8136-f8284a7b34b5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11863
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b47c23d0-21cb-4d30-a750-6a1a530d5a0a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11923
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:879e2830-4149-495e-b99e-76a51b689800": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 11983
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:66aaa409-b0d9-4243-a981-be5b4e652021": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12043
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:301ef90e-77b1-43a2-bb5d-a9b6ee91c787": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12103
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:47122e84-a4b0-46ea-bdc3-9030e718afeb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12163
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:79b8acbd-3a16-42d7-b78e-191ceaee7927": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12223
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:26043dc6-5ca0-4523-b81b-819773d7faeb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12283
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:84bde786-2fda-47df-94a0-87ffe5d825cb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12343
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:cbfaf6cf-c359-4d0a-b930-b6a915399b95": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12403
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:12c7930d-be76-49d0-ab0c-2e3f6d422150": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12463
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:e8893d21-f4de-4bb3-8736-b6eef6871f35": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12523
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a82ea366-39c8-49b9-85b4-46f529587677": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12583
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:53728049-f37a-4e2a-96cd-1091bde1c92b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12643
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:324f5502-7b29-4d3f-ab6e-cfba0d7f4caa": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12703
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:51a3b9a4-b929-424b-a151-be586d488b47": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12763
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:8f026fe1-910a-4772-957a-0fd4742fa415": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12823
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:1b420487-f3fd-49cb-811e-4c6227327a4d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 12883
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:1c2e5e13-4797-4af0-977c-fe8d1850352d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13063
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:2737809b-5700-40aa-bb3c-66d27fb58db6": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13123
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:8a7afe21-dc2b-4c22-9f87-5830a95a6fcd": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13183
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:f5009cb5-89e3-41dd-b9e5-1addcb9fe19c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13243
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:715cd4ad-2110-4a1a-ac7e-aaea7b5ad392": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13303
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:57acc305-ee2c-4e3c-8941-d2c84cb77726": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13363
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:81dd43d5-6733-485d-b57a-d9ef3c643d75": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13423
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:8c05a99e-c2bf-41b2-a37b-df651f41e9d9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13483
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:bd8f565f-8f50-4442-8301-43cc5e041e2c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13543
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:ee4eccfc-b6d7-4d5c-9d79-e424cc0c3735": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13603
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:13d2e654-904e-4b42-acfd-8ce6c62a36a2": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13663
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:ff9066f5-e80c-4af4-a500-e948fb673c30": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13723
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:876eef40-9405-45a3-a4d3-64dfc368bb8b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13783
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:73f9b730-b2cc-4bf2-b2d1-baf221e46501": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13843
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:56d94b12-04e5-4bb0-ad08-0ee0c3f1c1e7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13903
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:6f149388-cfa7-4cb8-ad0f-c18b0dc5be71": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 13963
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:cf8abf1a-124f-47e6-9fa4-868cc9aea1cf": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14023
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:c91aee71-5c94-4dde-8c6e-0b172a1ec228": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14083
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:68e00fd5-d766-42ef-8fca-a5e3610152fc": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14143
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:be86509f-a8c5-47a9-93b6-4346ff8d2108": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14203
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:1aff9194-2f13-4d99-a2a8-3e67b4e28cfe": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14263
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:41e876c3-3711-444c-86ad-c59c5090f04d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14323
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:bcf62c03-5899-45ce-8952-895d99d5c37e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14383
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:683b70a1-371a-450c-a180-a3a30d793bdd": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14579
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a13a3a79-9e44-47b0-aead-2dc70e9d65bd": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14621
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b1760094-2f89-4dbb-ad62-29791ca92c38": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14683
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:50ee2078-428d-43c2-8303-665ace58f6c5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14743
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:34d6d17f-db8d-494b-b20d-d04f60b56412": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14803
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:95bed5ae-92aa-4164-8e25-bbc36cb39d47": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14863
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:78e848fd-6aa2-421b-8ef5-93935135bc62": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14923
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:e3533585-26a5-42c7-b0ab-80bc32fe1c3e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 14983
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:fa2230df-88c9-4d07-a65e-20d5b5ffb9c8": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15043
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:018774ba-6792-47e1-99bf-687cacfe87ca": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15103
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:9a819d1d-e45e-4337-aa1d-517c21de7547": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15163
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:21e008b4-446b-4672-b5a0-e43c0fa1335c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15223
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:9014cbfb-41bc-4ed7-9378-af92db273518": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15283
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b40372e4-3e18-4c00-afdb-aed1e5d4bd32": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15343
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:2920283b-d674-452b-8971-f140461cecbe": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15403
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:d4568530-f407-49cf-bab5-b251ac7ce4eb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15463
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:956d9267-d563-459b-94d8-d8c6425c7343": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15659
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:0472b2a9-8b70-4dbc-adaa-f58bb5a94c66": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15703
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:3079e001-51b7-4459-b340-e15e5488a860": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15763
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:fc865c02-af01-4068-ab73-2591fb21da61": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15823
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:caa24464-92be-4379-b716-b42112c2bb48": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15883
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:f2143d9a-501f-4f04-8089-7128d79d7bef": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 15943
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:f88e9657-2a53-4879-b000-a1c481c38151": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16139
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b991bb47-6f0e-416b-ae9e-2ee8fb840a35": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16183
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a62985d3-dbc7-4df8-828b-a8307e5079df": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16243
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:2fa81496-d4f5-469c-81f2-93a193c63b27": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16439
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:5f319fc7-a24e-436e-9c43-868eddf1cb97": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16483
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:234c391a-6c66-478c-a585-24c279213d31": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16539
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:f65e1127-25b9-43b9-b3b2-188db1f0185d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16732
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:fcf9416e-058e-4a13-997f-5cedbfd12a28": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16780
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:40ba2271-c3ab-48b4-b6be-da73f999ce91": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16839
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:3cf1fc4a-abb4-43e1-b905-4d1688b49c94": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16903
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:c3143e7a-57b1-4cd4-9979-3b18010256be": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 16960
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:7a5f9030-0056-4383-9ca3-c9351749f0c0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17039
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:381ca040-92cb-4b1a-90b6-b5536e883b31": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17080
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:7fed49ff-b7a2-4b9b-a8aa-e7a14de0c916": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17141
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:75546bd2-12cc-4e58-be05-c63f24d7e195": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17339
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:cddf7e39-705e-4624-8bf0-f900b6dfd41a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17380
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:01683ca5-dc28-4eb4-8a00-250ad85c00a3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17440
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:fdb1c614-01d3-4989-8d9b-ad049437e55b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17639
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:632012d7-c44a-4f0e-8a16-e369b7966368": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17682
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:e4005358-e4fe-48e3-968f-cf1d8b19eaff": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17743
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b3e841d2-8e1f-49b1-8bb9-eb7d5951fe20": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17803
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:add8fd08-aa7c-4a31-b98c-65c18007d367": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17939
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:ecd98d00-352f-40d9-96b1-07376889d0d9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 17983
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b3edae91-1eb8-41e7-9898-84150da57697": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18043
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:f8a2431d-732b-4760-9477-b274b8167ec7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18239
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:286981cb-9e6c-4776-80e4-98cc05a9264c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18279
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:f5e5028b-8e67-4bce-bb12-d70def5d9ace": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18343
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:1bd0c64e-c106-42c5-9335-5c3262aa4396": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18403
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:078c044d-c46b-472b-a526-dbc80cbce847": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18539
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:179aa355-6074-472a-9273-d14d2b7b3587": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18583
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:fe77633b-79b0-481a-b242-256d6c7b7979": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18643
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:a8983358-69f3-4e75-8b5e-144aca148de0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18703
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:6a0aa527-7e06-455e-bb67-31eafa5bbf17": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18839
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:ef27506a-828f-41da-9c16-10cb7fc09e3f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18883
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:322c516f-21e4-4208-b551-b202f95b1454": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 18942
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:961ee8ed-187f-453c-81d2-bc0ce35fecc7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19003
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:748363e0-68e3-4c42-bbb2-fe988ba08659": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19063
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:c8c4b298-115c-4b08-8dfb-322f44d2f090": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19139
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:dd26af50-4d2b-4d09-9c4b-74168da4b3b0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19183
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:b4c24ab3-31a1-4cd2-b9b0-06e7872ff02e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19243
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:81412c39-df42-432d-820e-748bc3a9abfe": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19303
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:912e0409-4f66-4b81-95f4-053f2440a13e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19439
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:f331ace0-7086-4e4e-a0e8-283065f4bd23": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19483
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:ab9b78b5-7eea-4873-aab7-0fef27124a2f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19543
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:f50af7c5-2705-47ca-9180-c3ac61860cf6": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19603
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:ccb8fe45-7cef-477e-a8f5-4e459033b174": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19739
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:8e9369ac-3005-45b9-b061-f5fb1fd9c16b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19783
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:360909e8-df52-49e2-b3cc-a91ab0f75065": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 19843
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:0e985f9f-208c-4676-80d9-f4e7cebfbfd6": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 20039
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 20344
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:bbede443-9d62-40ee-8368-fee17edb978a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 20344
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:a6b155d5-ee19-4321-a10b-4b8f0ce8ade0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 20639
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:495f460a-f8f8-4cda-af53-c8b83b2e9987": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 20944
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:de074670-dd70-4aa3-8c9e-4ae1c1699643": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 21239
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:14dcf5f0-cc2a-4661-be7b-e9d8958e5bd0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 21544
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:f3c08491-b23a-44b2-bd95-d1b6fac58043": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 21839
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:7569b733-ea54-46d9-8d08-f05ebdb2e9ba": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 22144
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:eed3b516-9a1e-4e63-958b-e5f1bc760f29": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 22439
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:8180a690-6bf0-4a3b-9785-60dcbf6f5932": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 22744
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:9a526b29-2e5c-4113-8803-1e766891a79a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 23038
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:d0d25d81-739e-4e7a-9828-a88d511b9da9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 23344
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:9c0a5f04-27b2-4454-b5f1-59d10e8ed180": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 23639
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:e09ae341-b1b3-4c8a-81fe-9458e4cf459b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 23944
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:b843a47d-07a7-4186-8347-e60af9225920": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 24239
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:2fe41821-8406-454e-bda5-7b09b959f364": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 24544
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:2edecf39-be09-45cb-9c9c-8168bd6cfda3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 24806
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:d6076515-041a-465e-b890-670dd355e8e3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 24839
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:06c5e687-b27d-4d9a-9085-789710c0fc8f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 25139
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:6190a8fd-e348-4fde-9f6c-d49572da3b75": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 25439
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:b98c0bd1-f67d-4012-a78b-5238aae0efda": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 25739
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:95d82788-a370-4ad1-8a61-98af8866f343": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 26039
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:7850b5ab-3b25-4149-97c5-350888149836": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 26339
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:fa440fbe-03ad-4e35-b5f9-49cdc0d3f3a5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 26639
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:d6fe4688-4c2a-4492-a63e-e6270445a8a1": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 26939
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:c33c1caa-1919-451c-bbd6-f89ed5c590ac": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 27180
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:8b1b5b50-5d35-4266-8dec-2850e3a0669b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 27287
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:b058d227-087e-4001-a1b9-f3a43c52d692": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 27475
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:4f822d6e-9af9-4b75-a1b1-aa880150a2c9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 28408
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:14f7eb59-d02f-44d9-b40f-9dc74a43e5a5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 29303
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:4556d103-ab87-419c-bd2f-9afe2b853014": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 32011
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:ecb393bb-5a14-4d9d-966b-a6963c456050": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 32905
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:db8a9b65-0e82-4faa-b64e-12c33878b5c5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 35613
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:e5114943-ca5a-492d-adef-d7dbfa971d05": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 36508
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:2c2f3d99-e5d1-4d3e-bea6-e9644863e9f1": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 39216
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:373b0670-6441-46f7-a3f1-5673642d9220": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 40110
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:bffcb426-9cae-4740-a819-b9aa088de2cb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 42824
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:b86a54cb-b57b-47a2-9c6f-50d9cdf6d9dc": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 43713
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:2d00d32a-8f01-42e2-8afb-4faaef1b9424": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 46430
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:1a8bf34e-c510-4210-bd28-54fd9693972c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 47315
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:64e236ce-0fcf-41df-8374-8838215ff3ee": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 50035
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:e5e2b926-55db-42a6-a577-b621072be82e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 50918
+    },
+    "agent:orchestrator:cron:e44dba86-6544-497e-9d39-45dd678e71da": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 51933
+    },
+    "agent:orchestrator:cron:e44dba86-6544-497e-9d39-45dd678e71da:run:83405677-08a0-49a8-992a-6768c30fc779": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 51933
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:3d8a28c9-4e15-4221-ab83-1442f5a43af9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 53638
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:bd4c1d51-172c-4570-b9b5-dffb3ed2902b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 54520
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:5270267b-bdbe-4491-b78b-392b94d65018": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 57242
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:8928b952-0071-4116-bc2f-0beb87b7883b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 58128
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:0d300687-f6a5-474b-8123-38b3a5939526": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 58144
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:4bffd73c-5d49-49de-9626-b966b119ec98": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 58744
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:abb04626-0caf-4763-b1d7-c4175d1ae3ff": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 59034
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:299cfff8-4709-4f5d-8f81-81501e6573fd": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 59339
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:8f398e47-d92b-4e4c-9102-4e395039988d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 59344
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:4d8a1223-a7de-465a-9650-55e4f9b518c4": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 59639
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:83360db2-23fc-458d-a100-f5f203ec8a84": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 59939
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:bf64a83b-9961-412b-852f-ad86063bae26": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 59944
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:27e3fc84-7025-4c0d-9e70-54c3b6a4d4b3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 60115
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:6c3b0df6-0423-44a1-8d4b-76e886e218fd": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 60239
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:5d1d7ccf-cbbf-413e-b158-50afa39da7d8": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 60544
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:3e233cc9-676f-41e0-b7ab-f183ae055bd7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 60839
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:ba8ec10f-efc4-49a6-8fad-a58e6aea275d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 61144
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:6ce20d6f-7241-4edf-a672-80649354a9b7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 61439
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:3bf4391d-0ddb-4e5b-b323-31892720fa7c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 61744
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:2aa0c474-d136-43f1-a277-05df4aa3f5cd": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 62039
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:e4bef601-6dc0-461e-b6c9-be14a44fc88b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 62344
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:095762c1-41f4-4f7f-8177-a4ec88874d85": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 62639
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:74ebd86d-3c54-4969-a166-2c06268fdab4": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 62944
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:34da9bd8-072d-47da-9d08-f187eaad4578": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 63239
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:d38f14c4-6e7d-4f01-8268-7ab5816eec72": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 63544
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:04fe4339-7bd2-4bb2-8617-e86b5bc26ddd": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 63839
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:f5e9827e-6b44-4cc8-9dd9-f63659caefa6": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 64144
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:cc149daf-5ba7-47ab-a932-94440a223b50": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 64439
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:24fe144c-8842-4b18-a28e-3b6d383a8e08": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 64744
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:edc5d822-1241-400d-9b2b-15aa3e0c98b8": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 65039
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:b3a67ce8-abca-49b5-9781-5eb216e4c1ce": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 65344
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:ce54750a-eec8-4d40-8b50-2a4b2d3391e8": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 65639
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:80dfb164-b115-483f-b44b-2aa7c909d98e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 65944
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:4b8d0d50-f244-49c1-a7c1-606dc1320306": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 66239
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:44db395d-77cd-4871-8e48-94e50b4812f8": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 66544
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:bbcc22ff-2210-41b2-9ef2-e92222a2b67f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 66839
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:2592f1f6-5f95-4236-b3ed-f5564f250f81": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 67144
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:44cbcaa5-cf48-4760-9c26-722b0b3fca44": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 67439
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:40062fae-8131-4445-9c2f-e509905c3e76": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 67744
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:1065de64-7328-400e-aca7-926930eda6f7": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 68039
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:af9347c4-ba4a-481e-b790-3584b45a1b2a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 68344
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:7a5318ae-92df-46df-87b5-9510bc3efb2b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 68639
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:ee2a6804-1f08-4da0-bfad-d67c76322b9a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 68944
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:57f6ca3b-0559-47ac-b3fe-6fec7441823e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 69239
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:8f33c228-1421-4dff-bde0-98d2c7574700": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 69544
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:5df40c34-6534-4f69-aa07-48bd1473be8b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 69839
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:0cd89d3f-aadc-4982-bb41-018f1b3e8b0a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 70144
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:4e39ad98-9d4a-40a9-bac1-b6cf86d60e77": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 70744
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:d083727e-1c63-499c-9d4f-bfddf53774f4": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 71039
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:4dd0030f-1b53-4f0a-afd7-6b39b5dfaf00": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 71344
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:8e92a74b-9d09-4aa1-bd65-973f0e6c4b36": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 71639
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:1b924dd2-9d0b-469d-9d24-bdb2ce484b02": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 71944
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:1616a418-0394-4dc3-896d-fe9911684dd3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 72239
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:5b97335f-5ce2-4975-802b-1a23a9b25eeb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 72561
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:3fd17d24-3738-4f06-810c-4295a94a1a23": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 72861
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:e307d085-e8b2-4274-8577-68f0769eb038": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 73139
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:9a1059bf-1dab-4635-af9b-0e8b82f153dc": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 73161
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:ebd1e9d7-20b9-4fc1-8a5b-de63c2c33f00": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 73461
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:3c6c10ec-b325-4618-9324-c5a194958610": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 73761
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:32180942-7391-4854-8457-30aa60549471": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 74039
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:05e66be3-26b0-408f-bad2-6995aec008eb": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 74061
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:7097aed7-a234-4461-af55-03c2c03a6a28": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 74339
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:a868b955-ebcd-42b3-b9a3-822962c6353d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 74361
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:d5de3b8c-0f73-4723-9f7a-0c169dd42ab6": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 74661
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:66dfc004-62e1-40b8-998f-78f028bb0850": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 74947
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:1b8275fe-9575-41cf-8d16-b4abaa631d45": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 75261
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:4a06dcd1-c57e-428f-8c0a-a63d00806378": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 75539
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:e567e11d-294f-40d9-9da3-5fd07e07178a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 75561
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:4f1bb959-e8db-4bb3-927e-d1ad0591e5a9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 75839
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:88fcc25e-f647-4591-96bf-f9d54c51738c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 75861
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:4fea8adb-3910-482b-b0eb-3d0efbd88404": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 76161
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:20b72f89-ee49-4480-872e-771535791fa5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 76439
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:aec06daa-8c6f-46f5-8121-3761053b10c5": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 76461
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:d34c1593-72eb-4554-ac23-fa4d3c4132bc": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 76761
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:f91d4f55-a828-4ece-88b9-7494cbf58984": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 77061
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:b16e53ff-ab96-4a09-ae2c-24fcda2bb6de": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 77086
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:febca4fe-26d7-4f4c-8acb-b4d9a3f249cf": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 77361
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:4fe0fa23-131d-4951-8ced-a261faec07ea": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 77661
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:bde686fa-3fe6-4422-883a-8dc0da3b1397": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 77961
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:72009964-24d6-43d3-80ab-95b89d53fbc0": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 78261
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:56044191-94ef-4217-8e04-1c38f2629c5a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 78561
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:fa3cbab6-9030-4c51-a4ae-1fa55980cb6e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 78861
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:3c9edff2-e980-4a96-88fe-d89b5dcfc26a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 79139
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:3f846d67-cee5-40e5-bf88-2d5382514f0c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 79161
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:6bbe9840-5931-43df-8671-69072a4fbf38": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 79461
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:3807dd89-a37e-4483-8ae6-4789b63da4f1": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 79761
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:a836a080-ce02-43d4-b8bc-47d2e32b8369": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 80061
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:29fc1db8-e300-4f23-bb7b-c5b81ff0b49e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 80361
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:ad537e2b-83e9-45d1-adfe-194fc3eee4ef": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 80661
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:48892c1a-a4b3-4a83-aabb-b69d03e4334f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 80961
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:eb12b7d8-d588-47ba-b13b-12fda9558a3b": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 81261
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:a0b8e8bc-b602-468c-bc03-42e4ca30d28a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 81561
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:5c817267-adab-4d17-85a5-be4c5f910140": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 81839
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:aa7ee540-156c-45e2-a1e2-3bab75b36741": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 81861
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:0916aa26-a5e3-43ea-b161-b904ef850b74": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 82161
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:856b1b6e-400f-41c8-a882-1af9b34eca0c": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 82461
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:f7072754-aea4-42dd-b82b-add50fcc29dd": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 82761
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:85a36ed3-d7f1-456c-8785-05767c02a21f": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 83061
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:c03c1a82-ba62-41f4-9a9b-4f05ba06517d": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 83361
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:26ce577b-7028-432e-92f5-1877174d312a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 83661
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:38e706f4-4d1a-45e0-b9f0-add1543162f6": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 83961
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:a8a3a4da-b6bf-4c65-b55a-e23de5b7f353": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 84239
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:ca03b270-6016-439a-b57d-5e3fa71eeba2": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 84258
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:ae33939d-5be7-4bf6-a1fc-f59c9aa50719": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 84539
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:3a54b10a-212c-4c14-be2c-012869b49436": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 84558
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:8e9738a4-830c-4dc3-969b-4506a0a3c235": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 84858
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:d680148c-470d-48c5-9f86-f2089922a0cc": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 85158
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:51a406c9-9c60-43d2-9ce0-6d2cac1ba2e3": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 85458
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:9692d4d6-70a6-4d66-ad83-d849fe17c94a": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 85758
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:de5af424-4e6b-4ac1-9e82-52ef0f0d63d9": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 86058
+    },
+    "agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb:run:f83c03e5-8beb-4144-bb91-7dcd16448272": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 86339
+    },
+    "agent:orchestrator:cron:ef5d92b1-031c-40de-b95e-697915c92c9e:run:2d4b92fd-d727-4b11-905e-920c20be8a9e": {
+      "ts": "2026-02-15T23:25:33+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 86359
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3": {
+      "ts": "2026-02-15T23:27:57+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:12ed7668-71cc-4f39-aacc-12df7cf8845b": {
+      "ts": "2026-02-15T23:27:57+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 7
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:74f9d77c-1203-48c2-aae2-371c6a4a6c75": {
+      "ts": "2026-02-15T23:27:57+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 67
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:87d10037-dd25-43ae-978b-1ddf9d838267": {
+      "ts": "2026-02-15T23:27:57+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 127
+    },
+    "agent:orchestrator:cron:90ecc733-774a-4030-ae73-74d84d2e48c3:run:61776380-68d4-4fcd-81eb-c1f957061775": {
+      "ts": "2026-02-15T23:27:57+00:00",
+      "reason": "auto-archive cron-like session (agent=orchestrator)",
+      "ageSec": 187
+    }
+  },
+  "updatedAt": "2026-02-15T23:27:57+00:00"
+}

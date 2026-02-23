@@ -1,0 +1,282 @@
+#!/usr/bin/env node
+/**
+ * Task Executor Daemon
+ *
+ * Long-running daemon that monitors tasks.json and dispatches agents.
+ * Runs as a systemd service (always-on, not cron).
+ *
+ * Core loop (every 10s):
+ *   1. Read tasks.json
+ *   2. Dispatch pending tasks (work queue) — spawn openclaw agent CLI
+ *   3. Dispatch review tasks (review queue) — spawn openclaw agent CLI
+ *   4. Monitor running children — revert on unclean exit
+ *
+ * Concurrency: max 2 total active runs, max 1 per agent type.
+ * Retry: max 3 retries per task per phase.
+ */
+
+import { readFileSync, writeFileSync, existsSync, renameSync } from "node:fs";
+import { spawn, execFileSync } from "node:child_process";
+
+// --- Config ---
+const WORKSPACE = process.env.OPENCLAW_STATE_DIR || `${process.env.HOME}/.openclaw/workspace`;
+const TASKS_FILE = `${WORKSPACE}/.taskmaster/tasks/tasks.json`;
+const PROMPT_BUILDER = `${WORKSPACE}/scripts/task-prompt-builder.mjs`;
+const POLL_INTERVAL_MS = 10_000;
+const MAX_CONCURRENT = 2;
+const MAX_PER_AGENT = 1;
+const MAX_RETRIES = 3;
+
+// --- State ---
+/** @type {Map<number, { proc: import("child_process").ChildProcess, taskId: number, agentId: string, runPhase: string, startedAt: number }>} */
+const activeRuns = new Map();
+
+// --- Helpers ---
+function log(msg) {
+  const ts = new Date().toISOString();
+  process.stderr.write(`[${ts}] ${msg}\n`);
+}
+
+function loadTasks() {
+  try {
+    if (!existsSync(TASKS_FILE)) return { data: { master: { tasks: [] } }, tasks: [] };
+    const raw = readFileSync(TASKS_FILE, "utf-8");
+    const data = JSON.parse(raw);
+    if (Array.isArray(data)) {
+      return { data, tasks: data };
+    }
+    const tasks = data.master?.tasks || [];
+    return { data, tasks };
+  } catch (err) {
+    log(`Error loading tasks: ${err.message}`);
+    return { data: { master: { tasks: [] } }, tasks: [] };
+  }
+}
+
+function saveTasksAtomic(data) {
+  const tmp = TASKS_FILE + ".tmp";
+  writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n");
+  renameSync(tmp, TASKS_FILE);
+}
+
+function updateTaskInPlace(taskId, updater) {
+  const { data, tasks } = loadTasks();
+  const task = tasks.find((t) => t.id === taskId);
+  if (!task) {
+    log(`Task ${taskId} not found for update`);
+    return;
+  }
+  updater(task);
+  task.updatedAt = new Date().toISOString();
+  if (!Array.isArray(data)) {
+    data.master.tasks = tasks;
+  }
+  saveTasksAtomic(data);
+}
+
+function buildPrompt(taskId, mode) {
+  try {
+    const output = execFileSync("node", [PROMPT_BUILDER, "--task-id", String(taskId), "--mode", mode], {
+      encoding: "utf-8",
+      timeout: 10_000,
+      env: { ...process.env, OPENCLAW_STATE_DIR: WORKSPACE },
+    });
+    return output;
+  } catch (err) {
+    log(`Error building prompt for task ${taskId}: ${err.message}`);
+    return null;
+  }
+}
+
+function countActiveByAgent(agentId) {
+  let count = 0;
+  for (const run of activeRuns.values()) {
+    if (run.agentId === agentId) count++;
+  }
+  return count;
+}
+
+function dispatchAgent(task, runPhase) {
+  const agentId = runPhase === "review" ? (task.reviewer || "orchestrator") : (task.assignee || "coder");
+  const prompt = buildPrompt(task.id, runPhase === "review" ? "review" : "work");
+
+  if (!prompt) {
+    log(`Skipping task ${task.id}: prompt build failed`);
+    return;
+  }
+
+  log(`Dispatching T${task.id} → ${agentId} (phase: ${runPhase})`);
+
+  // Mark task in-progress before spawning
+  updateTaskInPlace(task.id, (t) => {
+    t.status = "in-progress";
+    if (!t.metadata) t.metadata = {};
+    t.metadata.runPhase = runPhase;
+    t.metadata.lastDispatchedAt = new Date().toISOString();
+    t.metadata.dispatchedBy = "task-executor";
+  });
+
+  const proc = spawn("openclaw", [
+    "agent",
+    "--agent", agentId,
+    "-m", prompt,
+    "--json",
+  ], {
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env },
+  });
+
+  let stdout = "";
+  let stderr = "";
+
+  proc.stdout.on("data", (chunk) => { stdout += chunk.toString(); });
+  proc.stderr.on("data", (chunk) => { stderr += chunk.toString(); });
+
+  const run = {
+    proc,
+    taskId: task.id,
+    agentId,
+    runPhase,
+    startedAt: Date.now(),
+  };
+
+  activeRuns.set(task.id, run);
+
+  proc.on("exit", (code, signal) => {
+    activeRuns.delete(task.id);
+    handleChildExit(task.id, runPhase, code, signal, stdout, stderr);
+  });
+
+  proc.on("error", (err) => {
+    activeRuns.delete(task.id);
+    log(`Process error for T${task.id}: ${err.message}`);
+    handleChildExit(task.id, runPhase, 1, null, "", err.message);
+  });
+}
+
+function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
+  log(`Child exited for T${taskId}: code=${exitCode} signal=${signal}`);
+
+  if (stderr) {
+    const truncated = stderr.length > 500 ? stderr.slice(-500) : stderr;
+    log(`  stderr (last 500): ${truncated}`);
+  }
+
+  // Re-read the task to check if the agent changed its status
+  const { tasks } = loadTasks();
+  const task = tasks.find((t) => t.id === taskId);
+  if (!task) {
+    log(`Task ${taskId} vanished after child exit`);
+    return;
+  }
+
+  const currentStatus = task.status;
+
+  // If the agent changed the status (review, blocked, done), leave it
+  if (currentStatus === "review" || currentStatus === "blocked" || currentStatus === "done") {
+    log(`T${taskId} agent set status to '${currentStatus}' — leaving it`);
+    return;
+  }
+
+  // Still in-progress — agent didn't transition, revert
+  const retryCount = (task.metadata?.retryCount || 0) + 1;
+
+  if (retryCount > MAX_RETRIES) {
+    log(`T${taskId} exceeded max retries (${MAX_RETRIES}) — marking blocked`);
+    updateTaskInPlace(taskId, (t) => {
+      t.status = "blocked";
+      if (!t.metadata) t.metadata = {};
+      t.metadata.retryCount = retryCount;
+      t.metadata.blockerReason = `Max retries exceeded (${MAX_RETRIES}). Last exit: code=${exitCode}`;
+    });
+    return;
+  }
+
+  // Revert to previous phase
+  const revertStatus = runPhase === "review" ? "review" : "pending";
+  log(`T${taskId} reverting to '${revertStatus}' (retry ${retryCount}/${MAX_RETRIES})`);
+
+  updateTaskInPlace(taskId, (t) => {
+    t.status = revertStatus;
+    if (!t.metadata) t.metadata = {};
+    t.metadata.retryCount = retryCount;
+    t.metadata.lastRevertAt = new Date().toISOString();
+    t.metadata.lastExitCode = exitCode;
+  });
+}
+
+// --- Main Loop ---
+function tick() {
+  const totalActive = activeRuns.size;
+
+  // Skip if at capacity
+  if (totalActive >= MAX_CONCURRENT) return;
+
+  const { tasks } = loadTasks();
+
+  // 1. Dispatch pending tasks (work queue)
+  const pendingWork = tasks.filter((t) =>
+    t.status === "pending" &&
+    t.assignee &&
+    (t.priority || "medium") !== "backlog" &&
+    !activeRuns.has(t.id)
+  );
+
+  // Sort by priority: critical > high > medium > low
+  const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+  pendingWork.sort((a, b) => (priorityOrder[a.priority] ?? 2) - (priorityOrder[b.priority] ?? 2));
+
+  for (const task of pendingWork) {
+    if (activeRuns.size >= MAX_CONCURRENT) break;
+    const agentId = task.assignee;
+    if (countActiveByAgent(agentId) >= MAX_PER_AGENT) continue;
+    dispatchAgent(task, "work");
+  }
+
+  // 2. Dispatch review tasks (review queue)
+  const pendingReview = tasks.filter((t) =>
+    t.status === "review" &&
+    t.reviewer &&
+    !activeRuns.has(t.id)
+  );
+
+  for (const task of pendingReview) {
+    if (activeRuns.size >= MAX_CONCURRENT) break;
+    const reviewerId = task.reviewer;
+    if (countActiveByAgent(reviewerId) >= MAX_PER_AGENT) continue;
+    dispatchAgent(task, "review");
+  }
+}
+
+// --- Graceful Shutdown ---
+function shutdown(sig) {
+  log(`Received ${sig}, shutting down...`);
+  for (const [taskId, run] of activeRuns) {
+    log(`Killing child for T${taskId} (pid ${run.proc.pid})`);
+    run.proc.kill("SIGTERM");
+  }
+  // Give children 5s to exit, then force
+  setTimeout(() => {
+    for (const [taskId, run] of activeRuns) {
+      log(`Force-killing child for T${taskId}`);
+      run.proc.kill("SIGKILL");
+    }
+    process.exit(0);
+  }, 5000);
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+
+// --- Start ---
+log("Task executor daemon starting");
+log(`Workspace: ${WORKSPACE}`);
+log(`Tasks file: ${TASKS_FILE}`);
+log(`Max concurrent: ${MAX_CONCURRENT}, Max per agent: ${MAX_PER_AGENT}`);
+log(`Poll interval: ${POLL_INTERVAL_MS}ms`);
+
+// Initial tick
+tick();
+
+// Main loop
+setInterval(tick, POLL_INTERVAL_MS);

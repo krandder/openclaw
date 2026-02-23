@@ -1,0 +1,118 @@
+{
+  "master": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Implement Task State Management System",
+        "description": "Create a persistent task state management system that tracks long-running tasks with their metadata and status",
+        "details": "Implement a TaskStateManager class that handles CRUD operations for task state. Create a JSON-based persistence layer using task-state.json file. Define TaskState interface with fields: taskId (string), jobId (string), status (enum: RUNNING|BLOCKED|DONE), startedAt (timestamp), lastDeltaAt (timestamp), noDeltaCount (number), stoppedAt (timestamp). Implement methods: createTask(), updateTask(), getTask(), deleteTask(), loadFromFile(), saveToFile(). Use file locking to prevent concurrent access issues. Include error handling for file I/O operations.",
+        "testStrategy": "Unit tests for all CRUD operations, file persistence, concurrent access scenarios, and error handling. Integration tests for state recovery after restart. Mock file system for isolated testing.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 2,
+        "title": "Build Progress Reporter Core Engine",
+        "description": "Develop the core progress reporting engine that manages 5-minute intervals and structured progress updates",
+        "details": "Create ProgressReporter class with cron-based scheduling using node-cron or similar. Implement structured progress update format with fields: hypothesis, exact action, evidence, conclusion, next experiment. Add delta detection logic to compare current state with previous update. Implement automatic start/stop mechanisms tied to task lifecycle. Use EventEmitter pattern for decoupled communication. Include configurable interval (default 5 minutes). Add logging for debugging and monitoring.",
+        "testStrategy": "Unit tests for progress update structure, delta detection logic, and cron scheduling. Integration tests with mock tasks. Time-based tests using fake timers to verify 5-minute intervals.",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 3,
+        "title": "Implement BLOCKED State Detection and Management",
+        "description": "Create logic to detect when tasks are blocked and automatically transition them to BLOCKED state with detailed diagnostics",
+        "details": "Implement BlockedDetector class that tracks noDeltaCount in task state. When 3 consecutive updates show no measurable delta, trigger BLOCKED state transition. Generate BLOCKED report with: root causes analysis, missing access/info identification, one concrete actionable request. Integrate with TaskStateManager to update status and stop progress reporting. Add configurable threshold (default 3). Include timestamp tracking for blocked detection. Implement notification system for BLOCKED events.",
+        "testStrategy": "Unit tests for delta detection logic, blocked state transitions, and report generation. Integration tests with mock progress updates showing no delta. Edge case testing for boundary conditions.",
+        "priority": "high",
+        "dependencies": [
+          1,
+          2
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 4,
+        "title": "Create Host Safety Guardrails System",
+        "description": "Implement system resource monitoring and safety controls to prevent resource exhaustion during heavy operations",
+        "details": "Create HostSafetyManager class using Node.js os module and process monitoring. Implement resource checkers for: RAM usage (process.memoryUsage()), swap usage (os.freemem()), disk space (fs.statSync()), CPU load (os.loadavg()). Define safety thresholds: RAM >80%, swap >70%, disk >90%, load >2.0. Add preflight checks before heavy operations. Implement safety mode that throttles or blocks new heavy work. Include resource monitoring dashboard. Add configurable thresholds and emergency shutdown procedures.",
+        "testStrategy": "Unit tests for resource monitoring functions and threshold detection. Integration tests with simulated high resource usage. Load testing to verify safety mechanisms activate correctly.",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 5,
+        "title": "Build Recipient Lock and Communication System",
+        "description": "Implement secure communication routing that enforces recipient locks and manages progress stream delivery",
+        "details": "Create CommunicationManager class with recipient lock enforcement. Default all proactive progress streams to 'Kas' unless explicitly overridden. Implement override mechanism with proper authorization. Add message routing logic with recipient validation. Include delivery confirmation and retry logic. Support multiple communication channels (email, webhook, internal messaging). Add audit logging for all communications. Implement rate limiting to prevent spam.",
+        "testStrategy": "Unit tests for recipient lock logic, override mechanisms, and message routing. Integration tests with mock communication channels. Security tests for unauthorized override attempts.",
+        "priority": "medium",
+        "dependencies": [
+          2
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 6,
+        "title": "Develop Incident Logging and Monitoring",
+        "description": "Create comprehensive incident logging system to track triggers, impacts, and corrective actions",
+        "details": "Implement IncidentLogger class with structured logging format. Define incident schema: incidentId, timestamp, trigger (what caused it), impact (what was affected), corrective actions (what was done), resolution status. Integrate with BLOCKED detection and safety guardrails. Add incident categorization and severity levels. Implement log rotation and archival. Create incident dashboard for monitoring trends. Add alerting for critical incidents. Include correlation with task states and system metrics.",
+        "testStrategy": "Unit tests for incident creation, categorization, and logging. Integration tests with blocked detection and safety systems. Log analysis tests to verify proper incident correlation.",
+        "priority": "medium",
+        "dependencies": [
+          3,
+          4
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 7,
+        "title": "Integrate Mission Control Workflow Orchestration",
+        "description": "Orchestrate all components into a cohesive mission control workflow that automatically manages long-running tasks",
+        "details": "Create MissionControlOrchestrator class that coordinates all components. Implement task lifecycle management: auto-start progress reporter on long task detection, monitor for BLOCKED conditions, enforce safety guardrails, manage communication routing, log incidents. Add task registration and deregistration APIs. Implement graceful shutdown and restart recovery. Add configuration management for all components. Include health checks and system status monitoring. Create unified API for external integrations.",
+        "testStrategy": "End-to-end integration tests covering complete workflow scenarios. Load testing with multiple concurrent long-running tasks. Recovery testing after system restarts. Performance testing under various resource conditions.",
+        "priority": "high",
+        "dependencies": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 8,
+        "title": "Build Mission Control Dashboard and APIs",
+        "description": "Create user interface and API endpoints for monitoring and managing the mission control system",
+        "details": "Develop REST API endpoints for: task status queries, manual task control (start/stop/block), system health monitoring, incident log access, configuration management. Create web dashboard using modern framework (React/Vue) showing: active tasks status, system resource usage, recent incidents, communication logs. Add real-time updates using WebSocket. Implement authentication and authorization. Include export functionality for logs and reports. Add mobile-responsive design for remote monitoring.",
+        "testStrategy": "API testing for all endpoints with various scenarios. UI testing for dashboard functionality. Security testing for authentication and authorization. Performance testing for real-time updates. Cross-browser compatibility testing.",
+        "priority": "low",
+        "dependencies": [
+          7
+        ],
+        "status": "pending",
+        "subtasks": []
+      }
+    ],
+    "metadata": {
+      "created": "2026-02-13T19:10:39.941Z",
+      "updated": "2026-02-13T19:10:39.942Z",
+      "description": "Tasks for master context"
+    }
+  }
+}

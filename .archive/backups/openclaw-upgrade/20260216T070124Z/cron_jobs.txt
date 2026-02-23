@@ -1,0 +1,9 @@
+│
+◇  Doctor warnings ────────────────────────────────────────────────────────╮
+│                                                                          │
+│  - Telegram allowFrom contains 4 non-numeric entries (e.g. @azsantosk);  │
+│    Telegram authorization requires numeric sender IDs.                   │
+│  - Run "openclaw doctor --fix" to auto-resolve @username entries to      │
+│    numeric IDs (requires a Telegram bot token).                          │
+│                                                                          │
+├──────────────────────────────────────────────────────────────────────────╯

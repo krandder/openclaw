@@ -1,0 +1,158 @@
+{
+  "generatedAtMs": 1771620005609,
+  "sourceTaskId": 481,
+  "nextIdStart": 484,
+  "count": 10,
+  "tasks": [
+    {
+      "id": 484,
+      "parentTaskId": 481,
+      "title": "T484 \u2014 Dashboard public-safe read-only verification host alias",
+      "description": "Browser-tool can open dashboard via allowed host and run deterministic UI checks without internal-IP blocks.",
+      "details": "Derived from T481 top-10 analysis seed. Depends on local seed refs: []",
+      "priority": "high",
+      "status": "pending",
+      "createdAtMs": 1771620005609,
+      "tags": [
+        "dashboard",
+        "meta",
+        "t481-seeded"
+      ]
+    },
+    {
+      "id": 485,
+      "parentTaskId": 481,
+      "title": "T485 \u2014 Task detail page persistent back-link with return-context",
+      "description": "`/tasks/<id>` always renders back-link and preserves `from` context when provided.",
+      "details": "Derived from T481 top-10 analysis seed. Depends on local seed refs: []",
+      "priority": "high",
+      "status": "pending",
+      "createdAtMs": 1771620005609,
+      "tags": [
+        "dashboard",
+        "meta",
+        "t481-seeded"
+      ]
+    },
+    {
+      "id": 486,
+      "parentTaskId": 481,
+      "title": "T486 \u2014 Edge route health tile (DNS + Access gate markers)",
+      "description": "Dashboard shows deterministic dns/access status for critical public routes.",
+      "details": "Derived from T481 top-10 analysis seed. Depends on local seed refs: [1]",
+      "priority": "high",
+      "status": "pending",
+      "createdAtMs": 1771620005609,
+      "tags": [
+        "dashboard",
+        "meta",
+        "t481-seeded"
+      ]
+    },
+    {
+      "id": 487,
+      "parentTaskId": 481,
+      "title": "T487 \u2014 No-spin dispatch reason visibility in UI",
+      "description": "Operators can see why a task was skipped and which fallback task was selected.",
+      "details": "Derived from T481 top-10 analysis seed. Depends on local seed refs: []",
+      "priority": "medium",
+      "status": "pending",
+      "createdAtMs": 1771620005609,
+      "tags": [
+        "dashboard",
+        "meta",
+        "t481-seeded"
+      ]
+    },
+    {
+      "id": 488,
+      "parentTaskId": 481,
+      "title": "T488 \u2014 Task acceptance checklist panel from testStrategy + recent evidence",
+      "description": "Task view shows unmet acceptance items before done transition.",
+      "details": "Derived from T481 top-10 analysis seed. Depends on local seed refs: []",
+      "priority": "medium",
+      "status": "pending",
+      "createdAtMs": 1771620005609,
+      "tags": [
+        "dashboard",
+        "meta",
+        "t481-seeded"
+      ]
+    },
+    {
+      "id": 489,
+      "parentTaskId": 481,
+      "title": "T489 \u2014 One-click URL probe actions from task detail",
+      "description": "Probe action emits artifact + TASK_LOG evidence line deterministically.",
+      "details": "Derived from T481 top-10 analysis seed. Depends on local seed refs: [3]",
+      "priority": "medium",
+      "status": "pending",
+      "createdAtMs": 1771620005609,
+      "tags": [
+        "dashboard",
+        "meta",
+        "t481-seeded"
+      ]
+    },
+    {
+      "id": 490,
+      "parentTaskId": 481,
+      "title": "T490 \u2014 Structured blocker form validation (blockerType/retryAfterSec)",
+      "description": "Blocked transitions are rejected if blocker payload is invalid.",
+      "details": "Derived from T481 top-10 analysis seed. Depends on local seed refs: []",
+      "priority": "medium",
+      "status": "pending",
+      "createdAtMs": 1771620005609,
+      "tags": [
+        "dashboard",
+        "meta",
+        "t481-seeded"
+      ]
+    },
+    {
+      "id": 491,
+      "parentTaskId": 481,
+      "title": "T491 \u2014 Evidence delta viewer for latest two task log entries",
+      "description": "Task view highlights newly added facts between most recent evidence entries.",
+      "details": "Derived from T481 top-10 analysis seed. Depends on local seed refs: []",
+      "priority": "low",
+      "status": "pending",
+      "createdAtMs": 1771620005609,
+      "tags": [
+        "dashboard",
+        "meta",
+        "t481-seeded"
+      ]
+    },
+    {
+      "id": 492,
+      "parentTaskId": 481,
+      "title": "T492 \u2014 Served-instance freshness/build marker",
+      "description": "Dashboard displays process/build freshness to detect stale reloads.",
+      "details": "Derived from T481 top-10 analysis seed. Depends on local seed refs: []",
+      "priority": "low",
+      "status": "pending",
+      "createdAtMs": 1771620005609,
+      "tags": [
+        "dashboard",
+        "meta",
+        "t481-seeded"
+      ]
+    },
+    {
+      "id": 493,
+      "parentTaskId": 481,
+      "title": "T493 \u2014 Mobile compact controls for task navigation/actions",
+      "description": "No horizontal overflow on 390px viewport for key task actions/navigation.",
+      "details": "Derived from T481 top-10 analysis seed. Depends on local seed refs: [2]",
+      "priority": "low",
+      "status": "pending",
+      "createdAtMs": 1771620005609,
+      "tags": [
+        "dashboard",
+        "meta",
+        "t481-seeded"
+      ]
+    }
+  ]
+}
