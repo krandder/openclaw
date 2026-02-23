@@ -37,7 +37,7 @@ This repairs `gateway.auth.token` ↔ operator token and restarts gateway.
 
 ### 3) Verify Chrome relay tab registration
 ```bash
-openclaw browser tabs --profile chrome
+openclaw browser --browser-profile chrome tabs
 ```
 Expected:
 - Real Chrome tabs listed (non-empty output)
@@ -45,14 +45,14 @@ Expected:
 
 If tab is missing/not attached:
 - On the target Chrome tab, click **OpenClaw Browser Relay** toolbar icon until badge shows **ON**.
-- Re-run `openclaw browser tabs --profile chrome`.
+- Re-run `openclaw browser --browser-profile chrome tabs`.
 
 ### 4) Quick action probe on the same tab
 Use browser snapshot/act flow against the same target tab id.
 
 CLI sanity (list-only):
 ```bash
-openclaw browser tabs --profile chrome
+openclaw browser --browser-profile chrome tabs
 ```
 Tooling sanity in agent flow:
 - snapshot (profile `chrome`)
@@ -85,7 +85,7 @@ Expected stale-tab signature:
 
 Recovery action for stale tab id:
 1. Clear cached selected tab state in relay flow.
-2. Re-query active tab list (`openclaw browser tabs --profile chrome`).
+2. Re-query active tab list (`openclaw browser --browser-profile chrome tabs`).
 3. Re-run snapshot/action using freshly discovered `targetId`.
 4. If it repeats, re-toggle toolbar badge ON on target tab and retry once.
 
