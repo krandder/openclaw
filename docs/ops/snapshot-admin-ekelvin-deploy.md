@@ -1,41 +1,45 @@
 # SnapshotLinkRegistry Admin Panel — ekelvin.com deployment runbook
 
 ## Goal
-Publish the existing admin panel at a dedicated public URL:
+Publish the admin panel at a dedicated public path:
 - `https://ekelvin.com/snapshot-link-registry-admin`
 
-Current local route (already implemented in task dashboard server):
+Current local route in the task dashboard server:
 - `/snapshot-link-registry-admin`
 - `/snapshot-admin` (legacy alias)
 
-## Reverse-proxy mapping (required)
+The panel is already served from the task-dashboard process at:
+- `http://100.71.71.17:3000/snapshot-link-registry-admin`
+
+## Current observed prerequisite state
+- `ekelvin.com` currently does not resolve from this environment yet.
+- Edge host `https://dash3000.ekelvin.com/snapshot-link-registry-admin` resolves, but is behind Cloudflare Access login.
+
+## Reverse-proxy mapping (required for final acceptance)
 Map the public path to the local task-dashboard service host/port.
 
-Example upstream target:
-- `http://127.0.0.1:3000/snapshot-link-registry-admin`
-
-Required behavior:
-1. Preserve HTTPS on `ekelvin.com`.
-2. Path-route `snapshot-link-registry-admin` to task-dashboard upstream.
-3. Keep JS/CSS fetches same-origin.
+- Preserve HTTPS on `ekelvin.com`.
+- Route path `/snapshot-link-registry-admin` to `127.0.0.1:3000` origin.
+- Keep JS/CSS same-origin so wallet connect and RPC links continue working.
 
 ## Verification checklist
-1. Public URL loads HTML title:
-   - `SnapshotLinkRegistry Admin Panel`
-2. Wallet connect works (MetaMask/Rabby).
-3. Chain switch to Gnosis (100) works.
-4. Role gate works:
+1. Local service route returns page HTML
+   - title: `SnapshotLinkRegistry Admin Panel`
+2. Wallet connect works with MetaMask / Rabby (manual browser test).
+3. Role gate works:
    - owner can `setAdmin`
    - owner/admin can `upsert` and `removeBySnapshot`
-5. Tx hash appears with `gnosisscan` link and confirms.
+4. Transaction links use `gnosisscan.io`.
+5. Public URL loads panel directly (no Cloudflare Access login redirect):
+   - `https://ekelvin.com/snapshot-link-registry-admin`
 
 ## Smoke commands
 ```bash
 # local route
-curl -sS http://127.0.0.1:3000/snapshot-link-registry-admin | head -n 20
+curl -sS http://100.71.71.17:3000/snapshot-link-registry-admin | head -n 20
 
-# public route (after proxy cutover)
-curl -sS https://ekelvin.com/snapshot-link-registry-admin | head -n 20
+# fallback public path currently in edge routing
+curl -sS "https://dash3000.ekelvin.com/snapshot-link-registry-admin" | head -n 20
 ```
 
 ## Rollback

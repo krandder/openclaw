@@ -5,23 +5,63 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>SnapshotLinkRegistry Admin Panel</title>
   <style>
-    body{font-family:Inter,system-ui,Arial,sans-serif;max-width:980px;margin:24px auto;padding:0 12px;background:#0b1020;color:#e5e7eb}
-    .card{background:#131a2e;border:1px solid #2c3558;border-radius:12px;padding:14px;margin:10px 0}
-    input,button{padding:10px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e5e7eb}
-    input{width:100%;box-sizing:border-box}
-    button{cursor:pointer}
-    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .mono{font-family:ui-monospace,Menlo,monospace;word-break:break-all}
-    .ok{color:#34d399}.bad{color:#f87171}.muted{color:#94a3b8}
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --line: #2c3558;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --good: #34d399;
+      --bad: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Inter, system-ui, Arial, sans-serif;
+      max-width: 980px;
+      margin: 24px auto;
+      padding: 0 12px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 10px 0;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; }
+    input, button, select {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+    }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mono { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+    .ok { color: var(--good); }
+    .bad { color: var(--bad); }
+    .muted { color: var(--muted); }
+    .walletButtons button { margin-right: 8px; margin-bottom: 8px; }
+    .walletName { color: #93c5fd; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
 </head>
 <body>
   <h2>SnapshotLinkRegistry — Owner/Admin Panel</h2>
-  <div class="muted">Connect with MetaMask or Rabby. Network: Gnosis (ChainId 100).</div>
+  <div class="muted">Wallet support: MetaMask + Rabby (or other injected wallet). Network: Gnosis (Chain Id 100).</div>
 
   <div class="card">
-    <div class="row">
+    <h3>1) Connect wallet</h3>
+    <div class="walletButtons" id="walletButtons"><button id="connectAuto" onclick="connectAuto()">Connect Wallet</button></div>
+    <div class="row" style="margin-top:8px">
       <div>
         <label>Registry Address</label>
         <input id="addr" value="0xa6Bc2857906C808bc0041f3A2977F53c6b6b0823" />
@@ -32,49 +72,54 @@
       </div>
     </div>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-      <button onclick="connect()">Connect Wallet</button>
-      <button onclick="refreshRole()">Refresh Role</button>
+      <button id="btnRefresh" onclick="refreshRole()" disabled>Refresh Role</button>
+      <button id="btnDisconnect" onclick="disconnect()" disabled>Disconnect</button>
     </div>
     <pre id="status" class="mono"></pre>
   </div>
 
   <div class="card">
-    <h3>Set Admin (owner-only)</h3>
+    <h3>2) Manage admin roles</h3>
+    <label>SetAdmin (owner-only)</label>
     <div class="row">
-      <input id="adminAddr" placeholder="0x..." />
-      <input id="adminEnabled" placeholder="true/false" value="true" />
+      <input id="adminAddr" placeholder="admin address 0x..." />
+      <select id="adminEnabled"><option value="true">true</option><option value="false">false</option></select>
     </div>
-    <div style="margin-top:10px"><button id="btnSetAdmin" onclick="setAdmin()">Submit setAdmin</button></div>
+    <div style="margin-top:10px"><button id="btnSetAdmin" onclick="setAdmin()" disabled>Submit setAdmin</button></div>
   </div>
 
   <div class="card">
-    <h3>Upsert Link (admin or owner)</h3>
+    <h3>3) Manage links</h3>
+    <label>Upsert link (owner or admin)</label>
     <div class="row">
       <input id="snapshotId" placeholder="snapshot id hex (0x...)" />
       <input id="futarchyId" placeholder="futarchy id (uint256)" />
     </div>
-    <div style="margin-top:10px"><button id="btnUpsert" onclick="upsert()">Submit upsert</button></div>
-  </div>
+    <div style="margin-top:10px"><button id="btnUpsert" onclick="upsert()" disabled>Submit upsert</button></div>
 
-  <div class="card">
-    <h3>Remove by Snapshot (admin or owner)</h3>
+    <label style="margin-top:12px;display:block">Remove by Snapshot (owner or admin)</label>
     <input id="rmSnapshotId" placeholder="snapshot id hex (0x...)" />
-    <div style="margin-top:10px"><button id="btnRemove" onclick="removeBySnapshot()">Submit removeBySnapshot</button></div>
+    <div style="margin-top:10px"><button id="btnRemove" onclick="removeBySnapshot()" disabled>Submit removeBySnapshot</button></div>
   </div>
 
   <div class="card">
-    <h3>Read Mapping</h3>
+    <h3>4) Read mappings (no auth needed)</h3>
+    <label>Read by snapshot</label>
     <div class="row">
       <input id="readSnapshotId" placeholder="snapshot id hex (0x...)" />
-      <input id="readFutarchyId" placeholder="futarchy id (uint256)" />
-    </div>
-    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
       <button onclick="readBySnapshot()">getFutarchyId</button>
+    </div>
+    <label style="margin-top:12px;display:block">Read by futarchy</label>
+    <div class="row">
+      <input id="readFutarchyId" placeholder="futarchy id (uint256)" />
       <button onclick="readByFutarchy()">getSnapshotId</button>
     </div>
   </div>
 
-  <pre id="out" class="mono"></pre>
+  <div class="card">
+    <h3>Output</h3>
+    <pre id="out" class="mono"></pre>
+  </div>
 
 <script>
 const ABI = [
@@ -86,98 +131,263 @@ const ABI = [
   "function getFutarchyId(bytes32) view returns(uint256,bool)",
   "function getSnapshotId(uint256) view returns(bytes32,bool)",
 ];
-let provider, signer, user, contract;
-let roleState = { isOwner:false, isAdmin:false, owner:'' };
-const el = (id)=>document.getElementById(id);
-const set = (id,msg)=>{ el(id).textContent = msg; }
-function parseBool(v){ return String(v).toLowerCase()==='true'; }
-function normBytes32(v){
-  let x=(v||'').trim();
-  if (!x.startsWith('0x')) throw new Error('snapshot id must be 0x...');
-  if (x.length===66) return x;
-  if (x.length<66) return x + '0'.repeat(66-x.length);
-  throw new Error('snapshot id > 32 bytes');
+
+const GNO_CHAIN_ID = 100;
+const GNO_CHAIN_HEX = '0x64';
+
+let walletProvider = null; // currently selected injected provider object
+let provider = null;      // ethers BrowserProvider
+let signer = null;
+let readContract = null;
+let writeContract = null;
+let user = null;
+let roleState = { isOwner: false, isAdmin: false, owner: ''};
+
+const out = (id, msg) => { document.getElementById(id).textContent = msg; };
+const v = (id) => document.getElementById(id);
+const setBusy = (enabled) => {
+  ['btnRefresh', 'btnDisconnect', 'btnSetAdmin', 'btnUpsert', 'btnRemove'].forEach(id => {
+    const el = v(id);
+    if (el) el.disabled = !enabled;
+  });
+};
+
+function getInjectedWalletCandidates() {
+  const candidates = [];
+  if (!window.ethereum) return candidates;
+  const raw = Array.isArray(window.ethereum.providers) && window.ethereum.providers.length
+    ? window.ethereum.providers
+    : [window.ethereum];
+
+  for (const p of raw) {
+    if (!p || typeof p.request !== 'function') continue;
+    const key = p.isMetaMask ? 'metamask' : p.isRabby ? 'rabby' : p.chainId || `other:${raw.indexOf(p)}`;
+    if (candidates.some((c) => c.provider === p || c.key === key)) continue;
+    candidates.push({ provider: p, key, name: displayWalletName(p) });
+  }
+  return candidates;
 }
-async function ensure(){
-  if (!window.ethereum) throw new Error('No injected wallet found (MetaMask/Rabby).');
-  if (!contract) throw new Error('Connect wallet first.');
+
+function displayWalletName(p) {
+  if (p.isRabby) return 'Rabby';
+  if (p.isMetaMask) return 'MetaMask';
+  if (p._metamask?.isRabby) return 'Rabby';
+  return p.name || 'Injected wallet';
 }
-async function connect(){
-  try{
-    if(!window.ethereum) throw new Error('MetaMask or Rabby not detected.');
-    provider = new ethers.BrowserProvider(window.ethereum);
-    await provider.send('eth_requestAccounts',[]);
+
+function renderWalletButtons() {
+  const mount = v('walletButtons');
+  mount.innerHTML = '';
+  const candidates = getInjectedWalletCandidates();
+  if (!candidates.length) {
+    mount.innerHTML = '<span class="bad">No injected wallet found.</span>';
+    v('status').textContent = 'Install MetaMask or Rabby to continue.';
+    return;
+  }
+
+  for (const c of candidates) {
+    const btn = document.createElement('button');
+    btn.textContent = `Connect ${c.name}`;
+    btn.onclick = () => connect(c.provider, c.name);
+    mount.appendChild(btn);
+  }
+
+  const fallback = document.createElement('button');
+  fallback.textContent = 'Connect first detected wallet';
+  fallback.onclick = () => connect(candidates[0].provider, candidates[0].name);
+  mount.appendChild(fallback);
+}
+
+function parseBool(v) {
+  return String(v).toLowerCase() === 'true';
+}
+
+function normalizeAddress(addr) {
+  const value = String(addr || '').trim();
+  if (!ethers.isAddress(value)) throw new Error('invalid address');
+  return ethers.getAddress(value);
+}
+
+function normalizeHex32(v) {
+  let value = String(v || '').trim();
+  if (!value.startsWith('0x')) throw new Error('snapshot id must be a hex string like 0x...');
+  if (!/^0x[0-9a-fA-F]*$/.test(value)) throw new Error('invalid hex in snapshot id');
+  const bytes = ethers.getBytes(value);
+  if (bytes.length > 32) throw new Error('snapshot id > 32 bytes');
+  return ethers.hexlify(ethers.zeroPadValue(value, 32));
+}
+
+async function ensureChain(providerRef, wantChainId = GNO_CHAIN_ID) {
+  const network = await providerRef.getNetwork();
+  const got = Number(network.chainId);
+  if (got === wantChainId) return;
+
+  await providerRef.send('wallet_switchEthereumChain', [{ chainId: GNO_CHAIN_HEX }]).catch(async (err) => {
+    if (err && err.code === 4902) {
+      await providerRef.send('wallet_addEthereumChain', [{
+        chainId: GNO_CHAIN_HEX,
+        chainName: 'Gnosis',
+        nativeCurrency: { name: 'xDAI', symbol: 'XDAI', decimals: 18 },
+        rpcUrls: ['https://rpc.gnosischain.com'],
+        blockExplorerUrls: ['https://gnosisscan.io'],
+      }]);
+      return;
+    }
+    throw err;
+  });
+
+  const after = await providerRef.getNetwork();
+  if (Number(after.chainId) !== wantChainId) {
+    throw new Error(`wrong network after switch: chainId=${after.chainId}`);
+  }
+}
+
+function connectAuto() {
+  const candidates = getInjectedWalletCandidates();
+  if (!candidates.length) {
+    out('status', 'No injected wallet found');
+    return;
+  }
+  connect(candidates[0].provider, candidates[0].name);
+}
+
+async function connect(p, label = 'Wallet') {
+  try {
+    if (!p) throw new Error('No injected wallet selected.');
+    walletProvider = p;
+    provider = new ethers.BrowserProvider(walletProvider);
+
+    await walletProvider.request({ method: 'eth_requestAccounts' });
+    const chainWanted = Number.parseInt(String(v('chain').value || '', 10));
+    await ensureChain(provider, Number.isFinite(chainWanted) ? chainWanted : GNO_CHAIN_ID);
+
     signer = await provider.getSigner();
     user = await signer.getAddress();
-    const want = Number(el('chain').value || '100');
-    let network = await provider.getNetwork();
-    if (Number(network.chainId) !== want) {
-      try {
-        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x64' }] });
-      } catch (switchErr) {
-        // 4902 = chain not added in wallet
-        if (switchErr && switchErr.code === 4902) {
-          await window.ethereum.request({
-            method: 'wallet_addEthereumChain',
-            params: [{
-              chainId: '0x64',
-              chainName: 'Gnosis Chain',
-              nativeCurrency: { name: 'xDAI', symbol: 'xDAI', decimals: 18 },
-              rpcUrls: ['https://rpc.gnosischain.com'],
-              blockExplorerUrls: ['https://gnosisscan.io']
-            }]
-          });
-        } else {
-          throw switchErr;
-        }
-      }
-      network = await provider.getNetwork();
-      if (Number(network.chainId) !== want) {
-        throw new Error(`Wrong network. Connected chainId=${network.chainId}, expected=${want}`);
-      }
-    }
-    contract = new ethers.Contract(el('addr').value.trim(), ABI, signer);
+
+    const address = normalizeAddress(v('addr').value);
+    readContract = new ethers.Contract(address, ABI, provider);
+    writeContract = new ethers.Contract(address, ABI, signer);
+
+    out('status', `✅ connected with ${label}\naccount=${user}`);
+    v('btnDisconnect').disabled = false;
     await refreshRole();
-  }catch(e){ set('status', `❌ ${e.message}`); }
+    wireProviderEvents(walletProvider);
+  } catch (e) {
+    out('status', `❌ ${e.shortMessage || e.message}`);
+  }
 }
-function updateActionButtons(){
+
+function wireProviderEvents(p) {
+  try {
+    p.on?.('accountsChanged', () => refreshRole());
+    p.on?.('chainChanged', () => {
+      out('status', 'Chain changed, reconnect to rebind contracts.');
+      disconnect();
+    });
+  } catch (_) {}
+}
+
+async function disconnect() {
+  user = null;
+  signer = null;
+  provider = null;
+  walletProvider = null;
+  readContract = null;
+  writeContract = null;
+  roleState = { isOwner: false, isAdmin: false, owner: ''};
+  setBusy(false);
+  v('btnDisconnect').disabled = true;
+  renderWalletButtons();
+  out('status', 'Disconnected');
+}
+
+function updateRoleUI() {
   const canWrite = roleState.isOwner || roleState.isAdmin;
-  if (el('btnSetAdmin')) el('btnSetAdmin').disabled = !roleState.isOwner;
-  if (el('btnUpsert')) el('btnUpsert').disabled = !canWrite;
-  if (el('btnRemove')) el('btnRemove').disabled = !canWrite;
+  v('btnSetAdmin').disabled = !roleState.isOwner;
+  v('btnUpsert').disabled = !canWrite;
+  v('btnRemove').disabled = !canWrite;
+  v('btnRefresh').disabled = false;
 }
-async function refreshRole(){
-  try{
-    await ensure();
-    const [owner, isAdmin] = await Promise.all([contract.owner(), contract.isAdmin(user)]);
-    const isOwner = owner.toLowerCase()===user.toLowerCase();
-    roleState = { owner, isOwner, isAdmin: !!isAdmin };
-    updateActionButtons();
-    set('status', `✅ connected\naccount=${user}\nowner=${owner}\nisOwner=${isOwner}\nisAdmin=${isAdmin}`);
-  }catch(e){ set('status', `❌ ${e.message}`); }
+
+async function refreshRole() {
+  try {
+    if (!readContract || !user) throw new Error('Connect wallet first.');
+    const [owner, isAdmin] = await Promise.all([
+      readContract.owner(),
+      readContract.isAdmin(user),
+    ]);
+    roleState = {
+      owner,
+      isOwner: owner.toLowerCase() === user.toLowerCase(),
+      isAdmin: Boolean(isAdmin),
+    };
+    updateRoleUI();
+    out('status', `✅ connected\naccount=${user}\nowner=${owner}\nisOwner=${roleState.isOwner}\nisAdmin=${roleState.isAdmin}`);
+  } catch (e) {
+    out('status', `❌ ${e.shortMessage || e.message}`);
+  }
 }
-async function txWrap(label, fn){
-  try{
-    await ensure();
-    if (!confirm(`Confirm action: ${label}?`)) return;
+
+async function txFlow(label, fn) {
+  if (!writeContract || !user) throw new Error('Connect wallet first.');
+  if (!confirm(`Send ${label}?`)) return;
+  try {
     const tx = await fn();
-    const url = `https://gnosisscan.io/tx/${tx.hash}`;
-    set('out', `submitted: ${tx.hash}\n${url}`);
+    out('out', `⏳ submitted ${label}: ${tx.hash}\nhttps://gnosisscan.io/tx/${tx.hash}`);
     const rc = await tx.wait();
-    set('out', `confirmed: ${rc.hash}\nhttps://gnosisscan.io/tx/${rc.hash}`);
+    out('out', `✅ ${label} confirmed: ${rc.hash}\nhttps://gnosisscan.io/tx/${rc.hash}`);
     await refreshRole();
-  } catch(e){ set('out', `error: ${e.shortMessage||e.message}`); }
+  } catch (e) {
+    out('out', `❌ ${label}: ${e.shortMessage || e.message}`);
+  }
 }
-function setAdmin(){ txWrap('setAdmin', ()=>contract.setAdmin(el('adminAddr').value.trim(), parseBool(el('adminEnabled').value))); }
-function upsert(){ txWrap('upsert', ()=>contract.upsert(normBytes32(el('snapshotId').value), BigInt(el('futarchyId').value))); }
-function removeBySnapshot(){ txWrap('removeBySnapshot', ()=>contract.removeBySnapshot(normBytes32(el('rmSnapshotId').value))); }
-async function readBySnapshot(){
-  try{ await ensure(); const r=await contract.getFutarchyId(normBytes32(el('readSnapshotId').value)); set('out', `futarchyId=${r[0].toString()} exists=${r[1]}`);}catch(e){set('out',`error: ${e.shortMessage||e.message}`)}
+
+async function setAdmin() {
+  await txFlow('setAdmin', () => {
+    if (!roleState.isOwner) throw new Error('Only owner can set admins.');
+    return writeContract.setAdmin(normalizeAddress(v('adminAddr').value), parseBool(v('adminEnabled').value));
+  });
 }
-async function readByFutarchy(){
-  try{ await ensure(); const r=await contract.getSnapshotId(BigInt(el('readFutarchyId').value)); set('out', `snapshotId=${r[0]} exists=${r[1]}`);}catch(e){set('out',`error: ${e.shortMessage||e.message}`)}
+
+async function upsert() {
+  await txFlow('upsert', () => {
+    if (!roleState.isOwner && !roleState.isAdmin) throw new Error('Only owner or admin can upsert.');
+    return writeContract.upsert(
+      normalizeHex32(v('snapshotId').value),
+      BigInt(v('futarchyId').value)
+    );
+  });
 }
-updateActionButtons();
+
+async function removeBySnapshot() {
+  await txFlow('removeBySnapshot', () => {
+    if (!roleState.isOwner && !roleState.isAdmin) throw new Error('Only owner or admin can remove.');
+    return writeContract.removeBySnapshot(normalizeHex32(v('rmSnapshotId').value));
+  });
+}
+
+async function readBySnapshot() {
+  try {
+    if (!readContract) throw new Error('Connect wallet first.');
+    const [futarchyId, exists] = await readContract.getFutarchyId(normalizeHex32(v('readSnapshotId').value));
+    out('out', `getFutarchyId\nfutarchyId=${String(futarchyId)}\nexists=${exists}`);
+  } catch (e) {
+    out('out', `error: ${e.shortMessage || e.message}`);
+  }
+}
+
+async function readByFutarchy() {
+  try {
+    if (!readContract) throw new Error('Connect wallet first.');
+    const [snapshotId, exists] = await readContract.getSnapshotId(BigInt(v('readFutarchyId').value));
+    out('out', `getSnapshotId\nsnapshotId=${snapshotId}\nexists=${exists}`);
+  } catch (e) {
+    out('out', `error: ${e.shortMessage || e.message}`);
+  }
+}
+
+renderWalletButtons();
+setBusy(false);
 </script>
 </body>
 </html>

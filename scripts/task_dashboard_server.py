@@ -2868,7 +2868,7 @@ class Handler(BaseHTTPRequestHandler):
             body = APP_JS.read_bytes() if APP_JS.exists() else b"// missing app.js\n"
             self._send(200, body, "application/javascript; charset=utf-8")
             return
-        if path in {"/snapshot-admin", "/snapshot-admin/", "/snapshot-link-registry-admin", "/snapshot-link-registry-admin/"}:
+        if path in {"/snapshot-admin", "/snapshot-admin/", "/snapshot-admin/index.html", "/snapshot-link-registry-admin", "/snapshot-link-registry-admin/", "/snapshot-link-registry-admin/index.html"}:
             body = SNAPSHOT_ADMIN_HTML.read_bytes() if SNAPSHOT_ADMIN_HTML.exists() else b"missing snapshot-admin html\n"
             self._send(200, body, "text/html; charset=utf-8")
             return
