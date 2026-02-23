@@ -1,0 +1,20 @@
+[Unit]
+Description=WhatsApp personal inbox listener (Baileys)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.openclaw/workspace
+# Requires prior pairing (auth state saved in data/whatsapp/auth)
+ExecStart=/usr/bin/env node %h/.openclaw/workspace/scripts/wa_personal.mjs listen
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=%h/.openclaw/workspace/data/whatsapp
+
+[Install]
+WantedBy=default.target

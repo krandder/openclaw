@@ -1,0 +1,16 @@
+[Unit]
+Description=SnapshotLink signer dashboard (:3002)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.openclaw/workspace
+Environment=PORT=3002
+Environment=SNAPSHOT_LINK_QUEUE=%h/.openclaw/workspace/data/snapshot_link_ops.json
+Environment=SNAPSHOT_LINK_HISTORY=%h/.openclaw/workspace/data/snapshot_link_ops_history.jsonl
+ExecStart=/usr/bin/node %h/.openclaw/workspace/apps/snapshot-link-signer-dashboard/server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

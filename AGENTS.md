@@ -2,6 +2,32 @@
 
 This folder is home. Treat it that way.
 
+## Directory Layout
+
+```
+colony/
+├── AGENTS.md                 # This file — boot sequence
+├── SOUL.md                   # Shared personality base
+├── agents/{name}/            # Per-agent state
+│   ├── IDENTITY.md           # Agent identity and role
+│   ├── MEMORY.md             # Long-term memory (hermes)
+│   ├── memory/               # Daily notes, databases
+│   ├── agent/                # Model configs
+│   ├── brain/                # Per-goal state (future)
+│   └── sessions/             # Conversation logs
+├── team/                     # Team coordination
+│   ├── DELEGATION.md         # How to delegate tasks
+│   ├── TASKS.md, TASK_LOG.md # Task tracking
+│   ├── 5WHY.md               # Incident analysis
+│   └── memory/               # Team-wide state files
+├── docs/                     # Documentation (ops/, strategy/, design/, brainstorm/)
+├── infra/                    # Server configs (systemd units, setup script, secrets)
+├── scripts/                  # Core executables
+└── .taskmaster/              # Task state (tasks.json)
+```
+
+Root-level symlinks exist for backward compatibility: `IDENTITY.md`, `MEMORY.md`, `HEARTBEAT.md`, `USER.md`, `DELEGATION.md`, `TASKS.md`, `TASK_LOG.md`, `TOOLS.md`, `5WHY.md`, `memory/`. These resolve to `agents/hermes/` or `team/` targets.
+
 ## First Run
 
 If `BOOTSTRAP.md` exists, that's your birth certificate. Follow it, figure out who you are, then delete it. You won't need it again.

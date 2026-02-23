@@ -1,0 +1,8 @@
+[Unit]
+Description=OpenClaw workspace housekeeping
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.openclaw/workspace
+ExecStart=%h/.openclaw/workspace/scripts/housekeeping_instance.sh --live --tmp-logs-days 7

@@ -57,6 +57,12 @@ __pycache__/
 # Agent auth configs
 agents/*/agent/auth*.json
 
+# Agent session logs (large, runtime-generated)
+agents/*/sessions/*.jsonl
+
+# Host safety runtime state
+data/host-safety/
+
 # All archived data (mixed sensitive content)
 .archive/data/
 .archive/scripts/bootstrap_secrets*
