@@ -8,6 +8,9 @@ function toast(msg) {
 const TOKEN_KEY = 'taskdash.token';
 const TASK_DETAIL_KEY = 'taskdash.taskDetailId';
 
+// Canonical status list — populated from server on first load, fallback if not yet loaded.
+let ALLOWED_STATUSES = ['pending', 'in-progress', 'blocked', 'review', 'done'];
+
 function getToken() {
   try { return localStorage.getItem(TOKEN_KEY) || ''; } catch(e) { return ''; }
 }
@@ -211,9 +214,11 @@ async function clearSessionTag() {
 
 function badgeClass(status) {
   if (status === 'done') return 'badge done';
+  if (status === 'review') return 'badge stuck';
   if (status === 'blocked') return 'badge blocked';
   if (status === 'stuck') return 'badge stuck';
   if (status === 'in-progress') return 'badge inprogress';
+  if (status === 'backlog') return 'badge pending';
   return 'badge pending';
 }
 
@@ -281,6 +286,77 @@ function escapeHtml(s) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+function renderLatestRunsPanel(runs) {
+  const el = document.getElementById('latestRunsPanel');
+  if (!el) return;
+
+  const arr = Array.isArray(runs) ? runs : [];
+  if (!arr.length) {
+    el.innerHTML = `<div class="k">Latest runs</div><pre style="margin-top:10px; max-height:220px; overflow:auto">NO_DATA</pre>`;
+    return;
+  }
+
+  const lines = [];
+  for (const r of arr.slice(0, 24)) {
+    const taskId = Number(r && r.taskId);
+    const task = Number.isFinite(taskId) && taskId >= 0 ? `T${taskId}` : 'n/a';
+    const execIdRaw = String((r && r.execId) || 'n/a');
+    const execId = execIdRaw.length > 72 ? `${execIdRaw.slice(0, 72)}…` : execIdRaw;
+    const runIdRaw = String((r && r.runId) || 'n/a');
+    const runId = runIdRaw.length > 42 ? `${runIdRaw.slice(0, 42)}…` : runIdRaw;
+    const started = String((r && r.startedAtIso) || 'unknown');
+    const ended = String((r && r.endedAtIso) || 'unknown');
+    const dur = String((r && r.durationText) || 'n/a');
+    const outcome = String((r && r.outcome) || 'unknown');
+    const reason = String((r && (r.blocker || r.reason)) || '').trim();
+    const result = reason ? `${outcome} (${reason})` : outcome;
+    lines.push(`${task} | execId=${execId} | runId=${runId} | start=${started} | end=${ended} | dur=${dur} | outcome=${result}`);
+  }
+
+  el.innerHTML = `
+    <div class="k">Latest runs</div>
+    <pre style="margin-top:10px; max-height:220px; overflow:auto">${escapeHtml(lines.join('\n'))}</pre>
+    <div class="muted">Source: run_task_map worker_envelope events (execId is primary key).</div>
+  `;
+}
+
+function renderLatestKickPanel(kicks) {
+  const el = document.getElementById('latestKickPanel');
+  if (!el) return;
+
+  const arr = Array.isArray(kicks) ? kicks : [];
+  if (!arr.length) {
+    el.innerHTML = `<div class="k">Latest kick attempts</div><pre style="margin-top:10px; max-height:220px; overflow:auto">NO_DATA</pre>`;
+    return;
+  }
+
+  const lines = [];
+  for (const row of arr.slice(0, 24)) {
+    const ts = String((row && row.tsIso) || 'unknown');
+    const outcome = String((row && row.outcome) || 'error');
+    const reason = String((row && row.reason) || '').trim();
+    const result = reason ? `${outcome} (${reason})` : outcome;
+    const idx = Number(row && row.kickIndex);
+    const total = Number(row && row.kicksPlanned);
+    const idxTxt = Number.isFinite(idx) && Number.isFinite(total) && total > 0 ? ` | idx=${idx}/${total}` : '';
+    const dur = String((row && row.durationText) || 'n/a');
+    const active = Number(row && row.activeLanes);
+    const target = Number(row && row.targetLanes);
+    const missing = Number(row && row.missingLanes);
+    const fresh = Number(row && row.freshHeartbeatLanes);
+    const force = Boolean(row && row.forceKick);
+    const activePaths = Array.isArray(row && row.activeLanePaths) ? row.activeLanePaths : [];
+    const activeTxt = activePaths.length ? ` | active=${activePaths.slice(0, 4).join(',')}${activePaths.length > 4 ? ',...' : ''}` : '';
+    lines.push(`${ts} | outcome=${result}${idxTxt} | dur=${dur} | lanes=${active}/${target} missing=${missing} freshHb=${fresh} force=${force}${activeTxt}`);
+  }
+
+  el.innerHTML = `
+    <div class="k">Latest kick attempts</div>
+    <pre style="margin-top:10px; max-height:220px; overflow:auto">${escapeHtml(lines.join('\n'))}</pre>
+    <div class="muted">Source: worker_kick outcomes telemetry (ran|already-running|not-due|timeout|error).</div>
+  `;
 }
 
 function taskEvidenceTimeline(taskId) {
@@ -452,6 +528,12 @@ function renderTaskDetail(task) {
   const checklist = buildAcceptanceChecklist(task);
   const fieldHistory = taskFieldChangeHistory(task);
 
+  const sessionKey = (() => {
+    const aa = Array.isArray(task.agentAssignments) ? task.agentAssignments : [];
+    if (aa.length && aa[0] && aa[0].sessionKey) return String(aa[0].sessionKey);
+    return '';
+  })();
+
   const fields = [
     ['id', task.id],
     ['title', task.title || ''],
@@ -499,9 +581,14 @@ function renderTaskDetail(task) {
     ? fieldHistory.map(ev => `<div style="margin:4px 0;">${escapeHtml(ev.ts || 'n/a')} | <b>${escapeHtml(ev.field)}</b>: <span class="muted">${escapeHtml(ev.from || '∅')}</span> → <span>${escapeHtml(ev.to || '∅')}</span> <span class="muted">(${escapeHtml(ev.source || 'unknown')})</span></div>`).join('')
     : '<div class="muted">No field-change evidence yet (status/priority/blocker/title).</div>';
 
+  const sessionLinkHtml = sessionKey
+    ? `<div style="margin-top:8px;"><div class="k">Associated session ID</div><pre style="margin-top:6px; max-height:120px; overflow:auto;">${escapeHtml(sessionKey)}</pre><div class="muted">Session ID shown inline (no redirect link).</div></div>`
+    : `<div style="margin-top:8px;" class="muted">No associated session mapped yet.</div>`;
+
   pane.innerHTML = `
     <div class="k">Task details — T${task.id}</div>
     <div style="margin-top:8px; display:grid; gap:6px;">${rows}</div>
+    ${sessionLinkHtml}
 
     <div style="margin-top:10px;">
       <div class="k">Dependency mini-graph</div>
@@ -555,7 +642,7 @@ function setTab(tab) {
   u.searchParams.set('tab', t);
   window.history.replaceState({}, '', u.toString());
 
-  for (const id of ['overview','tasks','activity','automations']) {
+  for (const id of ['overview','memory','tasks','activity','automations','models']) {
     const el = document.getElementById(`tab-${id}`);
     const btn = document.getElementById(`tabbtn-${id}`);
     if (el) el.className = (id === t) ? 'tab active' : 'tab';
@@ -581,6 +668,99 @@ function fmtDurationMs(ms) {
   if (!Number.isFinite(m)) return 'n/a';
   if (m < 1000) return `${Math.round(m)}ms`;
   return `${(m/1000).toFixed(2)}s`;
+}
+
+function renderOpsContractPanel(state) {
+  const el = document.getElementById('opsContractPanel');
+  if (!el) return;
+  const oc = (state && state.opsContract && typeof state.opsContract === 'object') ? state.opsContract : null;
+  if (!oc) {
+    el.innerHTML = `<div class="k">Ops contract status</div><pre style="margin-top:8px;">NO_DATA</pre>`;
+    return;
+  }
+
+  const required = (oc.requiredEnv && typeof oc.requiredEnv === 'object') ? oc.requiredEnv : {};
+  const modelMap = (oc.modelMap && typeof oc.modelMap === 'object') ? oc.modelMap : {};
+  const fallback = (oc.fallback && typeof oc.fallback === 'object') ? oc.fallback : {};
+  const pressure = (oc.rateLimitPressure && typeof oc.rateLimitPressure === 'object') ? oc.rateLimitPressure : {};
+
+  const missing = Array.isArray(required.missing) ? required.missing : [];
+  const missingProviders = Array.isArray(fallback.missingProvidersInUse) ? fallback.missingProvidersInUse : [];
+
+  const envOk = required.ok === true;
+  const modelOk = modelMap.valid === true;
+  const fallbackOk = fallback.valid === true;
+  const pressureLevel = String(pressure.trendLevel || 'UNKNOWN').toUpperCase();
+
+  const badge = (!envOk || !modelOk || !fallbackOk || pressureLevel === 'CRIT')
+    ? '<span class="badge blocked">CRIT</span>'
+    : ((pressureLevel === 'WARN')
+      ? '<span class="badge stuck">WARN</span>'
+      : '<span class="badge done">OK</span>');
+
+  const yesNo = (ok) => ok ? 'OK' : 'FAIL';
+
+  const pressureParts = [];
+  if (pressure.profile) pressureParts.push(`profile=${pressure.profile}`);
+  if (pressure.signals != null) pressureParts.push(`signals=${pressure.signals}`);
+  if (pressure.reason) pressureParts.push(`reason=${String(pressure.reason).slice(0, 80)}`);
+  if (pressure.samples != null) pressureParts.push(`samples=${pressure.samples}`);
+
+  el.innerHTML = `
+    <div class="k">Ops contract status</div>
+    <div style="display:flex; gap:8px; align-items:center; margin-top:6px;">${badge}<span class="muted">rate-limit trend=${pressureLevel}</span></div>
+    <div class="muted" style="margin-top:8px;">required-env: ${yesNo(envOk)}${missing.length ? ` (missing: ${missing.join(', ')})` : ''}</div>
+    <div class="muted" style="margin-top:4px;">model-map validity: ${yesNo(modelOk)}${modelMap.resolvedDefault ? ` (default=${modelMap.resolvedDefault})` : ''}</div>
+    <div class="muted" style="margin-top:4px;">fallback validity: ${yesNo(fallbackOk)}${missingProviders.length ? ` (missing providers: ${missingProviders.join(', ')})` : ''}</div>
+    <pre style="margin-top:8px; max-height:120px; overflow:auto;">${pressureParts.length ? pressureParts.join('\n') : 'No pressure metrics.'}</pre>
+  `;
+}
+
+function renderFaosalePanel(state) {
+  const el = document.getElementById('faosalePanel');
+  if (!el) return;
+  const snap = (state && state.faosaleSnapshot && typeof state.faosaleSnapshot === 'object') ? state.faosaleSnapshot : null;
+  if (!snap) {
+    el.innerHTML = `<div class="k">FAOSale dashboard snapshot</div><pre style="margin-top:8px;">NO_DATA</pre>`;
+    return;
+  }
+
+  const sale = (snap.sale && typeof snap.sale === 'object') ? snap.sale : {};
+  const token = (snap.token && typeof snap.token === 'object') ? snap.token : {};
+  const liq = (snap.liquidity && typeof snap.liquidity === 'object') ? snap.liquidity : {};
+  const meta = (snap.meta && typeof snap.meta === 'object') ? snap.meta : {};
+  const errs = Array.isArray(meta.errors) ? meta.errors : [];
+  const stale = !!meta.stale;
+
+  const fmtInt = (v) => {
+    if (v == null) return '0';
+    const s = String(v);
+    return /^\d+$/.test(s) ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : s;
+  };
+  const summarizeErr = (e) => {
+    const src = e && e.source ? e.source : 'source';
+    const raw = e && e.message ? String(e.message) : '';
+    if (!raw) return `- ${src}: unknown error`;
+    const lower = raw.toLowerCase();
+    if (lower.includes('execution reverted')) return `- ${src}: execution reverted`;
+    return `- ${src}: ${raw.slice(0, 120)}`;
+  };
+
+  const refreshed = meta.lastRefreshedAt || 'n/a';
+  const hasRefresh = Boolean(meta.lastRefreshedAt);
+  const badge = !hasRefresh
+    ? '<span class="badge stuck">LOADING</span>'
+    : (stale
+      ? '<span class="badge blocked">STALE</span>'
+      : (errs.length ? '<span class="badge stuck">WARN</span>' : '<span class="badge done">OK</span>'));
+
+  el.innerHTML = `
+    <div class="k">FAOSale dashboard snapshot</div>
+    <div style="display:flex; gap:8px; align-items:center; margin-top:6px;">${badge}<span class="muted">refreshed: ${refreshed}</span></div>
+    <div class="muted" style="margin-top:8px;">phase=${sale.salePhase || 'n/a'} | started=${String(sale.saleStarted)} | token=${token.symbol || 'n/a'} | liquidity=${liq.address || 'n/a'}</div>
+    <div class="muted" style="margin-top:4px;">priceRaw=${fmtInt(sale.currentPriceWeiPerTokenRaw || '0')} | raisedRaw=${fmtInt(sale.totalAmountRaisedRaw || '0')} | totalSupplyRaw=${fmtInt(token.totalSupplyRaw || '0')}</div>
+    <pre style="margin-top:8px; max-height:180px; overflow:auto;">${errs.length ? errs.slice(0, 6).map(summarizeErr).join('\n') : 'No adapter errors.'}</pre>
+  `;
 }
 
 function summarizeModelHealth(state) {
@@ -933,12 +1113,14 @@ function clearTaskFilters() {
 
 function setTaskStatusFilter(status) {
   const ts = document.getElementById('task_status');
+  setTab('tasks');
   if (ts) {
     ts.value = status || '';
     applyTaskFilters();
     return;
   }
   const u = new URL(window.location.href);
+  u.searchParams.set('tab', 'tasks');
   if (status) u.searchParams.set('status', status); else u.searchParams.delete('status');
   window.history.replaceState({}, '', u.toString());
   load();
@@ -947,13 +1129,7 @@ function setTaskStatusFilter(status) {
 function renderStatusCountCards(countsMap) {
   const c = countsMap || {};
   const active = (((urlParams().get('status') || '').trim()).toLowerCase());
-  const items = [
-    ['done', c['done'] ?? 0],
-    ['in-progress', c['in-progress'] ?? 0],
-    ['blocked', c['blocked'] ?? 0],
-    ['stuck', c['stuck'] ?? 0],
-    ['pending', c['pending'] ?? 0],
-  ];
+  const items = ALLOWED_STATUSES.map(s => [s, c[s] ?? 0]).filter(([key, v]) => v > 0 || key === active);
   return `
     <div class="row">
       ${items.map(([key, value]) => {
@@ -1058,6 +1234,23 @@ async function load() {
   lastState = s;
   document.getElementById('meta').textContent = s.generatedAt || '';
 
+  // Update canonical status list from server
+  if (Array.isArray(s.allowedStatuses) && s.allowedStatuses.length) {
+    ALLOWED_STATUSES = s.allowedStatuses;
+    // Populate any status dropdowns that are server-driven
+    for (const selId of ['owner_status']) {
+      const sel = document.getElementById(selId);
+      if (sel && sel.options.length <= 1) {
+        for (const st of ALLOWED_STATUSES) {
+          const opt = document.createElement('option');
+          opt.value = st;
+          opt.textContent = st;
+          sel.appendChild(opt);
+        }
+      }
+    }
+  }
+
   // If server says auth is required, show token box.
   if (s.authRequired) {
     const wrap = document.getElementById('tokenWrap');
@@ -1069,9 +1262,33 @@ async function load() {
   const c = s.counts || {};
   const counts = document.getElementById('counts');
   const countsHtml = renderStatusCountCards(c);
-  if (counts) counts.innerHTML = countsHtml;
+  const pauseNewTasks = !!s.pauseNewTasks;
+  if (counts) {
+    counts.innerHTML = countsHtml + `
+      <div class="muted" style="margin-top:10px;">AUTO START NEW TASKS: <span class="${pauseNewTasks ? 'badge blocked' : 'badge done'}">${pauseNewTasks ? 'PAUSED' : 'ENABLED'}</span></div>
+    `;
+  }
   const taskCounts = document.getElementById('taskCounts');
   if (taskCounts) taskCounts.innerHTML = countsHtml;
+
+  renderOpsContractPanel(s || {});
+  renderFaosalePanel(s || {});
+
+  try {
+    const rr = await fetch('/api/runs/latest?limit=24', {cache: 'no-store'});
+    const rj = await rr.json();
+    renderLatestRunsPanel((rj && rj.runs) || []);
+  } catch (e) {
+    renderLatestRunsPanel([]);
+  }
+
+  try {
+    const kr = await fetch('/api/worker-kicks/latest?limit=24', {cache: 'no-store'});
+    const kj = await kr.json();
+    renderLatestKickPanel((kj && kj.kicks) || []);
+  } catch (e) {
+    renderLatestKickPanel([]);
+  }
 
   const hh = s.hostHealth || {};
   const findings = Array.isArray(hh.findings) ? hh.findings : [];
@@ -1140,84 +1357,51 @@ async function load() {
 
     const conc = document.getElementById('concurrency');
     if (conc) {
-      const max = settings.maxConcurrent != null ? settings.maxConcurrent : 'n/a';
-      const submax = settings.subagentsMaxConcurrent != null ? settings.subagentsMaxConcurrent : 'n/a';
-      const badgeCls = alert ? 'badge blocked' : 'badge done';
-      const badgeTxt = alert ? `SATURATED >10m` : 'OK';
+      const max = Number(settings.maxConcurrent != null ? settings.maxConcurrent : 0) || 0;
       const lines = [];
-      lines.push(`active cron runs: ${active.length}/${max}`);
-      for (const j of active) {
-        const t = j.timeoutSeconds != null ? ` timeout=${j.timeoutSeconds}s` : '';
-        lines.push(`- ${j.key}: ${j.runningForSec || 0}s${t}`);
-      }
 
-      // Recent key cron run stats (p50/p95) from ~/.openclaw/cron/runs/*.jsonl
-      const rk = c.recentKeyRuns || {};
-      function fmtStats(name) {
-        const o = rk[name] || {};
-        const st = (o.stats || {});
-        const last = o.last || null;
-        if (!st || st.count == null || st.count === 0) return null;
-        const p50 = (st.p50Ms != null) ? `${st.p50Ms}ms` : 'n/a';
-        const p95 = (st.p95Ms != null) ? `${st.p95Ms}ms` : 'n/a';
-        const lastBit = last ? ` last=${(last.status || 'n/a')}/${(last.durationMs != null ? last.durationMs + 'ms' : 'n/a')}` : '';
-        return `${name}: p50=${p50} p95=${p95} n=${st.count}${lastBit}`;
-      }
-      const w = fmtStats('worker');
-      const p = fmtStats('ping');
-      const s2 = fmtStats('safety');
-      const stLines = [w, p, s2].filter(Boolean);
-      if (stLines.length) {
-        lines.push('');
-        lines.push('recent durations:');
-        for (const ln of stLines) lines.push(`- ${ln}`);
-      }
-      if (subs.length) {
-        lines.push('');
-        lines.push(`recent subagent writes (<=10m): ${subs.length} (subagentsMaxConcurrent=${submax})`);
-        for (const it of subs.slice(0, 6)) {
-          lines.push(`- ${it.agent}: age=${it.ageSec}s ${it.label}`);
+      const sl = (s.shadowLanes && typeof s.shadowLanes === 'object') ? s.shadowLanes : null;
+      const activeLanes = Array.isArray(sl && sl.active) ? sl.active : [];
+      const queuedLanes = Array.isArray(sl && sl.runnable) ? sl.runnable : [];
+      const blockedLanes = Array.isArray(sl && sl.blocked) ? sl.blocked : [];
+      const backlogLanes = Array.isArray(sl && sl.backlog) ? sl.backlog : [];
+
+      const laneLabel = (x) => {
+        const id = Number(x && x.taskId);
+        const title = (x && x.title) ? String(x.title) : '';
+        const short = title.length > 64 ? `${title.slice(0, 64)}…` : title;
+        return Number.isFinite(id) ? `T${id}${short ? ` (${short})` : ''}` : 'EMPTY';
+      };
+
+      lines.push(`LANES: ${activeLanes.length}/${max || 'n/a'} active`);
+      lines.push('');
+      if (max > 0) {
+        for (let i = 0; i < max; i++) {
+          const cur = activeLanes[i];
+          if (cur) lines.push(`Lane ${i+1}: ACTIVE  ${laneLabel(cur)}`);
+          else lines.push(`Lane ${i+1}: EMPTY   —`);
         }
+      } else {
+        lines.push('Lane capacity unknown (maxConcurrent not set).');
       }
 
-      const activeMapped = [];
-      const seenMap = new Set();
-      for (const a of assignments) {
-        const taskId = Number(a.taskId);
-        if (!Number.isFinite(taskId)) continue;
-        const t = tasks.find(x => Number(x && x.id) === taskId);
-        if (!t || t.status !== "in-progress") continue;
+      lines.push('');
+      lines.push(`Queue:   ${queuedLanes.length} pending`);
+      lines.push(`Blocked: ${blockedLanes.length}`);
+      lines.push(`Backlog: ${backlogLanes.length}`);
 
-        const subTaskId = (a.subTaskId != null && Number.isFinite(Number(a.subTaskId))) ? Number(a.subTaskId) : null;
-        const key = `${taskId}|${subTaskId != null ? subTaskId : "na"}|${a.agentId || ""}|${a.sessionKey || ""}|${a.label || ""}`;
-        if (seenMap.has(key)) continue;
-        seenMap.add(key);
+      if (queuedLanes.length) {
+        lines.push('');
+        lines.push('Next up:');
+        for (const q of queuedLanes.slice(0, 6)) lines.push(`- ${laneLabel(q)}`);
+      }
 
-        activeMapped.push({
-          taskId,
-          subTaskId,
-          title: (t.title || "").toString(),
-          agentId: (a.agentId || "").toString(),
-          label: (a.label || a.sessionKey || "").toString(),
-        });
-      }
-      activeMapped.sort((a, b) => (a.taskId - b.taskId) || ((a.subTaskId || 0) - (b.subTaskId || 0)));
-      if (activeMapped.length) {
-        lines.push("");
-        lines.push(`active subagent task mappings: ${activeMapped.length}`);
-        for (const m of activeMapped.slice(0, 12)) {
-          const lane = m.subTaskId != null ? ` -> T${m.subTaskId}` : "";
-          lines.push(`- T${m.taskId}${lane} [${m.agentId || "n/a"}]: ${m.label || m.title}`);
-        }
-      }
+      lines.push('');
+      lines.push(`Active cron runs: ${active.length}`);
 
       conc.innerHTML = `
         <div class="k">Concurrency / utilization</div>
-        <div style="display:flex; gap:10px; align-items:center; margin-top:4px;">
-          <span class="${badgeCls}">${badgeTxt}</span>
-          <span class="muted">maxConcurrent=${max} · subagentsMaxConcurrent=${submax}</span>
-        </div>
-        <pre style="margin-top:10px;">${(lines.join('\n') || 'NO_DATA')}</pre>
+        <pre style="margin-top:10px; font-size:13px; line-height:1.5">${(lines.join('\n') || 'NO_DATA')}</pre>
       `;
     }
   } catch (e) {}
@@ -1402,7 +1586,7 @@ async function load() {
     tasks.push(t);
   }
 
-  const statusRank = { 'pending': 0, 'in-progress': 1, 'blocked': 2, 'stuck': 3, 'done': 4 };
+  const statusRank = Object.fromEntries(ALLOWED_STATUSES.map((s, i) => [s, i]));
   const prioRank = { 'high': 0, 'medium': 1, 'low': 2 };
 
   // Default Tasks view: prioritize next pending high-priority tasks first.
@@ -1449,7 +1633,7 @@ async function load() {
       load();
     };
 
-    const opts = ['pending','in-progress','blocked','stuck','done'].map(x => {
+    const opts = ALLOWED_STATUSES.map(x => {
       const sel = x === status ? 'selected' : '';
       return `<option value="${x}" ${sel}>${x}</option>`;
     }).join('');
@@ -1471,9 +1655,10 @@ async function load() {
           .join(', ')}</div>`
       : '';
 
+    const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
     tr.innerHTML = `
-      <td>${id}</td>
-      <td>${t.title}</td>
+      <td><a href="/tasks/${id}?from=${returnTo}" onclick="event.stopPropagation()">${id}</a></td>
+      <td><a href="/tasks/${id}?from=${returnTo}" onclick="event.stopPropagation()">${t.title}</a></td>
       <td>
         <div style="display:flex; gap:8px; align-items:center;">
           <span class="${badgeClass(status)}">${status}</span>${warn}
@@ -1483,6 +1668,7 @@ async function load() {
       <td>${t.priority || ''}</td>
       <td>
         <div class="controls" style="margin-bottom:6px;">
+          <a href="/tasks/${id}?from=${returnTo}" onclick="event.stopPropagation()">Open /tasks/${id}</a>
           <select id="status-${id}" style="max-width:160px;">${opts}</select>
           <button class="primary" onclick="setStatus(${id})">Set status</button>
         </div>
@@ -1491,14 +1677,269 @@ async function load() {
     tbody.appendChild(tr);
   }
 
-  const selectedTask = tasks.find(t => Number(t.id) === Number(selectedTaskId)) || tasks[0] || null;
+  const allTasks = Array.isArray(s.tasks) ? s.tasks : [];
+  const selectedFromFiltered = tasks.find(t => Number(t.id) === Number(selectedTaskId)) || null;
+  const selectedFromAll = allTasks.find(t => Number(t.id) === Number(selectedTaskId)) || null;
+  const selectedTask = selectedFromFiltered || selectedFromAll || tasks[0] || allTasks[0] || null;
   if (selectedTask && Number(selectedTask.id) !== Number(selectedTaskId)) {
     setSelectedTaskId(selectedTask.id);
   }
   renderTaskDetail(selectedTask);
+  if (selectedTaskId && !selectedFromAll) {
+    toast(`Task T${selectedTaskId} not found in current state`);
+  }
 
   renderActivity(s.activityTail || []);
   document.getElementById('log').textContent = s.taskLogTail || '';
+
+  // Render Models tab (fetches its own data from /api/models)
+  renderModelsTab();
+}
+
+// ─── Models Tab ───────────────────────────────────────────────────────────────
+
+const ARCHETYPE_ROLES = {
+  'hermes': 'Conversation + Orchestration',
+  'coder': 'Advanced Coding',
+  'coder-lite': 'Simple Coding',
+  'analyst': 'Research + Synthesis',
+};
+
+const ARCHETYPE_COLORS = {
+  'hermes': '#6366f1',
+  'coder': '#f59e0b',
+  'coder-lite': '#10b981',
+  'analyst': '#8b5cf6',
+};
+
+function _parseModelRef(ref) {
+  if (!ref) return { provider: '?', model: '?' };
+  const slash = ref.indexOf('/');
+  if (slash < 0) return { provider: '?', model: ref };
+  return { provider: ref.slice(0, slash), model: ref.slice(slash + 1) };
+}
+
+// Build per-provider health map from the rich modelsStatus JSON
+// modelsStatus structure: { auth: { providers: [...], oauth: { providers: [...] } } }
+function _buildProviderHealth(modelsStatus) {
+  const health = {};
+  if (!modelsStatus || typeof modelsStatus !== 'object') return health;
+
+  // Check auth.providers[] for per-provider effective auth
+  const authProviders = (modelsStatus.auth && Array.isArray(modelsStatus.auth.providers))
+    ? modelsStatus.auth.providers : [];
+  for (const p of authProviders) {
+    const name = p.provider || '';
+    if (!name) continue;
+    const effective = p.effective || {};
+    const profiles = p.profiles || {};
+    health[name] = {
+      authKind: effective.kind || 'unknown',
+      authDetail: effective.detail || '',
+      profileCount: profiles.count || 0,
+      oauthCount: profiles.oauth || 0,
+      status: 'configured',
+    };
+    // Check if it has usable auth
+    if (effective.kind === 'profiles' || effective.kind === 'models.json' || effective.kind === 'env') {
+      health[name].status = 'ok';
+    }
+  }
+
+  // Check auth.oauth.providers[] for OAuth token health
+  const oauthProviders = (modelsStatus.auth && modelsStatus.auth.oauth && Array.isArray(modelsStatus.auth.oauth.providers))
+    ? modelsStatus.auth.oauth.providers : [];
+  for (const op of oauthProviders) {
+    const name = op.provider || '';
+    if (!name) continue;
+    if (!health[name]) health[name] = { status: 'unknown' };
+    if (op.status === 'ok') {
+      health[name].oauthStatus = 'ok';
+      health[name].status = 'ok';
+      if (op.remainingMs) {
+        const hours = Math.round(op.remainingMs / 3600000);
+        health[name].oauthExpiry = hours > 24 ? `${Math.round(hours/24)}d` : `${hours}h`;
+      }
+    } else if (op.status === 'missing') {
+      health[name].oauthStatus = 'missing';
+      // Don't override status if already ok from API key
+    } else {
+      health[name].oauthStatus = op.status || 'unknown';
+    }
+  }
+
+  // claude-cli is always "ok" if the CLI binary is on PATH (no API key needed)
+  if (!health['claude-cli']) health['claude-cli'] = {};
+  health['claude-cli'].status = 'ok';
+  health['claude-cli'].authKind = 'cli-binary';
+  health['claude-cli'].authDetail = 'Local Claude CLI';
+
+  // Overall error from modelsStatus
+  if (modelsStatus.error) {
+    health._error = modelsStatus.error;
+  }
+
+  return health;
+}
+
+function _providerHealthBadge(providerName, providerHealth) {
+  const h = providerHealth[providerName];
+  if (!h) return '<span style="color:#9ca3af">⚪ no data</span>';
+  if (h.status === 'ok') {
+    let extra = '';
+    if (h.oauthExpiry) extra = ` <span class="muted">(OAuth: ${h.oauthExpiry} left)</span>`;
+    else if (h.authKind === 'models.json') extra = ` <span class="muted">(API key)</span>`;
+    else if (h.authKind === 'cli-binary') extra = ` <span class="muted">(local CLI)</span>`;
+    return `<span style="color:#22c55e">🟢 ok</span>${extra}`;
+  }
+  if (h.status === 'configured') return '<span style="color:#f59e0b">🟡 configured</span>';
+  return '<span style="color:#9ca3af">⚪ unknown</span>';
+}
+
+function _healthDot(provider, providerHealth) {
+  const h = providerHealth[provider];
+  if (!h) return '⚪';
+  if (h.status === 'ok') return '🟢';
+  if (h.status === 'configured') return '🟡';
+  return '⚪';
+}
+
+async function renderModelsTab() {
+  const container = document.getElementById('models-content');
+  if (!container) return;
+
+  try {
+    const res = await fetch('/api/models', { cache: 'no-store' });
+    if (!res.ok) {
+      container.innerHTML = `<div class="card"><div class="k" style="color:#ef4444">Failed to load models data (${res.status})</div></div>`;
+      return;
+    }
+    const data = await res.json();
+    const archetypes = data.archetypes || [];
+    const providers = data.providers || {};
+    const modelsStatus = data.modelsStatus || {};
+    const aliases = data.aliases || {};
+    const thinkingDefault = data.thinkingDefault || 'medium';
+
+    // Build health map from modelsStatus
+    const providerHealth = _buildProviderHealth(modelsStatus);
+
+    let html = '';
+
+    // ── Section 1: Archetype Cards ──
+    html += `<h3 style="margin-bottom:12px">Agent Archetypes</h3>`;
+    html += `<div class="row" style="margin-bottom:16px">`;
+
+    for (const arch of archetypes) {
+      const role = ARCHETYPE_ROLES[arch.id] || 'Agent';
+      const col = ARCHETYPE_COLORS[arch.id] || '#6b7280';
+      const isDefault = arch.default;
+
+      html += `<div class="card" style="flex:1; min-width:260px; border-top:3px solid ${col};">`;
+      html += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">`;
+      html += `<span style="font-weight:600; font-size:15px; color:${col};">${arch.id}</span>`;
+      if (isDefault) html += `<span style="background:#dbeafe; color:#1d4ed8; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:500;">DEFAULT</span>`;
+      html += `</div>`;
+      html += `<div class="muted" style="margin-bottom:10px">${role}</div>`;
+      html += `<div class="k" style="margin-bottom:4px">Thinking: <span style="font-weight:500">${thinkingDefault}</span></div>`;
+
+      // Model ladder
+      html += `<div class="k" style="margin-top:8px; margin-bottom:4px">Model Ladder</div>`;
+      html += `<div style="font-size:12px;">`;
+      const primary = arch.primary || '?';
+      const pRef = _parseModelRef(primary);
+      const pDot = _healthDot(pRef.provider, providerHealth);
+      html += `<div style="padding:3px 0;"><span style="font-weight:600;">①</span> ${pDot} <code style="background:#f3f4f6; padding:1px 4px; border-radius:3px;">${primary}</code> <span class="muted">(primary)</span></div>`;
+      (arch.fallbacks || []).forEach((fb, i) => {
+        const fRef = _parseModelRef(fb);
+        const fDot = _healthDot(fRef.provider, providerHealth);
+        const nums = ['②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
+        const num = nums[i] || '•';
+        html += `<div style="padding:3px 0;"><span style="font-weight:600;">${num}</span> ${fDot} <code style="background:#f3f4f6; padding:1px 4px; border-radius:3px;">${fb}</code></div>`;
+      });
+      html += `</div>`;
+
+      // Subagents info (for hermes)
+      if (arch.subagents) {
+        html += `<div class="k" style="margin-top:10px; margin-bottom:4px">Can delegate to</div>`;
+        html += `<div style="font-size:12px;">`;
+        (arch.subagents.allowAgents || []).forEach(a => {
+          const c = ARCHETYPE_COLORS[a] || '#6b7280';
+          html += `<span style="background:${c}15; padding:2px 6px; border-radius:4px; border:1px solid ${c}30; color:${c}; font-size:11px; margin-right:4px;">${a}</span>`;
+        });
+        html += `</div>`;
+      }
+
+      html += `</div>`;
+    }
+    html += `</div>`;
+
+    // ── Section 2: Provider Health ──
+    html += `<h3 style="margin-bottom:12px">Provider Health</h3>`;
+    if (providerHealth._error) {
+      html += `<div class="card" style="margin-bottom:8px; border-left:3px solid #ef4444;"><div class="muted" style="color:#ef4444">⚠ modelsStatus error: ${providerHealth._error}</div></div>`;
+    }
+    html += `<div class="card" style="margin-bottom:16px">`;
+    html += `<table style="width:100%; border-collapse:collapse; font-size:13px;">`;
+    html += `<thead><tr style="text-align:left; border-bottom:2px solid #e5e7eb;">`;
+    html += `<th style="padding:6px 8px;">Provider</th>`;
+    html += `<th style="padding:6px 8px;">Auth Status</th>`;
+    html += `<th style="padding:6px 8px;">Auth Method</th>`;
+    html += `<th style="padding:6px 8px;">Models</th>`;
+    html += `</tr></thead><tbody>`;
+
+    for (const [name, info] of Object.entries(providers)) {
+      const models = (info.models || []).join(', ');
+      const badge = _providerHealthBadge(name, providerHealth);
+      const h = providerHealth[name] || {};
+      const authMethod = h.authKind || '?';
+      html += `<tr style="border-bottom:1px solid #f3f4f6;">`;
+      html += `<td style="padding:6px 8px; font-weight:500;">${name}</td>`;
+      html += `<td style="padding:6px 8px;">${badge}</td>`;
+      html += `<td style="padding:6px 8px; font-size:12px; color:#6b7280;">${authMethod}</td>`;
+      html += `<td style="padding:6px 8px; font-size:12px;"><code>${models}</code></td>`;
+      html += `</tr>`;
+    }
+    html += `</tbody></table></div>`;
+
+    // ── Section 3: Model Aliases ──
+    if (Object.keys(aliases).length > 0) {
+      html += `<h3 style="margin-bottom:12px">Model Aliases</h3>`;
+      html += `<div class="card" style="margin-bottom:16px">`;
+      html += `<table style="width:100%; border-collapse:collapse; font-size:13px;">`;
+      html += `<thead><tr style="text-align:left; border-bottom:2px solid #e5e7eb;">`;
+      html += `<th style="padding:6px 8px;">Alias</th>`;
+      html += `<th style="padding:6px 8px;">Resolves To</th>`;
+      html += `</tr></thead><tbody>`;
+      for (const [alias, config] of Object.entries(aliases)) {
+        html += `<tr style="border-bottom:1px solid #f3f4f6;">`;
+        html += `<td style="padding:6px 8px; font-weight:500;"><code>${alias}</code></td>`;
+        html += `<td style="padding:6px 8px;"><code>${config.alias || JSON.stringify(config)}</code></td>`;
+        html += `</tr>`;
+      }
+      html += `</tbody></table></div>`;
+    }
+
+    // ── Section 4: Resolved Default ──
+    const resolvedDefault = modelsStatus.resolvedDefault || modelsStatus.defaultModel || '';
+    if (resolvedDefault) {
+      html += `<div class="card" style="margin-bottom:16px">`;
+      html += `<div class="k">Resolved Default Model</div>`;
+      html += `<div style="margin-top:4px; font-size:14px; font-weight:500;"><code>${resolvedDefault}</code></div>`;
+      const fallbacks = modelsStatus.fallbacks || [];
+      if (fallbacks.length) html += `<div class="muted" style="margin-top:4px">Fallbacks: ${fallbacks.join(' → ')}</div>`;
+      html += `</div>`;
+    }
+
+    // ── Section 5: Raw modelsStatus ──
+    html += `<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Raw modelsStatus JSON</summary>`;
+    html += `<pre style="margin-top:8px; font-size:11px; max-height:300px; overflow:auto; background:#f9fafb; padding:8px; border-radius:4px; border:1px solid #e5e7eb;">${JSON.stringify(modelsStatus, null, 2)}</pre>`;
+    html += `</details>`;
+
+    container.innerHTML = html;
+  } catch (err) {
+    container.innerHTML = `<div class="card"><div class="k" style="color:#ef4444">Error loading models: ${err.message}</div></div>`;
+  }
 }
 
 readActivityFiltersFromUrl();
@@ -1507,6 +1948,255 @@ setTab(getTabFromUrl());
 
 let globalSearchCtl = null;
 let globalSearchTimer = null;
+
+
+let memorySearchCtl = null;
+let memorySearchTimer = null;
+
+function renderMemorySnippetWithHighlights(snippet, highlights) {
+  const raw = (snippet == null ? '' : String(snippet));
+  const marks = Array.isArray(highlights) ? highlights : [];
+  if (!marks.length) return escapeHtml(raw);
+
+  const ranges = [];
+  for (const m of marks) {
+    if (!Array.isArray(m) || m.length < 2) continue;
+    const sRaw = Number(m[0]);
+    const eRaw = Number(m[1]);
+    if (!Number.isFinite(sRaw) || !Number.isFinite(eRaw)) continue;
+    const s = Math.max(0, Math.floor(sRaw));
+    const e = Math.min(raw.length, Math.max(s, Math.floor(eRaw)));
+    if (e > s) ranges.push([s, e]);
+  }
+  if (!ranges.length) return escapeHtml(raw);
+
+  ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const merged = [];
+  for (const [s, e] of ranges) {
+    const last = merged[merged.length - 1];
+    if (!last || s > last[1]) {
+      merged.push([s, e]);
+    } else if (e > last[1]) {
+      last[1] = e;
+    }
+  }
+
+  let out = '';
+  let pos = 0;
+  for (const [s, e] of merged) {
+    if (e <= pos) continue;
+    if (s > pos) out += escapeHtml(raw.slice(pos, s));
+    out += `<mark>${escapeHtml(raw.slice(s, e))}</mark>`;
+    pos = e;
+  }
+  out += escapeHtml(raw.slice(pos));
+  return out;
+}
+
+function memoryCategoryLabel(path, cat) {
+  if (cat === 'daily' || cat === 'core' || cat === 'specialized') return cat;
+  const p = String(path || '').trim();
+  const base = p.split('/').pop() || '';
+  if (/^\d{4}-\d{2}-\d{2}\.md$/i.test(base)) return 'daily';
+  if (/^(MEMORY|TASK_SNAPSHOT)\.md$/i.test(base)) return 'core';
+  return 'specialized';
+}
+
+async function runMemorySearch(q) {
+  const out = document.getElementById('memory_results');
+  const meta = document.getElementById('memory_search_meta');
+  if (!out) return;
+
+  const qq = (q || '').trim();
+  if (!qq) {
+    out.innerHTML = '<div class="muted">Type to search memories…</div>';
+    if (meta) meta.textContent = '';
+    return;
+  }
+
+  try { if (memorySearchCtl) memorySearchCtl.abort(); } catch (e) {}
+  memorySearchCtl = new AbortController();
+  const startMs = performance.now();
+
+  out.innerHTML = '<div class="muted">Searching memory…</div>';
+  if (meta) meta.textContent = '';
+
+  try {
+    const res = await fetch(`/api/memory/search?q=${encodeURIComponent(qq)}&limit=60`, { signal: memorySearchCtl.signal, cache: 'no-store' });
+    const data = await res.json();
+    const items = (data.results || []).slice(0, 60);
+    const elapsed = Math.max(0, Math.round(performance.now() - startMs));
+
+    if (meta) meta.textContent = `${items.length} results in ${elapsed}ms`;
+
+    if (!items.length) {
+      out.innerHTML = `<div class="muted">No matches for '${escapeHtml(qq)}' -- try broader terms</div>`;
+      return;
+    }
+
+    const cards = [];
+    for (const r of items) {
+      const path = String(r.path || r.ref || '').trim();
+      const line = Number(r.line);
+      const score = Math.max(0, Math.min(1, Number(r.score) || 0));
+      const scorePct = Math.round(score * 1000) / 10;
+      const headPath = path || '[memory]';
+      const cat = memoryCategoryLabel(path, String(r.category || '').trim());
+      const snippet = String(r.snippet || '').trim();
+      const highlighted = renderMemorySnippetWithHighlights(snippet, r.highlights);
+      cards.push(
+        `<div class="memory-result-card">`
+        + `<div class="memory-result-head">`
+        + `<a class="memory-result-path" href="#" onclick='openMemFile(${JSON.stringify(path)}); return false;'>${escapeHtml(headPath)}</a>`
+        + `<span class="badge">${Number.isFinite(line) && line > 0 ? `L${line}` : 'L?'}</span>`
+        + `</div>`
+        + `<div class="memory-result-meta">`
+        + `<span class="memory-category ${cat}">${cat}</span>`
+        + `<div class="memory-result-score"><div class="memory-result-score-fill" style="width:${scorePct}%"></div></div>`
+        + `<span class="memory-score-label">${Math.round(scorePct)}%</span>`
+        + `</div>`
+        + `<div class="memory-snippet">${highlighted || '<span class="muted">(no snippet)</span>'}</div>`
+        + `</div>`
+      );
+    }
+    out.innerHTML = cards.join('');
+  } catch (e) {
+    if ((e && e.name) === 'AbortError') return;
+    out.innerHTML = `<div class="muted">Error: ${escapeHtml(e.message || e)}</div>`;
+  }
+}
+
+// ── Phase 1: Memory status dashboard ──
+let _memStatusLoading = false;
+async function loadMemoryStatus() {
+  if (_memStatusLoading) return;
+  _memStatusLoading = true;
+  try {
+    const res = await fetch('/api/memory/status', { cache: 'no-store' });
+    const d = await res.json();
+
+    // Corpus card
+    const corpusEl = document.getElementById('mem_corpus');
+    if (corpusEl) {
+      const kb = (d.totalBytes / 1024).toFixed(1);
+      const age = d.newestMtimeMs ? fmtAgeSec((Date.now() - d.newestMtimeMs) / 1000) : 'n/a';
+      corpusEl.innerHTML =
+        `<div style="font-size:22px; font-weight:700">${d.totalMarkdownFiles || 0}</div>` +
+        `<div class="muted">markdown files &middot; ${d.totalLines || 0} lines &middot; ${kb} KB</div>` +
+        `<div class="muted" style="margin-top:4px">Last update: ${age} ago</div>`;
+    }
+
+    // Source breakdown card
+    const srcEl = document.getElementById('mem_sources');
+    if (srcEl) {
+      const c = d.categories || {};
+      const items = [
+        { label: 'Daily notes', count: c.daily_notes || 0, color: '#3b82f6' },
+        { label: 'Long-term', count: c.long_term || 0, color: '#10b981' },
+        { label: 'Specialized', count: c.specialized || 0, color: '#f59e0b' },
+        { label: 'State (JSON)', count: c.state || 0, color: '#6b7280' },
+      ];
+      const total = items.reduce((s, x) => s + x.count, 0) || 1;
+      let html = '<div style="margin-bottom:6px">';
+      // stacked bar
+      html += '<div style="display:flex; height:10px; border-radius:4px; overflow:hidden; margin-bottom:8px">';
+      for (const it of items) {
+        const pct = ((it.count / total) * 100).toFixed(1);
+        if (it.count > 0) html += `<div style="width:${pct}%; background:${it.color}" title="${it.label}: ${it.count}"></div>`;
+      }
+      html += '</div>';
+      for (const it of items) {
+        html += `<div><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${it.color};margin-right:6px"></span>${it.label}: <b>${it.count}</b></div>`;
+      }
+      html += '</div>';
+      srcEl.innerHTML = html;
+    }
+
+    // Health card
+    const healthEl = document.getElementById('mem_health');
+    if (healthEl) {
+      const icons = { ok: '&#9679;', stale: '&#9679;', missing: '&#9679;', error: '&#9679;', absent: '&#9679;' };
+      const colors = { ok: '#10b981', stale: '#f59e0b', missing: '#ef4444', error: '#ef4444', absent: '#6b7280' };
+      let html = '';
+      for (const h of (d.health || [])) {
+        const c = colors[h.status] || '#6b7280';
+        const icon = icons[h.status] || '?';
+        const ageStr = h.ageHours != null ? ` (${h.ageHours < 1 ? '<1h' : Math.round(h.ageHours) + 'h'} ago)` : '';
+        html += `<div style="margin-bottom:4px"><span style="color:${c}">${icon}</span> <b>${h.name}</b>: ${h.status}${ageStr}</div>`;
+      }
+      healthEl.innerHTML = html || '<div class="muted">No checks</div>';
+    }
+
+    // File inventory
+    const filesEl = document.getElementById('mem_files');
+    if (filesEl) {
+      const lines = [];
+      for (const f of (d.files || []).slice(0, 40)) {
+        const age = f.mtimeMs ? fmtAgeSec((Date.now() - f.mtimeMs) / 1000) : '?';
+        const sz = f.bytes < 1024 ? `${f.bytes}B` : `${(f.bytes / 1024).toFixed(1)}K`;
+        const lc = f.lines > 0 ? `${f.lines}L` : '';
+        const tag = f.category === 'daily_notes' ? ' [daily]' : f.category === 'long_term' ? ' [core]' : f.category === 'state' ? ' [state]' : '';
+        const meta = `${age.padStart(5)}  ${sz.padStart(7)}  ${lc.padStart(5)}  `;
+        const esc = f.path.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        lines.push(meta + `<a href="#" onclick="openMemFile('${esc}');return false" style="color:#2563eb;text-decoration:none" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${esc}</a>${tag}`);
+      }
+      filesEl.innerHTML = lines.join('\n') || 'No files found';
+    }
+  } catch (e) {
+    const corpusEl = document.getElementById('mem_corpus');
+    if (corpusEl) corpusEl.textContent = `Error: ${e.message || e}`;
+  } finally {
+    _memStatusLoading = false;
+  }
+}
+
+async function reindexMemory() {
+  try {
+    await post('/api/memory/reindex', {});
+    toast('Memory reindexed');
+    loadMemoryStatus();
+  } catch (e) {
+    toast('Reindex error: ' + (e.message || e));
+  }
+}
+
+async function openMemFile(path) {
+  const viewer = document.getElementById('mem_viewer');
+  const title = document.getElementById('mem_viewer_title');
+  const content = document.getElementById('mem_viewer_content');
+  if (!viewer || !content) return;
+
+  viewer.style.display = 'block';
+  title.textContent = path;
+  content.textContent = 'Loading...';
+
+  try {
+    const res = await fetch(`/api/memory/file?path=${encodeURIComponent(path)}`, { cache: 'no-store' });
+    const d = await res.json();
+    if (d.error) {
+      content.textContent = `Error: ${d.error}`;
+      return;
+    }
+    content.textContent = d.content || '(empty file)';
+    title.textContent = `${d.name} \u2014 ${d.lines} lines, ${d.bytes < 1024 ? d.bytes + 'B' : (d.bytes/1024).toFixed(1) + 'K'}`;
+  } catch (e) {
+    content.textContent = `Fetch error: ${e.message || e}`;
+  }
+}
+
+function closeMemViewer() {
+  const viewer = document.getElementById('mem_viewer');
+  if (viewer) viewer.style.display = 'none';
+}
+
+function initMemorySearch() {
+  const q = document.getElementById('memory_q');
+  if (!q) return;
+  q.addEventListener('input', () => {
+    if (memorySearchTimer) clearTimeout(memorySearchTimer);
+    memorySearchTimer = setTimeout(() => runMemorySearch(q.value), 180);
+  });
+}
 
 async function runGlobalSearch(q) {
   const out = document.getElementById('global_results');
@@ -1556,9 +2246,18 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     const tq = document.getElementById('task_q');
     if (tq) tq.focus();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && k === 'm') {
+    e.preventDefault();
+    const mq = document.getElementById('memory_q');
+    if (mq) mq.focus();
   }
 });
 
 initGlobalSearch();
+initMemorySearch();
+loadMemoryStatus();
 load();
 setInterval(load, 30000);
+setInterval(loadMemoryStatus, 60000);
