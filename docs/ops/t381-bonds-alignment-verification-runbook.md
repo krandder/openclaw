@@ -48,3 +48,39 @@ Use this if canonical output is malformed, missing required fields, or consumers
 - Missing `proposalId -> arbId` mapping must hard-fail (by design). Fix `arb-id-map.json` before retry.
 - Canonicalization marks provenance via `sourceMode` and preserves deterministic ordering by `(arbId, lane, observedAtMs, sourceRef)`.
 - For incidents, attach command output and artifact hashes to `TASK_LOG.md`.
+- Batch envelope uses `schemaVersion: bond.v1.batch`; individual rows use `bond.v1`.
+- Unit tests require PYTHONPATH adjustment: `PYTHONPATH=".archive:$PYTHONPATH"` when running from workspace root.
+- All files are in `.archive/` path — runbook commands need `.archive/` prefix (e.g., `.archive/scripts/`, `.archive/data/`).
+
+## Execution Evidence (2026-02-23T21:47 UTC)
+
+### Step 1: Artifact checksums — PASS
+```
+bonds.json:           5fc3be9ce5fd62f327c9c693d2645b4d998cc5ecba7ccf7c022a87f38b09fbfe ✓
+arb-id-map.json:      400c79cb24f805bac1ac05254011effe05758415ca564ec0f92d61296e23f897 ✓
+bonds.canonical.json: a3b7c753b0b8a193013b8cc8afca35a5d5645578a94d24ec78c72ea9b90175d4 ✓
+```
+
+### Step 2: Dry-run migration — PASS
+```
+{"ok": true, "count": 9, "activeCount": 8}
+```
+
+### Step 3: Unit tests — PASS
+```
+test_canonicalize_legacy_rows ... ok
+test_load_arb_id_map ... ok
+test_missing_mapping_is_error ... ok
+Ran 3 tests in 0.001s — OK
+```
+Invocation: `PYTHONPATH=".archive:$PYTHONPATH" python3 -m unittest discover -s .archive/scripts/tests -p "test_townhall_bond_migration.py" -v`
+
+### Step 4: Canonical envelope — PASS
+```
+schemaVersion: bond.v1.batch ✓
+rows: 9 items ✓
+count == len(rows) == 9 ✓
+activeCount == 8 ✓
+All rows have valid bond.v1 fields ✓
+Proposal 22: 2 bonds (yes=300 active, no=120 active) ✓
+```

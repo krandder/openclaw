@@ -1,0 +1,304 @@
+{
+  "schemaVersion": "bond.v1.batch",
+  "count": 9,
+  "activeCount": 8,
+  "rows": [
+    {
+      "schemaVersion": "bond.v1",
+      "sourceMode": "mock-file",
+      "arbId": "1",
+      "proposalRef": {
+        "proposalId": "1",
+        "externalRef": null
+      },
+      "lane": "yes",
+      "amountWei": "1",
+      "currency": "WXDAI",
+      "actor": {
+        "address": null,
+        "label": "x"
+      },
+      "tx": {
+        "txHash": null,
+        "logIndex": 0,
+        "blockNumber": null
+      },
+      "timestamps": {
+        "createdAtMs": 1771234304113,
+        "observedAtMs": 1771395131337,
+        "settledAtMs": null
+      },
+      "status": "outbid",
+      "winnerSide": "unknown",
+      "payoutConditionId": null,
+      "provenance": {
+        "sourcePath": "bonds.json",
+        "notes": "legacy_migrated"
+      }
+    },
+    {
+      "schemaVersion": "bond.v1",
+      "sourceMode": "mock-file",
+      "arbId": "1",
+      "proposalRef": {
+        "proposalId": "1",
+        "externalRef": null
+      },
+      "lane": "yes",
+      "amountWei": "1.23",
+      "currency": "WXDAI",
+      "actor": {
+        "address": null,
+        "label": "0xworker"
+      },
+      "tx": {
+        "txHash": null,
+        "logIndex": 1,
+        "blockNumber": null
+      },
+      "timestamps": {
+        "createdAtMs": 1771234310374,
+        "observedAtMs": 1771395131337,
+        "settledAtMs": null
+      },
+      "status": "active",
+      "winnerSide": "unknown",
+      "payoutConditionId": null,
+      "provenance": {
+        "sourcePath": "bonds.json",
+        "notes": "legacy_migrated"
+      }
+    },
+    {
+      "schemaVersion": "bond.v1",
+      "sourceMode": "mock-file",
+      "arbId": "1",
+      "proposalRef": {
+        "proposalId": "1",
+        "externalRef": null
+      },
+      "lane": "no",
+      "amountWei": "0.77",
+      "currency": "WXDAI",
+      "actor": {
+        "address": null,
+        "label": "0xworker2"
+      },
+      "tx": {
+        "txHash": null,
+        "logIndex": 2,
+        "blockNumber": null
+      },
+      "timestamps": {
+        "createdAtMs": 1771234310376,
+        "observedAtMs": 1771395131337,
+        "settledAtMs": null
+      },
+      "status": "active",
+      "winnerSide": "unknown",
+      "payoutConditionId": null,
+      "provenance": {
+        "sourcePath": "bonds.json",
+        "notes": "legacy_migrated"
+      }
+    },
+    {
+      "schemaVersion": "bond.v1",
+      "sourceMode": "mock-file",
+      "arbId": "4",
+      "proposalRef": {
+        "proposalId": "4",
+        "externalRef": null
+      },
+      "lane": "yes",
+      "amountWei": "7",
+      "currency": "WXDAI",
+      "actor": {
+        "address": null,
+        "label": "task-worker"
+      },
+      "tx": {
+        "txHash": null,
+        "logIndex": 3,
+        "blockNumber": null
+      },
+      "timestamps": {
+        "createdAtMs": 1771264897860,
+        "observedAtMs": 1771395131337,
+        "settledAtMs": null
+      },
+      "status": "active",
+      "winnerSide": "unknown",
+      "payoutConditionId": null,
+      "provenance": {
+        "sourcePath": "bonds.json",
+        "notes": "legacy_migrated"
+      }
+    },
+    {
+      "schemaVersion": "bond.v1",
+      "sourceMode": "mock-file",
+      "arbId": "5",
+      "proposalRef": {
+        "proposalId": "5",
+        "externalRef": null
+      },
+      "lane": "yes",
+      "amountWei": "7",
+      "currency": "WXDAI",
+      "actor": {
+        "address": null,
+        "label": "task-worker"
+      },
+      "tx": {
+        "txHash": null,
+        "logIndex": 4,
+        "blockNumber": null
+      },
+      "timestamps": {
+        "createdAtMs": 1771264904901,
+        "observedAtMs": 1771395131337,
+        "settledAtMs": null
+      },
+      "status": "active",
+      "winnerSide": "unknown",
+      "payoutConditionId": null,
+      "provenance": {
+        "sourcePath": "bonds.json",
+        "notes": "legacy_migrated"
+      }
+    },
+    {
+      "schemaVersion": "bond.v1",
+      "sourceMode": "mock-file",
+      "arbId": "6",
+      "proposalRef": {
+        "proposalId": "6",
+        "externalRef": null
+      },
+      "lane": "yes",
+      "amountWei": "7",
+      "currency": "WXDAI",
+      "actor": {
+        "address": null,
+        "label": "task-worker"
+      },
+      "tx": {
+        "txHash": null,
+        "logIndex": 5,
+        "blockNumber": null
+      },
+      "timestamps": {
+        "createdAtMs": 1771264913853,
+        "observedAtMs": 1771395131337,
+        "settledAtMs": null
+      },
+      "status": "active",
+      "winnerSide": "unknown",
+      "payoutConditionId": null,
+      "provenance": {
+        "sourcePath": "bonds.json",
+        "notes": "legacy_migrated"
+      }
+    },
+    {
+      "schemaVersion": "bond.v1",
+      "sourceMode": "mock-file",
+      "arbId": "7",
+      "proposalRef": {
+        "proposalId": "7",
+        "externalRef": null
+      },
+      "lane": "yes",
+      "amountWei": "5",
+      "currency": "WXDAI",
+      "actor": {
+        "address": null,
+        "label": "unknown"
+      },
+      "tx": {
+        "txHash": null,
+        "logIndex": 6,
+        "blockNumber": null
+      },
+      "timestamps": {
+        "createdAtMs": 1771269724792,
+        "observedAtMs": 1771395131337,
+        "settledAtMs": null
+      },
+      "status": "active",
+      "winnerSide": "unknown",
+      "payoutConditionId": null,
+      "provenance": {
+        "sourcePath": "bonds.json",
+        "notes": "legacy_migrated"
+      }
+    },
+    {
+      "schemaVersion": "bond.v1",
+      "sourceMode": "mock-file",
+      "arbId": "22",
+      "proposalRef": {
+        "proposalId": "22",
+        "externalRef": null
+      },
+      "lane": "yes",
+      "amountWei": "300",
+      "currency": "WXDAI",
+      "actor": {
+        "address": null,
+        "label": "demo:alice"
+      },
+      "tx": {
+        "txHash": null,
+        "logIndex": 7,
+        "blockNumber": null
+      },
+      "timestamps": {
+        "createdAtMs": 1771273338856,
+        "observedAtMs": 1771395131337,
+        "settledAtMs": null
+      },
+      "status": "active",
+      "winnerSide": "unknown",
+      "payoutConditionId": null,
+      "provenance": {
+        "sourcePath": "bonds.json",
+        "notes": "legacy_migrated"
+      }
+    },
+    {
+      "schemaVersion": "bond.v1",
+      "sourceMode": "mock-file",
+      "arbId": "22",
+      "proposalRef": {
+        "proposalId": "22",
+        "externalRef": null
+      },
+      "lane": "no",
+      "amountWei": "120",
+      "currency": "WXDAI",
+      "actor": {
+        "address": null,
+        "label": "demo:bob"
+      },
+      "tx": {
+        "txHash": null,
+        "logIndex": 8,
+        "blockNumber": null
+      },
+      "timestamps": {
+        "createdAtMs": 1771273338862,
+        "observedAtMs": 1771395131337,
+        "settledAtMs": null
+      },
+      "status": "active",
+      "winnerSide": "unknown",
+      "payoutConditionId": null,
+      "provenance": {
+        "sourcePath": "bonds.json",
+        "notes": "legacy_migrated"
+      }
+    }
+  ]
+}

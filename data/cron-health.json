@@ -1,12 +1,27 @@
 {
-  "generatedAt": "2026-02-22T19:37:36+00:00",
+  "generatedAt": "2026-02-23T22:28:32+00:00",
   "summary": {
-    "jobs": 3,
-    "enabled": 0,
+    "jobs": 4,
+    "enabled": 1,
     "erroring": 0,
     "maxConsecutiveErrors": 0
   },
   "jobs": [
+    {
+      "id": "b3c8f201-willian-checkin-weekly",
+      "name": "Check-in semanal com Willian (cunhado do Kas)",
+      "enabled": true,
+      "lastStatus": null,
+      "lastRunAtMs": null,
+      "lastDurationMs": null,
+      "consecutiveErrors": 0,
+      "lastRunAgeSec": null,
+      "nextRunAtMs": 1772110800000,
+      "nextRunInSec": 225087,
+      "lastError": null,
+      "announceRetryDecision": null,
+      "updatedAtMs": null
+    },
     {
       "id": "544fc9bb-a480-46d1-a405-f4bbfd026406",
       "name": "Daily GTD check-in with kas (9am UTC-3)",

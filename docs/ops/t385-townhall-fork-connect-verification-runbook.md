@@ -85,5 +85,51 @@ Provide a deterministic verification + rollback runbook for validating TownHall 
 - Rollback steps are explicit and bounded.
 - Evidence template is ready for operator/task-log use.
 
+## Execution Evidence (2026-02-23T21:49 UTC — pre-patch baseline)
+
+**Note:** This execution is BEFORE T384 patch application. Section A checks that require bonds-in-proposals are expected to show "not yet implemented." This baseline confirms the server boots, serves data correctly, and is deterministic — ready for patch application.
+
+### Server bring-up
+- Boot command: `python3 .archive/scripts/townhall_mvp_server.py --port 3001`
+- Result: **PASS** — server started and accepted connections
+
+### A. Proposal projection (pre-patch baseline)
+- `/api/proposals` → 200, returns 22 proposals
+- `bonds` field NOT embedded in proposals (T384 patch not yet applied) — **EXPECTED**
+- `/api/proposals?includeBonds=true` → returns proposals but bonds field absent — **EXPECTED pre-patch**
+- Checklist items A1–A4: **DEFERRED** until T384 patch is applied
+
+### B. Compatibility adapter — PASS
+- `/api/bonds` → 200, returns 9 bonds
+- Proposal 22: `side=for amount=300 actor=demo:alice`, `side=against amount=120 actor=demo:bob` — **correct**
+- No missing or duplicated rows
+
+### C. Determinism — PASS
+- Proposals endpoint: identical SHA256 on consecutive calls (`6d17d953...`)
+- Bonds endpoint: identical SHA256 on consecutive calls (`ae968e17...`)
+- No nondeterministic drift observed
+
+### D. Regression gate — PARTIAL PASS
+- `/api/proposals` → 200 ✓
+- `/api/bonds` → 200 ✓
+- `/api/healthz` → 404 (not implemented in current server version — not a regression)
+- No 5xx responses observed
+
+### Evidence summary
+```
+Build/boot result: PASS
+Probe matrix: healthz=404(N/A) / proposals=200 / proposals?includeBonds=200 / bonds=200
+Determinism check: PASS (proposals hash 6d17d953, bonds hash ae968e17)
+Regression smoke: PASS (no 5xx)
+Rollback executed: no
+Blocker: T384 patch not yet applied; bonds-in-proposals checks deferred
+```
+
+## Operator notes
+- Server script is at `.archive/scripts/townhall_mvp_server.py` (not `scripts/`)
+- Data fixtures at `.archive/data/townhall-mvp/`
+- `/api/healthz` is not implemented — adjust preflight to use `/api/proposals` as health check
+- Port 3001 must be free before boot (use `ss -tlnp | grep 3001` to check)
+
 ## Next step
-Use this checklist while executing implementation and verification tasks in the TownHall lane; capture PASS/FAIL evidence in `TASK_LOG.md` for deterministic closure.
+Apply T384 patch, re-run this checklist, and verify Section A checks pass with bonds embedded in proposals.

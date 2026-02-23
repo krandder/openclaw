@@ -1,0 +1,92 @@
+[
+  {
+    "id": 1,
+    "proposalId": 1,
+    "side": "for",
+    "amount": "1",
+    "actor": "x",
+    "source": "agent",
+    "idempotencyKey": "k-test-2",
+    "createdAt": "2026-02-16T09:31:44.113401+00:00"
+  },
+  {
+    "id": 2,
+    "proposalId": 1,
+    "side": "for",
+    "amount": "1.23",
+    "actor": "0xworker",
+    "source": "agent",
+    "idempotencyKey": "worker-verify-1771234310-for",
+    "createdAt": "2026-02-16T09:31:50.374593+00:00"
+  },
+  {
+    "id": 3,
+    "proposalId": 1,
+    "side": "against",
+    "amount": "0.77",
+    "actor": "0xworker2",
+    "source": "agent",
+    "idempotencyKey": "worker-verify-1771234310-against",
+    "createdAt": "2026-02-16T09:31:50.376312+00:00"
+  },
+  {
+    "id": 4,
+    "proposalId": 4,
+    "side": "for",
+    "amount": "7",
+    "actor": "task-worker",
+    "source": "agent",
+    "idempotencyKey": "t262-4-for",
+    "createdAt": "2026-02-16T18:01:37.860013+00:00"
+  },
+  {
+    "id": 5,
+    "proposalId": 5,
+    "side": "for",
+    "amount": "7",
+    "actor": "task-worker",
+    "source": "agent",
+    "idempotencyKey": "t262-5-for",
+    "createdAt": "2026-02-16T18:01:44.901803+00:00"
+  },
+  {
+    "id": 6,
+    "proposalId": 6,
+    "side": "for",
+    "amount": "7",
+    "actor": "task-worker",
+    "source": "agent",
+    "idempotencyKey": "t262-6-for",
+    "createdAt": "2026-02-16T18:01:53.853211+00:00"
+  },
+  {
+    "id": 7,
+    "proposalId": 7,
+    "side": "for",
+    "amount": "5",
+    "actor": "unknown",
+    "source": "agent",
+    "idempotencyKey": "act-k1",
+    "createdAt": "2026-02-16T19:22:04.792940+00:00"
+  },
+  {
+    "id": 8,
+    "proposalId": 22,
+    "side": "for",
+    "amount": "300",
+    "actor": "demo:alice",
+    "source": "agent",
+    "idempotencyKey": "demo-v01-22-for",
+    "createdAt": "2026-02-16T20:22:18.856005+00:00"
+  },
+  {
+    "id": 9,
+    "proposalId": 22,
+    "side": "against",
+    "amount": "120",
+    "actor": "demo:bob",
+    "source": "agent",
+    "idempotencyKey": "demo-v01-22-against",
+    "createdAt": "2026-02-16T20:22:18.862782+00:00"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "arb-id-map.v1",
+  "items": [
+    { "proposalId": "1", "arbId": "1", "notes": "legacy identity mapping (to verify)" },
+    { "proposalId": "4", "arbId": "4", "notes": "legacy identity mapping (to verify)" },
+    { "proposalId": "5", "arbId": "5", "notes": "legacy identity mapping (to verify)" },
+    { "proposalId": "6", "arbId": "6", "notes": "legacy identity mapping (to verify)" },
+    { "proposalId": "7", "arbId": "7", "notes": "legacy identity mapping (to verify)" },
+    { "proposalId": "22", "arbId": "22", "notes": "Proposal 22 canonical mapping" }
+  ]
+}

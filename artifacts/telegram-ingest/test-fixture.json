@@ -1,0 +1,32 @@
+[
+  {
+    "update_id": 100001,
+    "message": {
+      "message_id": 1,
+      "from": { "id": 12345, "is_bot": false, "first_name": "Test", "username": "testuser" },
+      "chat": { "id": -100200, "type": "supergroup", "title": "Test Group" },
+      "date": 1708700000,
+      "text": "Hello from fixture"
+    }
+  },
+  {
+    "update_id": 100002,
+    "message": {
+      "message_id": 2,
+      "from": { "id": 12345, "is_bot": false, "first_name": "Test", "username": "testuser" },
+      "chat": { "id": -100200, "type": "supergroup", "title": "Test Group" },
+      "date": 1708700060,
+      "text": "Second test message"
+    }
+  },
+  {
+    "update_id": 100003,
+    "message": {
+      "message_id": 3,
+      "from": { "id": 99999, "is_bot": true, "first_name": "BotUser", "username": "somebot" },
+      "chat": { "id": -100300, "type": "group", "title": "Blocked Group" },
+      "date": 1708700120,
+      "text": "Bot message in blocked group"
+    }
+  }
+]

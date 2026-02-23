@@ -8,9 +8,27 @@ on:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    name: Validate (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 2
+
+      - name: Setup Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Bootstrap dependencies
+        run: bash scripts/ci_bootstrap.sh
 
       - name: Validate JSON files
         run: |
@@ -105,3 +123,14 @@ jobs:
             fi
             echo "OK: $f"
           done
+
+      - name: Validate build/test hooks
+        run: |
+          echo "--- Optional smart-contract bootstrap validation ---"
+          if [ -f "sx-evm/foundry.toml" ]; then
+            cd sx-evm
+            forge build
+            echo "forge build succeeded in sx-evm"
+          else
+            echo "No sx-evm project detected; skipping forge build"
+          fi
