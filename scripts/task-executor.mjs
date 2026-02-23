@@ -39,7 +39,7 @@ function notifyTelegram(msg) {
       "--channel", "telegram",
       "--target", TELEGRAM_TARGET,
       "--message", msg,
-      "--silent",
+      "",
     ], { stdio: "ignore", detached: true }).unref();
   } catch (_) {
     // Never block executor on notification failure

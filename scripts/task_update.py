@@ -53,7 +53,7 @@ def _notify_telegram(task_id: int, title: str, old_status: str, new_status: str,
              "--channel", "telegram",
              "--target", TELEGRAM_TARGET,
              "--message", msg,
-             "--silent"],
+             ""],
             check=False, timeout=15, capture_output=True,
         )
     except Exception:
