@@ -686,6 +686,8 @@ def _task_time_progression(task_id: int, min_window_minutes: int = 20, max_windo
     last_log_ms: int | None = None
     last_terminal_transition_ms: int | None = None
 
+    terminal_statuses = {"done", "blocked"}
+    prev_status: str | None = None
     for ln in _tail_lines(TASK_LOG, max_lines=20000):
         if marker not in ln:
             continue
@@ -700,10 +702,14 @@ def _task_time_progression(task_id: int, min_window_minutes: int = 20, max_windo
         minute_ms = (ts_ms // 60000) * 60000
         minute_counts[minute_ms] = minute_counts.get(minute_ms, 0) + 1
 
-        status_match = re.search(r"\bstatus=(done|blocked)\b", ln, re.IGNORECASE)
+        status_match = re.search(r"\|\s*status=([^|]+)\s*(?:\||$)", ln, re.IGNORECASE)
         if status_match:
-            if last_terminal_transition_ms is None or ts_ms > last_terminal_transition_ms:
-                last_terminal_transition_ms = ts_ms
+            current_status = str(status_match.group(1)).strip().lower()
+            if current_status in terminal_statuses and prev_status != current_status:
+                if prev_status is not None:
+                    if last_terminal_transition_ms is None or ts_ms > last_terminal_transition_ms:
+                        last_terminal_transition_ms = ts_ms
+            prev_status = current_status
 
     start_candidates = [v for v in (started_ms, first_log_ms) if isinstance(v, int)]
     last_candidates = [v for v in (updated_ms, completed_ms, last_log_ms, started_ms) if isinstance(v, int)]
