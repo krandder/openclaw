@@ -199,6 +199,10 @@ function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
   // If the agent changed the status (review, blocked, done), leave it
   if (currentStatus === "review" || currentStatus === "blocked" || currentStatus === "done") {
     log(`T${taskId} agent set status to '${currentStatus}' \u2014 leaving it`);
+    const exitTitle = (task.title || "").slice(0, 60);
+    const statusEmoji = { done: "\u2705", review: "\ud83d\udd0d", blocked: "\ud83d\udeab" };
+    const emoji = statusEmoji[currentStatus] || "\ud83d\udccc";
+    notifyTelegram(`${emoji} T${taskId}: ${currentStatus}\n${exitTitle}`);
     return;
   }
 
