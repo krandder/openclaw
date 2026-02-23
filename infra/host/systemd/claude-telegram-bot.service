@@ -1,0 +1,15 @@
+[Unit]
+Description=Claude Telegram fallback bot (@kasclaudebot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.openclaw/workspace
+EnvironmentFile=%h/.config/openclaw/claude-telegram.env
+ExecStart=/usr/bin/python3 %h/.openclaw/workspace/scripts/telegram_claude_bot.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

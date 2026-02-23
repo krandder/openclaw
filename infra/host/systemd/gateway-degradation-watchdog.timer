@@ -1,0 +1,12 @@
+[Unit]
+Description=Run gateway degradation watchdog every 2 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+Unit=gateway-degradation-watchdog.service
+AccuracySec=15s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
