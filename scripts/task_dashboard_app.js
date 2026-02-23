@@ -2047,7 +2047,7 @@ async function runMemorySearch(q) {
       cards.push(
         `<div class="memory-result-card">`
         + `<div class="memory-result-head">`
-        + `<a class="memory-result-path" href="#" onclick='openMemFile(${JSON.stringify(path)}); return false;'>${escapeHtml(headPath)}</a>`
+        + `<a class="memory-result-path" href="#" onclick='openMemFile(${JSON.stringify(path).replace(/'/g, "&#39;")}); return false;'>${escapeHtml(headPath)}</a>`
         + `<span class="badge">${Number.isFinite(line) && line > 0 ? `L${line}` : 'L?'}</span>`
         + `</div>`
         + `<div class="memory-result-meta">`

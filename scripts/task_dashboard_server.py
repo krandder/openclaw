@@ -54,6 +54,18 @@ PAUSE_NEW_TASKS_JSON = ROOT / "data/control/pause_new_tasks.json"
 ALLOWED_STATUS_LIST = ["pending", "in-progress", "blocked", "stuck", "backlog", "review", "done"]
 ALLOWED_STATUS = set(ALLOWED_STATUS_LIST)
 
+# Workstream / epic ordering for dashboard visualization.
+WORKSTREAM_ORDER = ["ceo-ops", "dashboard", "futarchy", "telegram", "infra", "other"]
+WORKSTREAM_LABELS = {
+    "ceo-ops": "CEO/Ops",
+    "dashboard": "Dashboard",
+    "futarchy": "Futarchy",
+    "telegram": "Telegram",
+    "infra": "Infra",
+    "other": "Other",
+}
+WORKSTREAM_PRIORITY = {name: i for i, name in enumerate(WORKSTREAM_ORDER)}
+
 _EXPORT_LOCK = threading.Lock()
 _LAST_EXPORT_TS = 0.0
 _LAST_STATE_BYTES: bytes | None = None
@@ -1111,10 +1123,92 @@ def _pause_new_tasks_enabled() -> bool:
     return False
 
 
+def _safe_int(value: Any) -> int | None:
+    try:
+        return int(value)
+    except Exception:
+        return None
+
+
+def _load_taskmaster_index() -> dict[int, dict[str, Any]]:
+    index: dict[int, dict[str, Any]] = {}
+    try:
+        obj = load_tasks()
+        if not isinstance(obj, dict):
+            return index
+        tasks = obj.get("master", {}).get("tasks")
+        if not isinstance(tasks, list):
+            return index
+        for t in tasks:
+            if not isinstance(t, dict):
+                continue
+            tid = _safe_int(t.get("id"))
+            if tid is None:
+                continue
+            index[tid] = t
+    except Exception:
+        pass
+    return index
+
+
+def _normalize_workstream_name(value: Any) -> str:
+    if value is None:
+        return "other"
+    raw = str(value).strip().lower()
+    if not raw:
+        return "other"
+    for canonical in WORKSTREAM_ORDER:
+        if raw == canonical:
+            return canonical
+    if "ceo" in raw and ("ops" in raw or "op" in raw):
+        return "ceo-ops"
+    if "dashboard" in raw:
+        return "dashboard"
+    if "fut" in raw or "dao" in raw:
+        return "futarchy"
+    if "telegram" in raw:
+        return "telegram"
+    if "infra" in raw:
+        return "infra"
+    return "other"
+
+
+def _taskmaster_metadata_for_state(data: dict[str, Any]) -> None:
+    if not isinstance(data, dict):
+        return
+    task_master = _load_taskmaster_index()
+    tasks = data.get("tasks")
+    if not isinstance(tasks, list):
+        return
+
+    for item in tasks:
+        if not isinstance(item, dict):
+            continue
+        tid = _safe_int(item.get("id"))
+        if tid is None:
+            continue
+        master = task_master.get(tid)
+        if not isinstance(master, dict):
+            continue
+
+        md = item.get("metadata")
+        if not isinstance(md, dict):
+            md = {}
+        meta_src = master.get("metadata")
+        if isinstance(meta_src, dict):
+            merged = dict(md)
+            for k, v in meta_src.items():
+                if k not in merged:
+                    merged[k] = v
+            if merged:
+                item["metadata"] = merged
+
+
 def _inject_state_meta(data: bytes, meta: dict[str, Any]) -> bytes:
     try:
         obj = json.loads(data.decode("utf-8"))
         if isinstance(obj, dict):
+            _taskmaster_metadata_for_state(obj)
             # Keep structured metadata under _meta while also exposing the
             # three degraded-schema compatibility fields at top level.
             obj["_meta"] = meta
@@ -1126,6 +1220,161 @@ def _inject_state_meta(data: bytes, meta: dict[str, Any]) -> bytes:
     except Exception:
         pass
     return data
+
+
+def _task_log_lines(task_id: int, max_lines: int = 4000) -> list[str]:
+    token = f"| T{int(task_id)} |"
+    out: list[str] = []
+    for ln in _tail_lines(TASK_LOG, max_lines=max_lines):
+        if token in ln:
+            out.append(ln)
+    return out
+
+
+def _task_status_from_record(task_id: int, tasks_payload: dict[str, Any] | None = None) -> str | None:
+    if tasks_payload is None:
+        tasks_payload = load_tasks() if task_id else {"master": {"tasks": []}}
+    t = find_task(tasks_payload, task_id)
+    if isinstance(t, dict):
+        st = str(t.get("status") or "").strip().lower()
+        if st:
+            return st
+    return None
+
+
+def _task_is_done(task_id: int, tasks_payload: dict[str, Any] | None = None) -> bool:
+    st = _task_status_from_record(task_id, tasks_payload)
+    if st == "done":
+        return True
+
+    token = f"| T{int(task_id)} |"
+    for ln in _task_log_lines(task_id, max_lines=6000):
+        if token in ln and "status=done" in ln:
+            return True
+    return False
+
+
+def _load_parent_children(task_id: int, tasks_payload: dict[str, Any] | None = None) -> list[int]:
+    if tasks_payload is None:
+        tasks_payload = load_tasks()
+
+    out: list[int] = []
+    if not isinstance(tasks_payload, dict):
+        return out
+    for t in tasks_payload.get("master", {}).get("tasks", []):
+        if not isinstance(t, dict):
+            continue
+
+        pid = t.get("parentTaskId")
+        try:
+            if int(pid) == int(task_id):
+                cid = t.get("id")
+                try:
+                    out.append(int(cid))
+                except Exception:
+                    pass
+        except Exception:
+            continue
+    return sorted(set(out))
+
+
+def _build_parent_acceptance_items(task_id: int, tasks_payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    if tasks_payload is None:
+        tasks_payload = load_tasks()
+
+    children = _load_parent_children(task_id, tasks_payload)
+    payload: dict[str, Any] = {
+        "isParent": len(children) > 0,
+        "items": [],
+        "children": children,
+        "summary": {
+            "mapping_present": False,
+            "child_evidence_present": False,
+            "parent_acceptance_merged": False,
+        },
+        "errors": [],
+    }
+
+    if not payload["isParent"]:
+        return payload
+
+    lines_parent = _task_log_lines(task_id, max_lines=8000)
+    token = f"| T{int(task_id)} |"
+
+    mapping_present = False
+    for ln in lines_parent:
+        if token in ln and ("taskmaster_spawn_prepared" in ln or "taskmaster_spawn" in ln or "mappedCount=" in ln):
+            mapping_present = True
+            break
+    if not mapping_present and children:
+        mapping_present = True
+
+    child_ok: list[int] = []
+    for child_id in children:
+        if _task_is_done(child_id, tasks_payload):
+            child_ok.append(child_id)
+
+    child_evidence_present = bool(children) and len(child_ok) == len(children)
+
+    parent_done_status = (_task_status_from_record(task_id, tasks_payload) or "").strip().lower() == "done"
+    parent_acceptance_merged = bool(parent_done_status)
+    for ln in lines_parent:
+        low = ln.lower()
+        if token in ln and ("auto_parent_done" in ln or "all split children done" in low or "parent acceptance" in low):
+            parent_acceptance_merged = True
+            break
+
+    payload["summary"]["mapping_present"] = bool(mapping_present)
+    payload["summary"]["child_evidence_present"] = bool(child_evidence_present)
+    payload["summary"]["parent_acceptance_merged"] = bool(parent_acceptance_merged)
+
+    payload["items"] = [
+        {
+            "label": "Mapping present",
+            "status": "pass" if payload["summary"]["mapping_present"] else "fail",
+            "details": (
+                f"split tasks mapped in log + master task graph ({len(children)} children)"
+                if mapping_present
+                else "No taskmaster split mapping found for this parent task."
+            ),
+        },
+        {
+            "label": "Child evidence present",
+            "status": "pass" if payload["summary"]["child_evidence_present"] else "fail",
+            "details": f"{len(child_ok)} of {len(children)} child tasks have DONE evidence" if children else "N/A",
+        },
+        {
+            "label": "Parent acceptance merged",
+            "status": "pass" if payload["summary"]["parent_acceptance_merged"] else "fail",
+            "details": ("Auto-parent completion detected (all split children done / auto_parent_done)"
+                        if parent_acceptance_merged
+                        else "No evidence of merged auto-acceptance yet."),
+        },
+    ]
+    return payload
+
+
+def _render_acceptance_checklist_html(task_id: int, items: list[dict[str, Any]]) -> str:
+    if not items:
+        return ("<div class='card'><div class='label'>Acceptance checklist (parent task)</div>"
+                "<div class='val muted'>No checklist items available.</div></div>")
+
+    li: list[str] = []
+    for item in items:
+        status = str(item.get("status") or "fail").lower()
+        cls = "ok" if status == "pass" else "bad"
+        glyph = "✅" if status == "pass" else "❌"
+        li.append(
+            f"<li class='{cls}'>"
+            f"{glyph} <b>{html.escape(str(item.get('label') or ''))}</b>: "
+            f"{html.escape(str(item.get('details') or ''))}"
+            "</li>"
+        )
+
+    return (f"<div class='card'><div class='label'>Acceptance checklist for T{task_id}</div>"
+            "<ul style='margin:6px 0 0 18px;padding:0'>"
+            + ''.join(li)
+            + "</ul></div>")
 
 
 def run_sync() -> None:
@@ -1709,6 +1958,240 @@ def build_export_payload(state: dict[str, Any], mode: str = "full") -> dict[str,
     return base
 
 
+def _coalesce_status(task: dict[str, Any]) -> str:
+    if not isinstance(task, dict):
+        return "pending"
+    st = str(task.get("status") or "pending").strip().lower()
+    if st:
+        return st
+    return "pending"
+
+
+def _normalize_priority(value: Any) -> str:
+    v = (str(value) if value is not None else "")
+    if not v:
+        return "medium"
+    v = v.strip().lower()
+    if v in {"high", "medium", "low"}:
+        return v
+    return "medium"
+
+
+def _status_to_attention_type(status: str) -> str:
+    st = str(status or "").strip().lower()
+    if st == "review":
+        return "review"
+    if st == "blocked":
+        return "blocked"
+    return "other"
+
+
+def _build_workstream_payload(state_obj: dict[str, Any]) -> dict[str, Any]:
+    source_tasks = state_obj.get("tasks") if isinstance(state_obj, dict) else []
+    if not isinstance(source_tasks, list):
+        source_tasks = []
+
+    master_index = _load_taskmaster_index()
+    by_id: dict[int, dict[str, Any]] = {}
+
+    for t in source_tasks:
+        if not isinstance(t, dict):
+            continue
+        tid = _safe_int(t.get("id"))
+        if tid is None:
+            continue
+        merged = dict(t)
+        master_task = master_index.get(tid)
+        if isinstance(master_task, dict):
+            if not isinstance(merged.get("metadata"), dict) and isinstance(master_task.get("metadata"), dict):
+                merged["metadata"] = dict(master_task["metadata"])
+            elif isinstance(merged.get("metadata"), dict) and isinstance(master_task.get("metadata"), dict):
+                md = dict(merged.get("metadata") or {})
+                for mk, mv in master_task.get("metadata", {}).items():
+                    if mk not in md:
+                        md[mk] = mv
+                merged["metadata"] = md
+            if "title" not in merged and master_task.get("title"):
+                merged["title"] = master_task.get("title")
+            if merged.get("status") in (None, "", "unknown") and master_task.get("status"):
+                merged["status"] = master_task.get("status")
+            if merged.get("priority") in (None, "") and master_task.get("priority"):
+                merged["priority"] = master_task.get("priority")
+        by_id[tid] = merged
+
+    for tid, master_task in master_index.items():
+        if not isinstance(master_task, dict):
+            continue
+        if tid in by_id:
+            continue
+        merged = {
+            "id": tid,
+            "title": master_task.get("title") or f"Task {tid}",
+            "status": master_task.get("status") or "pending",
+            "priority": master_task.get("priority") or "medium",
+        }
+        if isinstance(master_task.get("metadata"), dict):
+            merged["metadata"] = dict(master_task.get("metadata"))
+        by_id[tid] = merged
+
+    groups: dict[str, list[dict[str, Any]]] = {key: [] for key in WORKSTREAM_ORDER}
+    status_buckets = {
+        "total": 0,
+        "done": 0,
+        "blocked": 0,
+        "review": 0,
+        "active": 0,
+    }
+
+    tasks = list(by_id.values())
+    for task in tasks:
+        if not isinstance(task, dict):
+            continue
+        metadata = task.get("metadata")
+        ws_raw = task.get("metadataTriages") if isinstance(task, dict) else None
+        if isinstance(metadata, dict):
+            ws_raw = metadata.get("triageWave")
+        workstream = _normalize_workstream_name(ws_raw)
+        groups.setdefault(workstream, [])
+        groups[workstream].append(task)
+
+        st = _coalesce_status(task)
+        status_buckets["total"] += 1
+        if st == "done":
+            status_buckets["done"] += 1
+        if st == "blocked":
+            status_buckets["blocked"] += 1
+        if st == "review":
+            status_buckets["review"] += 1
+        if st != "done":
+            status_buckets["active"] += 1
+
+    status_rank_map = {
+        "in-progress": 0,
+        "review": 1,
+        "pending": 2,
+        "backlog": 2,
+        "stuck": 3,
+        "blocked": 4,
+        "done": 5,
+    }
+    priority_rank = {"high": 0, "medium": 1, "low": 2}
+
+    rows = []
+    for key in WORKSTREAM_ORDER:
+        tasks_ws = groups.get(key, []) if isinstance(groups, dict) else []
+
+        total = len(tasks_ws)
+        done_count = 0
+        blocked_count = 0
+        review_count = 0
+        active_count = 0
+        for t in tasks_ws:
+            st = _coalesce_status(t)
+            if st == "done":
+                done_count += 1
+            else:
+                active_count += 1
+            if st == "blocked":
+                blocked_count += 1
+            if st == "review":
+                review_count += 1
+
+        def _next_candidate(task: dict[str, Any]) -> tuple[int, int, int]:
+            task_status = _coalesce_status(task)
+            if task_status == "done":
+                return (99, 99, int(task.get("id") or 10**18))
+            return (
+                status_rank_map.get(task_status, 50),
+                priority_rank.get(_normalize_priority(task.get("priority")), 3),
+                int(_safe_int(task.get("id")) or 10**18)
+            )
+
+        sorted_ws = sorted(tasks_ws, key=lambda t: _next_candidate(t))
+        next_up = None
+        for t in sorted_ws:
+            if _coalesce_status(t) != "done":
+                next_up = {
+                    "id": _safe_int(t.get("id")),
+                    "title": str(t.get("title") or f"Task {t.get('id')}").strip() or f"Task {t.get('id')}",
+                    "status": _coalesce_status(t),
+                    "priority": _normalize_priority(t.get("priority")),
+                }
+                break
+
+        milestones = []
+        if total:
+            for threshold in (25, 50, 75, 100):
+                needed = (total * threshold + 99) // 100
+                if done_count >= needed:
+                    milestones.append(threshold)
+
+        row = {
+            "key": key,
+            "label": WORKSTREAM_LABELS.get(key, key),
+            "priority": WORKSTREAM_PRIORITY.get(key, 999),
+            "total": total,
+            "done": done_count,
+            "active": active_count,
+            "blocked": blocked_count,
+            "review": review_count,
+            "progress": round((done_count * 100.0 / total), 2) if total else 0.0,
+            "nextUp": next_up,
+            "milestones": milestones,
+        }
+        rows.append(row)
+
+    attention_review = []
+    attention_blocked = []
+    attention_milestones: list[dict[str, Any]] = []
+
+    for row in rows:
+        for t in groups.get(row["key"], []):
+            st = _coalesce_status(t)
+            tid = _safe_int(t.get("id"))
+            if tid is None:
+                continue
+            item = {
+                "id": tid,
+                "title": str(t.get("title") or f"Task {tid}"),
+                "workstream": row["key"],
+            }
+            if st == "review":
+                attention_review.append(item)
+            elif st == "blocked":
+                b = str(t.get("blocker") or t.get("stuckReason") or "").strip()
+                if b and b.lower() != "none":
+                    item["blocker"] = b
+                    attention_blocked.append(item)
+
+        for threshold in row.get("milestones", []):
+            if row["done"] > 0:
+                attention_milestones.append({
+                    "workstream": row["key"],
+                    "label": row["label"],
+                    "threshold": threshold,
+                    "done": row["done"],
+                    "total": row["total"],
+                })
+
+    if not attention_milestones:
+        attention_milestones = []
+
+    return {
+        "generatedAt": utcnow_iso(),
+        "statusBuckets": status_buckets,
+        "streams": sorted(
+            rows,
+            key=lambda x: (int(x.get("priority", 999)), x.get("label", ""))
+        ),
+        "attention": {
+            "reviewTasks": attention_review,
+            "blockedWithBlocker": attention_blocked,
+            "milestones": attention_milestones,
+        },
+    }
+
+
 HTML = """<!doctype html>
 <html>
 <head>
@@ -2161,6 +2644,25 @@ class Handler(BaseHTTPRequestHandler):
         m_task_short = re.match(r"^/tasks/(\d+)$", path)
         if m_task_short:
             task_id = int(m_task_short.group(1))
+
+            tasks_payload = None
+            try:
+                tasks_payload = load_tasks()
+            except Exception:
+                tasks_payload = {"master": {"tasks": []}}
+            acceptance_payload = _build_parent_acceptance_items(task_id, tasks_payload)
+            is_parent_task = bool(acceptance_payload.get("isParent"))
+            acceptance_items = acceptance_payload.get("items") if isinstance(acceptance_payload.get("items"), list) else []
+            acceptance_card = _render_acceptance_checklist_html(task_id, acceptance_items) if is_parent_task else ""
+            child_summary = ""
+            if is_parent_task:
+                child_ids = acceptance_payload.get("children") or []
+                lines = []
+                for cid in child_ids:
+                    st = _task_status_from_record(cid, tasks_payload)
+                    lines.append(f"T{cid} ({st or 'unknown'})")
+                child_summary = ", ".join(lines)
+
             session_key = None
             session_file = None
 
@@ -2319,6 +2821,8 @@ class Handler(BaseHTTPRequestHandler):
                     f"{task_kicks_panel_html}"
                     f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Initial context (first user message)</div><div class='val ctx'>{context_txt}</div></div>"
                     f"<div class='card' style='flex:1;min-width:360px'><div class='label'>First explicit task marker excerpt</div><div class='val ctx'>{marker_excerpt_txt}</div></div>"
+                    f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Children</div><div class='val ctx'>{html.escape(child_summary or 'No children mapped')}</div></div>"
+                    f"{acceptance_card}"
                     "</div>"
                     f"<div class='muted' style='margin-top:6px'>sessionFile: {session_file_txt or '(not mapped)'} | scanned up to first ~1200 message lines for task marker</div>"
                     "</div>"
@@ -2328,10 +2832,31 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, body, "text/html; charset=utf-8")
                 return
 
-            # fallback to task page if session mapping missing
-            self.send_response(302)
-            self.send_header("Location", f"/?tab=tasks&taskId={task_id}")
-            self.end_headers()
+            # fallback to task details only when no session mapping is available.
+            if is_parent_task:
+                body = (
+                    "<!doctype html><html><head><meta charset='utf-8'/>"
+                    f"<title>Task {task_id} acceptance</title>"
+                    "<meta name='viewport' content='width=device-width, initial-scale=1'/>"
+                    "<style>html,body{margin:0;height:100%;font-family:ui-sans-serif,system-ui;color:#111827}"
+                    ".top{padding:10px 12px;border-bottom:1px solid #e5e7eb;background:#fff}"
+                    ".muted{color:#6b7280;font-size:12px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}"
+                    ".card{border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;background:#fafafa;min-width:260px;max-width:100%}"
+                    ".label{font-size:12px;color:#4b5563;margin-bottom:4px}.val{font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}.ok{color:#065f46}.bad{color:#991b1b}.ctx{max-height:220px;overflow:auto}</style>"
+                    "</head><body>"
+                    f"<div class='top'><b>Task {task_id}</b> <span class='muted'>Acceptance checklist (no active session mapping found)</span>"
+                    " <span class='muted' style='margin-left:10px'><a href='/' style='text-decoration:none'>← Back to dashboard</a></span></div>"
+                    "<div class='row' style='padding:10px'>"
+                    f"{acceptance_card}"
+                    f"<div class='card'><div class='label'>Child summary</div><div class='val ctx'>{html.escape(child_summary or 'No children mapped')}</div></div>"
+                    "</div>"
+                    "</body></html>"
+                ).encode("utf-8", errors="replace")
+                self._send(200, body, "text/html; charset=utf-8")
+            else:
+                self.send_response(302)
+                self.send_header("Location", f"/?tab=tasks&taskId={task_id}")
+                self.end_headers()
             return
         if path == "/app.js":
             body = APP_JS.read_bytes() if APP_JS.exists() else b"// missing app.js\n"
