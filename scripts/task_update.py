@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 
-TELEGRAM_TARGET = "-5270769777"
+TELEGRAM_TARGET = "1129753305"
 
 STATUS_EMOJI = {
     "pending": "\u23f3",

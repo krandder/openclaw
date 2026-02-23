@@ -30,7 +30,7 @@ const MAX_RETRIES = 3;
 const MAX_CHILD_RUNTIME_MS = 10 * 60 * 1000; // 10 minutes — kill hung children
 
 // --- Telegram notifications ---
-const TELEGRAM_TARGET = "-5270769777";
+const TELEGRAM_TARGET = "1129753305";
 
 function notifyTelegram(msg) {
   try {
