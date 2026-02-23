@@ -68,14 +68,14 @@
             "text",
             "image"
           ],
-          "contextWindow": 200000,
-          "maxTokens": 16384,
           "cost": {
             "input": 0,
             "output": 0,
             "cacheRead": 0,
             "cacheWrite": 0
-          }
+          },
+          "contextWindow": 200000,
+          "maxTokens": 16384
         },
         {
           "id": "claude-sonnet-4",
@@ -85,14 +85,14 @@
             "text",
             "image"
           ],
-          "contextWindow": 200000,
-          "maxTokens": 16384,
           "cost": {
             "input": 0,
             "output": 0,
             "cacheRead": 0,
             "cacheWrite": 0
-          }
+          },
+          "contextWindow": 200000,
+          "maxTokens": 16384
         }
       ]
     }

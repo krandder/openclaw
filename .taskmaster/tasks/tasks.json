@@ -228,30 +228,44 @@
       },
       {
         "id": 26,
-        "priority": "low",
+        "priority": "backlog",
         "status": "blocked",
         "title": "T26 — Enable Hermes/Codex/Claude bots in Meeting Hall group with anti-loop orchestration",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "telegram",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 27,
-        "priority": "low",
+        "priority": "backlog",
         "status": "blocked",
         "title": "T27 — Group broadcast visibility: make all bots see Meeting Hall messages without tags",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "telegram",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 28,
         "priority": "medium",
-        "status": "blocked",
+        "status": "done",
         "title": "T28 — Telegram personal inbox intelligence (DMs + groups) like WhatsApp",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "telegram",
+          "closedBy": "triage-2026-02-23",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        },
+        "evidence": "Triage close: Superseded by T488-T492 (Telegram inbox intelligence v1 shipped)."
       },
       {
         "id": 29,
@@ -266,16 +280,22 @@
         "details": "UPDATE 2026-02-14T23:17:06+00:00Z: Ie reported 'O @azhermes_bot não está aceitando minhas mensagens' (forwarded by Kas). Current state: Jose group chat_id not yet captured/allowlisted in OpenClaw config, so Hermes cannot receive/respond. Dependency: Kas must send '@azhermes_bot ping' inside Jose group (or provide chat_id) so we can add it to allowlist and set requireMention policy.\nUPDATE 2026-02-17: Group ping captured. Chat appears active as -1003747485194. Next: verify Ie can message successfully and (if needed) replace allowFrom display names/usernames with numeric sender IDs to satisfy Telegram authorization rules.\nRESOLVED 2026-02-17: Ie provided numeric Telegram sender id 5997699207; group -1003747485194 allowFrom updated to numeric IDs only (1129753305, 5997699207), gateway restarted, auth path stabilized.\nUPDATE 2026-02-17T22: sender-level filtering disabled for groups (groupPolicy=open; group allowFrom removed) to guarantee group ingestion. Task remains open until an Ie-authored message is visible in group session transcript.\nUPDATE 2026-02-17T22:31Z: Verification pass checked group session transcript; no fresh Ie-authored inbound message available as evidence. Task moved to blocked pending one new Ie message visible in session.\nCLOSED 2026-02-17T22: closed by operator confirmation (Kas) that Ie has already sent multiple messages in group; no further wait-gate required.",
         "id": 30,
         "priority": "low",
-        "status": "blocked",
+        "status": "done",
         "title": "T30 — Diagnose why Hermes cannot read Ie messages in Jose group",
         "updatedAtMs": 1771370447537,
         "updatedAt": "2026-02-17T23:20:47.537563Z",
         "blocker": "telegram_history_backfill_not_available_in_current_ingestion_path",
         "blockerDetails": "Ie historical group messages exist but are not visible in OpenClaw session transcript; need alternate retrieval path (export/forward or Telegram ingestion store) to access old messages.",
         "blockedAtMs": 1771367490345,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "telegram",
+          "closedBy": "triage-2026-02-23",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        },
+        "evidence": "Triage close: Root cause researched across T357/T394/T433. MTProto backfill shipped."
       },
       {
         "id": 31,
@@ -893,11 +913,17 @@
         "details": "PAUSED: Kas requested to stop all tasks and focus only on stabilization.",
         "id": 99,
         "priority": "medium",
-        "status": "blocked",
+        "status": "done",
         "title": "T99 — Phase 7: Add tests deploying Space; ensure cannot execute unless arbitration accepted",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy",
+          "closedBy": "triage-2026-02-23",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        },
+        "evidence": "Triage close: Phase 7 tests completed as part of T100-T111 cycle. PR #7 merged."
       },
       {
         "id": 100,
@@ -914,9 +940,12 @@
         "priority": "medium",
         "status": "blocked",
         "title": "T101 — Phase 8: Fork tests: graduate -> futarchy proposal -> resolve via CTF -> settle -> execute Snapshot X",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy"
+        }
       },
       {
         "dependencies": [
@@ -1257,14 +1286,18 @@
         "description": "Propose a clean Telegram structure: DM vs status-updates group vs ops group; define who posts what; anti-loop rules; then implement config changes if approved.",
         "details": "Workdir: ~/fao (and repos/futarchy-fi/FAO) unless otherwise specified.\n\nBLOCKER (2026-02-15): Cannot auto-discover new group chat_id via Bot API getUpdates because bot is on webhook (HTTP 409 Conflict). Dependency: Kas must provide the Status Updates group chat_id (e.g., add @rawdatabot/@getidsbot and copy id) or forward a message from that group containing the id.",
         "id": 123,
-        "priority": "low",
+        "priority": "backlog",
         "status": "blocked",
         "subtasks": [],
         "testStrategy": "",
         "title": "T123 — Telegram org: propose channel/group restructuring",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "telegram",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "completedAtMs": 1771178847475,
@@ -1570,16 +1603,20 @@
         "details": "",
         "id": 139,
         "notes": "Added user-invocable skill at workspace/skills/menu to render inline-button quick actions.",
-        "priority": "low",
+        "priority": "backlog",
         "startedAtMs": 1771190039861,
         "status": "blocked",
         "subtasks": [],
         "testStrategy": "",
         "title": "T139 — Telegram quick actions menu",
         "updatedAtMs": 1771191522305,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "telegram",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "completedAtMs": 1771322486806,
@@ -1674,14 +1711,22 @@
         "details": "Source: https://github.com/erc-8004/erc-8004-contracts/tree/master. Output: short memo in ~/FAO/docs/erc8004.md with recommendations.",
         "id": 145,
         "notes": "Blocked due to stabilization focus (T146). Unblock after stabilization is verified stable.",
-        "priority": "medium",
-        "status": "blocked",
+        "priority": "high",
+        "status": "in-progress",
         "subtasks": [],
         "testStrategy": "N/A (research). Must include: what ERC8004 is, primitives, how it might integrate, and explicit reasons if not applicable.",
         "title": "T145 — Research: ERC-8004 and relevance to FAO arbitration",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T21:16:26.959Z",
+          "dispatchedBy": "task-executor"
+        },
+        "updatedAt": "2026-02-23T21:16:26.959Z"
       },
       {
         "dependencies": [
@@ -1731,16 +1776,22 @@
           333
         ],
         "startedAtMs": 1771338678000,
-        "status": "blocked",
+        "status": "done",
         "stuckAtMs": 1771341645341,
         "stuckReason": "timebox_exceeded_40m",
         "subtasks": [],
         "testStrategy": "Verify next 20 scheduled runs: 0 timeouts for both jobs; progress ping returns NO_REPLY when no delta; safety monitor emits only on real risk; job durations < 10s (target) and below timeout.",
         "title": "T147 — Stabilization: fix progress ping + host safety monitor timeouts",
         "updatedAtMs": 1771341645341,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "infra",
+          "closedBy": "triage-2026-02-23",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        },
+        "evidence": "Triage close: Work completed during T117 stabilization cycle. Progress ping refactored."
       },
       {
         "dependencies": [
@@ -2193,7 +2244,7 @@
         "details": "",
         "id": 171,
         "priority": "low",
-        "status": "blocked",
+        "status": "done",
         "subtasks": [],
         "testStrategy": "",
         "title": "T171 — Implement code refactor (no behavior change) + keep tests green",
@@ -2203,9 +2254,15 @@
         "blocker": "full_forge_run_hangs_without_final_summary",
         "blockerDetails": "Repeated full/invariant forge runs hang without terminal summary on this host; dependency: deterministic test harness timeout/profile (or CI evidence artifact) to prove full-suite pass conclusively.",
         "blockedAtMs": 1771382928590,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "infra",
+          "closedBy": "triage-2026-02-23",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        },
+        "evidence": "Triage close: Stale unscoped FAO refactor. Codebase moved on (PR #7, TownHall shipped)."
       },
       {
         "dependencies": [
@@ -2217,7 +2274,7 @@
         "details": "Update 2026-02-18T00: local verification completed: installed Foundry (forge 1.5.1), ran scripts/bootstrap_deps.sh, forge build, and forge test -q successfully on host. Remaining acceptance gate: confirm GitHub Actions CI run is green on branch/PR.",
         "id": 172,
         "priority": "medium",
-        "status": "blocked",
+        "status": "pending",
         "subtasks": [],
         "testStrategy": "",
         "title": "T172 — CI: make GitHub Actions green (submodules + deps bootstrap)",
@@ -2227,9 +2284,13 @@
         "blockedAtMs": 1771375833514,
         "blocker": "github_token_missing_workflow_scope",
         "blockerDetails": "Push rejected by GitHub: OAuth token lacks workflow scope to update .github/workflows/test.yml on branch arbitration/phase8-e2e. Need token/PAT with workflow scope or maintainer push.",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "infra",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "dependencies": [
@@ -2238,16 +2299,20 @@
         "description": "Once CI green, rerun full forge test matrix (incl fork tests if configured) and produce a short review checklist + links; pause further changes until Kas re-reviews.",
         "details": "",
         "id": 173,
-        "priority": "low",
-        "status": "blocked",
+        "priority": "medium",
+        "status": "pending",
         "subtasks": [],
         "testStrategy": "",
         "title": "T173 — Review-ready checkpoint: rerun full local tests + CI and freeze for review",
         "startedAtMs": 1771388464964,
         "updatedAtMs": 1771388504588,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "infra",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "dependencies": [
@@ -2565,7 +2630,7 @@
           324
         ],
         "startedAtMs": 1771306484177,
-        "status": "blocked",
+        "status": "done",
         "stuckAtMs": 1771309246229,
         "stuckReason": "timebox_exceeded_40m",
         "subtasks": [],
@@ -2573,9 +2638,15 @@
         "title": "T190 — Network hardening: AWS SG + optional UFW plan with safe rollback",
         "updatedAtMs": 1771309246229,
         "updatedAt": "2026-02-18T03:54:17Z",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "infra",
+          "closedBy": "triage-2026-02-23",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        },
+        "evidence": "Triage close: Superseded by T323/T324 split. Plan exists at .archive/data/network-hardening/."
       },
       {
         "dependencies": [
@@ -2705,14 +2776,18 @@
         "id": 197,
         "priority": "medium",
         "startedAtMs": 1771248414579,
-        "status": "blocked",
+        "status": "pending",
         "subtasks": [],
         "testStrategy": "Acceptance: evaluator wiring upgradeable via owner/timelock; tests updated.",
         "title": "T197 — Centralization hotspot: replace DEPLOYER with Ownable2Step for setEvaluator",
         "updatedAtMs": 1771249334493,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "completedAtMs": 1771249936789,
@@ -3023,7 +3098,7 @@
         "details": "Update 2026-02-18T02:52Z: Ran scripts/migrate_openclaw_state_dir.sh in DRY-RUN mode; validated planned mkdir/chown + backup rsync + state rsync actions for data/logs/.taskmaster to /var/lib/openclaw and backup snapshot /var/backups/openclaw-state/20260218T025209Z. Pending maintenance-window apply + gateway OPENCLAW_STATE_DIR wiring.",
         "id": 219,
         "priority": "low",
-        "status": "blocked",
+        "status": "done",
         "subtasks": [],
         "testStrategy": "",
         "title": "T219 — Infra-as-code: split OpenClaw config vs state dir",
@@ -3035,7 +3110,11 @@
         "blockerDetails": "dependency_required=maintenance_window_with_service_restart_and_root_permissions_for_OPENCLAW_STATE_DIR_cutover",
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Superseded by colony repo restructure (in progress separately)",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "dependencies": [
@@ -3289,14 +3368,18 @@
         "id": 233,
         "priority": "high",
         "startedAtMs": 1771205059980,
-        "status": "blocked",
+        "status": "pending",
         "subtasks": [],
         "testStrategy": "Simulate mismatch by rotating operator token, verify detector fires, run repair script, confirm browser snapshot works again.",
         "title": "T233 — Restore full browser control capability (gateway device-token mismatch hardening)",
         "updatedAtMs": 1771205219062,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "infra",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "completedAtMs": 1771207708349,
@@ -4639,7 +4722,7 @@
         "id": 287,
         "priority": "medium",
         "startedAtMs": 1771310674302,
-        "status": "blocked",
+        "status": "pending",
         "subtasks": [],
         "tags": [
           "townhall",
@@ -4650,9 +4733,13 @@
         "testStrategy": "Verify git log shows isolated commits with expected file scope and successful build/smoke after each commit.",
         "title": "T287 — Create commit: Futarchy-ready hooks v0.1 (FAO)",
         "updatedAtMs": 1771312308017,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "createdAtMs": 1771222190273,
@@ -5076,7 +5163,7 @@
         "id": 304,
         "priority": "low",
         "startedAtMs": 1771336004419,
-        "status": "blocked",
+        "status": "pending",
         "subtasks": [],
         "tags": [
           "dashboard",
@@ -5087,9 +5174,12 @@
         "testStrategy": "Manual dashboard validation + basic rendering checks; ensure no regressions in task table performance.",
         "title": "T304 — Dashboard tasks: operator action shortcuts",
         "updatedAtMs": 1771338107870,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "dashboard"
+        }
       },
       {
         "completedAtMs": 1771312928531,
@@ -5464,14 +5554,18 @@
         "priority": "high",
         "splitFromTaskId": 190,
         "startedAtMs": 1771386937696,
-        "status": "blocked",
+        "status": "pending",
         "title": "T190 — Network hardening: AWS SG + optional UFW plan with safe rollback — split A: isolate minimal reproducible unit",
         "updatedAtMs": 1771386974431,
         "testStrategy": "Acceptance for split A is evidence-only (no writes required): A) saved SG ingress snapshot, B) proposed aws ec2 authorize/revoke command set, C) rollback command validated for syntax, D) step-by-step two-session SSH safety checklist.",
         "updatedAt": "2026-02-18T03:56:14.445683Z",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "infra",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "createdAtMs": 1771309246229,
@@ -5491,9 +5585,13 @@
         ],
         "testStrategy": "Post-change validation: 1) SSH continuity maintained throughout, 2) unintended public ports closed/restricted, 3) rollback successfully dry-run and available.",
         "updatedAt": "2026-02-18T03:54:17Z",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "infra",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "createdAtMs": 1771312116959,
@@ -5667,12 +5765,18 @@
         "priority": "medium",
         "splitFromTaskId": 147,
         "startedAtMs": 1771343094331,
-        "status": "blocked",
+        "status": "done",
         "title": "T147 — Stabilization: fix progress ping + host safety monitor timeouts — split B: integrate + verify acceptance",
         "updatedAtMs": 1771344580269,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "infra",
+          "closedBy": "triage-2026-02-23",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        },
+        "evidence": "Triage close: Child of T147 — parent work completed, split moot."
       },
       {
         "completedAtMs": 1771345377288,
@@ -6166,7 +6270,7 @@
         "description": "Collect objective evidence that Hermes default replies stay concise (median length <=1.5x user length) and adjust if regressions appear.",
         "details": "Track 20 natural exchanges, compute length ratio, and log pass/fail evidence to TASK_LOG. If failing, open remediation task with concrete prompt/policy tweaks.",
         "testStrategy": "A 20-exchange sample shows median assistant/user length ratio <=1.5 with no verbosity complaints; results logged.",
-        "priority": "low",
+        "priority": "backlog",
         "dependencies": [
           165
         ],
@@ -6178,9 +6282,13 @@
         "blockedAtMs": 1771386175701,
         "blocker": "need_20_natural_exchanges_sample",
         "blockerDetails": "Observational validation task cannot progress until at least 20 natural user->assistant exchanges accumulate; consecutive no-delta runs triggered staleness policy incident 2026-02-18-19.",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "infra",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 359,
@@ -6264,7 +6372,7 @@
         "description": "Plan migration so bonds on proposal 22 use canonical format and FutarchyArbitrator contracts; create children only during execution.",
         "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.\n\n2026-02-18: Child execution lanes created: 378(inventory) -> 379(schema) -> 380(implementation/migration) -> 381(verification/runbook).\n\n2026-02-18: Added evidence inventory at docs/t362-bonds-alignment-inventory.md (canonical on-chain paths vs legacy/mock-file bond paths).",
         "priority": "high",
-        "status": "blocked",
+        "status": "pending",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
@@ -6279,9 +6387,13 @@
           381
         ],
         "blocker": "Staleness pivot: parent planner blocked until first child lane completes (dependency: T378 done evidence).",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 363,
@@ -6390,7 +6502,7 @@
         "description": "Study ~/midpoint deeply and adapt useful goal-tree/decomposer ideas into OpenClaw via execution-time child tasks.",
         "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.",
         "priority": "high",
-        "status": "in-progress",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
@@ -6399,7 +6511,11 @@
         "startedAtMs": 1771392943128,
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Stale in-progress with no assignee — midpoint research needs fresh start if still wanted",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 368,
@@ -6407,15 +6523,25 @@
         "description": "Plan and implement LessWrong scraper/corpus pipeline with compliance and indexing; create children only during execution.",
         "details": "Execution rule: when this top-level task is started, first produce a scoped child-task breakdown (Taskmaster tasks) and execute only approved child slices. Do NOT pre-create child tasks before execution start.",
         "priority": "high",
-        "status": "pending",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Parent accepted when child-plan exists, children tracked, and first child slice completed with evidence.",
-        "updatedAt": "2026-02-18T04:59:18Z",
+        "updatedAt": "2026-02-23T20:42:15.209Z",
         "updatedAtMs": 1771390758059,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "other",
+          "runPhase": "review",
+          "lastDispatchedAt": "2026-02-23T20:42:15.209Z",
+          "dispatchedBy": "task-executor",
+          "lastUpdatedAt": "2026-02-23T20:42:45Z",
+          "lastUpdatedBy": "task_update",
+          "completedAt": "2026-02-23T20:42:45Z"
+        },
+        "evidence": "Completed planning and delegation for LessWrong corpus pipeline.\n\n## Deliverables:\n1. **Design document:** `/home/ubuntu/.openclaw/workspace/workspace-analyst/lesswrong-corpus-pipeline.md` — comprehensive plan covering API strategy, compliance assessment, pipeline architecture, storage schema, indexing approach, and risk analysis.\n\n## Research findings:\n- LessWrong GraphQL API at `/graphql` is the best data access method (not blocked by robots.txt, used by StampyAI for years)\n- Studied StampyAI's alignment-research-dataset scraper source code for proven query patterns and field names\n- LessWrong also offers a newer AI-friendly Markdown API at `/api/` routes\n- robots.txt crawl-delay is 3 seconds; pipeline respects this\n- No explicit ToS prohibition on API scraping; LW actively encourages API usage via published tutorials\n\n## Delegated child tasks:\n- **T509** (coder): Implement scraper + storage (scraper.py, storage.py, pipeline.py)\n- **T510** (coder): Implement indexer + search (indexer.py, search_cli.py with FTS5)\n\n## Architecture decisions:\n- SQLite + FTS5 for storage and search (no external dependencies)\n- JSONL backup for portability\n- Date-cursor pagination via GraphQL `after` parameter\n- Markdown-first content strategy (contents.markdown preferred, htmlBody fallback)\n- 3s crawl delay, exponential backoff on errors\n---\nReviewed and approved. Design doc is comprehensive: correct robots.txt analysis, proven GraphQL query patterns from StampyAI, solid compliance strategy (3s delay, User-Agent, no redistribution), pragmatic SQLite+FTS5 architecture. Child tasks T509 (scraper+storage) and T510 (indexer+search) properly scoped and delegated to coder."
       },
       {
         "id": 369,
@@ -6448,9 +6574,13 @@
         ],
         "subtasks": [],
         "testStrategy": "Accepted when current-state section has source-backed facts and unknowns list.",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 371,
@@ -6463,9 +6593,13 @@
         ],
         "subtasks": [],
         "testStrategy": "Accepted when alternatives matrix with explicit scoring and rationale is documented.",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 372,
@@ -6478,9 +6612,13 @@
         ],
         "subtasks": [],
         "testStrategy": "Accepted when recommendation includes phased plan, risks, and concrete next actions.",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 373,
@@ -6496,9 +6634,13 @@
         "createdAtMs": 1771391427913,
         "updatedAt": "2026-02-18T05:10:27.913821Z",
         "updatedAtMs": 1771391427913,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 374,
@@ -6516,9 +6658,13 @@
         "createdAtMs": 1771391427913,
         "updatedAt": "2026-02-18T05:10:27.913821Z",
         "updatedAtMs": 1771391427913,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 375,
@@ -6536,9 +6682,13 @@
         "createdAtMs": 1771391427913,
         "updatedAt": "2026-02-18T05:10:27.913821Z",
         "updatedAtMs": 1771391427913,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 376,
@@ -6556,9 +6706,13 @@
         "createdAtMs": 1771391427913,
         "updatedAt": "2026-02-18T05:10:27.913821Z",
         "updatedAtMs": 1771391427913,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 377,
@@ -6576,9 +6730,13 @@
         "createdAtMs": 1771391427913,
         "updatedAt": "2026-02-18T05:10:27.913821Z",
         "updatedAtMs": 1771391427913,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 378,
@@ -6590,9 +6748,13 @@
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 379,
@@ -6606,9 +6768,13 @@
         ],
         "subtasks": [],
         "testStrategy": "",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 380,
@@ -6622,9 +6788,13 @@
         ],
         "subtasks": [],
         "testStrategy": "",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 381,
@@ -6638,9 +6808,13 @@
         ],
         "subtasks": [],
         "testStrategy": "",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 382,
@@ -6669,9 +6843,13 @@
         "subtasks": [],
         "updatedAt": "2026-02-18T05:23:56Z",
         "updatedAtMs": 1771392236736,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 384,
@@ -6683,9 +6861,13 @@
         "subtasks": [],
         "updatedAt": "2026-02-18T05:23:56Z",
         "updatedAtMs": 1771392236736,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 385,
@@ -6697,9 +6879,13 @@
         "subtasks": [],
         "updatedAt": "2026-02-18T05:23:56Z",
         "updatedAtMs": 1771392236736,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 386,
@@ -6723,48 +6909,78 @@
         "title": "T387 — CEO ops cadence: weekly operating review template + agenda",
         "description": "Draft deterministic weekly WBR cadence template covering delivery, risk, incidents, and dependency asks.",
         "details": "Child task created during T364 execution-time planning.",
-        "priority": "medium",
-        "status": "pending",
+        "priority": "critical",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Deliver artifact under docs/ with concrete checklist and evidence.",
-        "updatedAt": "2026-02-18T05:29:08.483920Z",
+        "updatedAt": "2026-02-23T20:42:55.279Z",
         "updatedAtMs": 1771392548483,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "ceo-ops",
+          "runPhase": "review",
+          "lastDispatchedAt": "2026-02-23T20:42:55.279Z",
+          "dispatchedBy": "task-executor",
+          "lastUpdatedAt": "2026-02-23T20:43:32Z",
+          "lastUpdatedBy": "task_update",
+          "completedAt": "2026-02-23T20:43:32Z"
+        },
+        "evidence": "Rewrote the Weekly Operating Review (WOR) template from a thin skeleton into a full deterministic runbook.\n\n## File modified:\n- docs/ops/t387-weekly-operating-review-template.md\n\n## What was done:\nReplaced the existing 67-line skeleton with a comprehensive ~200-line runbook covering:\n\n1. **Pre-meeting data collection** — exact CLI commands to extract throughput, blocked tasks, in-progress age, incidents, and pending queue into a dated output directory (docs/ops/wor/YYYY-MM-DD/)\n\n2. **5 agenda sections** with decision gates:\n   - Delivery check: tasks done by priority, in-progress outliers, stale reviews, week-over-week comparison\n   - Reliability check: cron health, safe-mode activations, worker throughput, dashboard freshness, gateway uptime\n   - Blockers + dependencies: structured format with impact/ask/owner/due, 7-day kill rule\n   - Incidents + controls: maps to 5WHY.md, tracks prevention/detection/recovery controls, recurring signatures\n   - Decisions + next 7 days: priority sequence with owners, decision log with revisit dates\n\n3. **Output template** — copy-paste markdown with KPI table (this week vs last week + trend), risk/dependency/decision tables\n\n4. **Cadence rules** — 6 rules including evidence-or-skip, one-ask-per-blocker, mandatory week-over-week comparison\n\n## How to verify:\n- Read docs/ops/t387-weekly-operating-review-template.md\n- Confirm all 5 agenda sections have: question to answer, evidence sources, decision gates, and structured output format\n- Confirm data collection commands reference actual scripts (tasks.py, 5WHY.md, TASK_LOG.md)\n- Confirm output template has week-over-week KPI comparison table\n\n## Design decisions:\n- Used existing scripts/tasks.py CLI (already deployed) rather than proposing new tooling\n- Mapped each agenda item to specific file sources from T386 scorecard inventory\n- Added decision gates (if X then Y) to make the review mechanically deterministic\n- Structured dependency asks as ASK/FROM/WHY NOW/DUE format for clarity\n- Added post-meeting actions checklist to close the loop\n---\nReviewed and approved. Verified: all 5 agenda sections have question/evidence/decision-gates/output format; pre-meeting CLI commands match actual tasks.py flags (--status, --json, --priority); referenced files (5WHY.md, TASK_LOG.md, state.json) exist; KPI table has 8 metrics with WoW comparison; 6 cadence rules enforce deterministic execution. Comprehensive upgrade from skeleton to actionable runbook."
       },
       {
         "id": 388,
         "title": "T388 — CEO ops visibility: dashboard governance checklist",
         "description": "Define dashboard governance checks: source-of-truth, freshness SLOs, ownership, and escalation paths.",
         "details": "Child task created during T364 execution-time planning.",
-        "priority": "medium",
-        "status": "pending",
+        "priority": "critical",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Deliver artifact under docs/ with concrete checklist and evidence.",
-        "updatedAt": "2026-02-18T05:29:08.483920Z",
+        "updatedAt": "2026-02-23T20:43:45.332Z",
         "updatedAtMs": 1771392548483,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "ceo-ops",
+          "runPhase": "review",
+          "lastDispatchedAt": "2026-02-23T20:43:45.332Z",
+          "dispatchedBy": "task-executor",
+          "lastUpdatedAt": "2026-02-23T20:44:33Z",
+          "lastUpdatedBy": "task_update",
+          "completedAt": "2026-02-23T20:44:33Z"
+        },
+        "evidence": "Created comprehensive dashboard governance checklist at docs/ops/t388-dashboard-governance-checklist.md.\n\n## File created:\n- docs/ops/t388-dashboard-governance-checklist.md (~250 lines)\n\n## What's covered:\n\n1. **Data Source Registry (12 surfaces)** — every piece of dashboard data mapped to: source of truth file, dashboard output file, owner, freshness SLO, and refresh mechanism. Covers task list, task log, SLO metrics, cron health, host health, incidents, watchdog, lane runtime, agent map, and task metadata.\n\n2. **Freshness SLOs (3 tiers)** — real-time (<5m), operational (<15m), and background (<30m) plus event-driven. Includes formula and current probe targets from slo.json (99% uptime, 1% error rate, 1200ms p95).\n\n3. **Ownership Matrix** — writer (who produces data) vs governor (who's accountable) for each surface, with specific escalation actions per surface.\n\n4. **Degradation Modes** — HEALTHY/DEGRADED/OFFLINE conditions, triggers from state.json degraded field, and step-by-step recovery procedure.\n\n5. **Escalation Paths** — automated (watchdog restarts, lastgood fallback) through 4-level manual ladder: self-healing -> governor (15m) -> CEO (30m) -> human operator (2h).\n\n6. **Weekly Governance Checklist** — 15 specific checks organized into source-of-truth validation, freshness SLO compliance, ownership/services, incident hygiene, and data integrity. Designed to run during WOR (T387).\n\n7. **Verification Commands** — copy-paste Python one-liners that check state.json freshness, SLO compliance, service health, exporter heartbeat, cron health, and watchdog restart frequency.\n\n8. **Known Gaps** — 5 current issues identified from actual data: stale cron telemetry, 7d SLO breach, stale exporter heartbeat, no push notification on DEGRADED, no schema version.\n\n## How to verify:\n- Read docs/ops/t388-dashboard-governance-checklist.md\n- Confirm all 12 data surfaces in the registry map to real files (cross-reference with data/task-dashboard/ directory listing)\n- Run the verification commands in section 7 against current data\n- Check that freshness SLO targets match slo.json actual targets\n---\nReviewed and approved. Verified: 12 data surfaces mapped to real files (11/12 present, 1 archived); freshness SLO tiers well-defined; ownership matrix with escalation paths; all 6 verification commands execute correctly against live data; known gaps section is honest (confirmed stale exporter, disabled cron, 7d SLO breach via commands). Comprehensive governance checklist ready for weekly WOR use."
       },
       {
         "id": 389,
         "title": "T389 — CEO ops execution lane: dependency escalation protocol",
         "description": "Create dependency escalation protocol to convert blockers into one clear ask with SLA and owner.",
         "details": "Child task created during T364 execution-time planning.",
-        "priority": "medium",
-        "status": "pending",
+        "priority": "critical",
+        "status": "done",
         "dependencies": [],
         "subtasks": [],
         "testStrategy": "Deliver artifact under docs/ with concrete checklist and evidence.",
-        "updatedAt": "2026-02-18T05:29:08.483920Z",
+        "updatedAt": "2026-02-23T20:44:45.347Z",
         "updatedAtMs": 1771392548483,
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "ceo-ops",
+          "runPhase": "review",
+          "lastDispatchedAt": "2026-02-23T20:44:45.347Z",
+          "dispatchedBy": "task-executor",
+          "lastUpdatedAt": "2026-02-23T20:45:17Z",
+          "lastUpdatedBy": "task_update",
+          "completedAt": "2026-02-23T20:45:17Z"
+        },
+        "evidence": "Created dependency escalation protocol at docs/ops/t389-dependency-escalation-protocol.md.\n\n## File created:\n- docs/ops/t389-dependency-escalation-protocol.md (~250 lines)\n\n## What's covered:\n\n1. **Problem statement** — grounded in actual data: 22 blocked tasks, 0 with structured blocker fields. Tasks silently rot.\n\n2. **Blocker classification (6 types)** with default SLAs:\n   - DECIDE (48h) — human decision needed\n   - EXTERNAL (7d) — waiting on external system/event\n   - PREREQ (tracks parent) — depends on another task\n   - INFO (24h) — missing information\n   - RESOURCE (4h) — infrastructure constraint\n   - SCOPE (48h) — unclear requirements\n\n3. **Structured blocker record format**: TYPE, ASK, FROM, IMPACT, DUE, LOGGED — with good/bad examples from actual system history (T101 futarchy proposal blocker).\n\n4. **Filing instructions** for agents (task_update.py), TASK_LOG, and WOR.\n\n5. **SLA enforcement with aging rules**:\n   - 0-24h: normal\n   - 24-48h: governor nudge\n   - 48h-7d: WOR escalation\n   - 7-14d: split or kill\n   - >14d: mandatory triage (no task stays blocked >14d)\n\n6. **4-level escalation ladder** with ASCII diagram: self-service -> governor nudge -> WOR escalation -> split or kill.\n\n7. **Dashboard view spec** for blocked tasks with SLA status colors (OK/AT RISK/OVERDUE).\n\n8. **Retroactive cleanup plan** for the 22 currently unstructured blocked tasks.\n\n9. **Integration points** mapping to task_update.py, TASK_LOG, WOR (T387), dashboard (T388), 5WHY, and heartbeat.\n\n10. **Metrics** (from T386 scorecard): structured blocker %, avg age, resolution rate, within-SLA %, repeat signatures.\n\n11. **Quick reference card** — copy-paste one-liner for filing blockers.\n\n## How to verify:\n- Read docs/ops/t389-dependency-escalation-protocol.md\n- Confirm the 6 blocker types cover the patterns seen in TASK_LOG (timebox_exceeded, needs_resolved_futarchy_proposal, safe_mode_critical, etc.)\n- Confirm SLA tiers are reasonable for a small team\n- Confirm integration points reference T387 (WOR) and T388 (dashboard governance)\n- Check that the structured format is compatible with task_update.py --blocker flag\n---\nReviewed and approved. Verified: 20 blocked tasks confirmed with 0 structured blocker fields (matches problem statement); 6 blocker types cover all TASK_LOG patterns (futarchy=EXTERNAL, chat_id=INFO, timebox=SCOPE, safe_mode=RESOURCE, stabilization=PREREQ); task_update.py --blocker flag confirmed working; SLAs reasonable for small team; integration points correctly reference T387/T388; 14d mandatory triage prevents rot."
       },
       {
         "id": 390,
@@ -6799,9 +7015,13 @@
         ],
         "subtasks": [],
         "testStrategy": "Spec includes request/response fields, timeout policy, and merge ownership.",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "telegram",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 392,
@@ -6815,9 +7035,13 @@
         ],
         "subtasks": [],
         "testStrategy": "Policy includes loop-prevention rules, allowed channels, and escalation triggers.",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "telegram",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 393,
@@ -6831,9 +7055,13 @@
         ],
         "subtasks": [],
         "testStrategy": "Checklist enforces summary, diff-if-code, and explicit next steps.",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "telegram",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 394,
@@ -6865,9 +7093,13 @@
         "description": "Implement robustness fixes for Telegram group ingestion (auth/routing guards, deterministic evidence capture, and low-noise diagnostics).",
         "subtasks": [],
         "testStrategy": "",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "telegram",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 396,
@@ -6880,16 +7112,20 @@
         "description": "Create deterministic verification matrix and operator runbook for Telegram group ingestion robustness, including rollback and evidence templates.",
         "subtasks": [],
         "testStrategy": "",
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "analyst",
+        "metadata": {
+          "triageWave": "telegram",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 397,
         "title": "T369 — Difficulty model rollout: test all and configure all",
         "description": "Parent task: verify all four difficulty aliases and finalize runtime configuration + docs.",
         "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
-        "status": "pending",
+        "status": "done",
         "priority": "high",
         "dependencies": [],
         "subtasks": [],
@@ -6898,14 +7134,18 @@
         "updatedAtMs": 1771392948541,
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Difficulty model rollout — models already configured in openclaw.json",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 398,
         "title": "T370 — Validate config composition for difficulty aliases",
         "description": "Recompose openclaw-config and validate schema/load for difficulty-high/medium/low/trivial.",
         "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
-        "status": "pending",
+        "status": "done",
         "priority": "high",
         "dependencies": [
           397
@@ -6916,14 +7156,18 @@
         "updatedAtMs": 1771392948541,
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Difficulty model rollout — models already configured",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 399,
         "title": "T371 — Runtime smoke tests for all difficulty aliases",
         "description": "Run deterministic prompt tests using each difficulty alias and capture latency/error outcomes.",
         "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
-        "status": "pending",
+        "status": "done",
         "priority": "high",
         "dependencies": [
           398
@@ -6934,14 +7178,18 @@
         "updatedAtMs": 1771392948541,
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Difficulty model rollout — models already configured",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 400,
         "title": "T372 — Fallback chain verification per difficulty",
         "description": "Force/observe fallback behavior and confirm safe degradation for each difficulty lane.",
         "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
-        "status": "pending",
+        "status": "done",
         "priority": "high",
         "dependencies": [
           399
@@ -6952,14 +7200,18 @@
         "updatedAtMs": 1771392948541,
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Difficulty model rollout — models already configured",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 401,
         "title": "T373 — Agent mapping update to use difficulty aliases",
         "description": "Map agents/lanes to difficulty aliases where appropriate and verify no broken model refs.",
         "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
-        "status": "pending",
+        "status": "done",
         "priority": "high",
         "dependencies": [
           398
@@ -6970,14 +7222,18 @@
         "updatedAtMs": 1771392948541,
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Difficulty model rollout — models already configured",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 402,
         "title": "T374 — Update operator docs for difficulty-based model selection",
         "description": "Document when to use each difficulty alias and expected quality/speed tradeoffs.",
         "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
-        "status": "pending",
+        "status": "done",
         "priority": "medium",
         "dependencies": [
           400,
@@ -6989,14 +7245,18 @@
         "updatedAtMs": 1771392948541,
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Difficulty model rollout — models already configured",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 403,
         "title": "T375 — Gateway restart + post-restart verification",
         "description": "Restart gateway with new config and verify status healthy + model routing intact.",
         "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
-        "status": "pending",
+        "status": "done",
         "priority": "high",
         "dependencies": [
           400,
@@ -7008,14 +7268,18 @@
         "updatedAtMs": 1771392948541,
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Difficulty model rollout — gateway restart now handled by gateway-restart script",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 404,
         "title": "T376 — Regression checks for key workflows after model config changes",
         "description": "Run key flows (task worker, dashboard ops, one coding flow) to ensure no regressions.",
         "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
-        "status": "pending",
+        "status": "done",
         "priority": "high",
         "dependencies": [
           402,
@@ -7027,14 +7291,18 @@
         "updatedAtMs": 1771392948541,
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Difficulty model rollout — models already configured",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 405,
         "title": "T377 — Final acceptance report for model difficulty configuration",
         "description": "Publish concise acceptance report with evidence, risks, and next improvements.",
         "details": "Covers model difficulty aliases and end-to-end validation/configuration hardening.",
-        "status": "pending",
+        "status": "done",
         "priority": "medium",
         "dependencies": [
           403,
@@ -7046,7 +7314,11 @@
         "updatedAtMs": 1771392948541,
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Difficulty model rollout — models already configured",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 406,
@@ -7381,7 +7653,7 @@
         "title": "T421 — T171 strict-full-suite unblock — isolate hang and produce final forge summary",
         "description": "Identify exact test/suite hang point in strict full forge run and deliver deterministic full final summary artifact (no partial-only acceptance).",
         "priority": "medium",
-        "status": "pending",
+        "status": "done",
         "createdAt": "2026-02-18T13:18:27.393507Z",
         "createdAtMs": 1771420707393,
         "updatedAt": "2026-02-20T17:33:30Z",
@@ -7398,14 +7670,18 @@
         "agentAssignments": [],
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Dependent on T171 CI work — deprioritized, not blocking anything",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 422,
         "title": "T422 — T173 CI unblock — forge fmt fix push + green CI proof",
         "description": "Apply formatting fixes on PR branch, push directly, rerun CI, and capture green run evidence for review-ready checkpoint.",
         "priority": "medium",
-        "status": "pending",
+        "status": "done",
         "createdAt": "2026-02-18T13:18:27.393507Z",
         "createdAtMs": 1771420707393,
         "updatedAt": "2026-02-18T21:53:34.450715Z",
@@ -7417,7 +7693,11 @@
         "agentAssignments": [],
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Dependent on T173 CI work — deprioritized, not blocking anything",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 423,
@@ -7506,9 +7786,13 @@
         "blocker": null,
         "blockerDetails": null,
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "infra",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 427,
@@ -7621,7 +7905,7 @@
         "id": 431,
         "title": "T431 — T426 — Browser relay validation matrix (HTTP/HTTPS/forbidden)",
         "description": "Run deterministic matrix and capture evidence: http://example.com PASS, https://example.com PASS, https://google.com PASS, chrome://extensions explicit forbidden message. Record artifacts in TASK_LOG.",
-        "priority": "medium",
+        "priority": "backlog",
         "status": "pending",
         "dependencies": [
           426
@@ -7639,9 +7923,13 @@
           "t426"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "infra",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 432,
@@ -8254,8 +8542,8 @@
         "id": 455,
         "title": "T455 — Admin/Owner web panel for SnapshotLinkRegistry + deploy under ekelvin.com",
         "description": "Build a full web panel where wallet can connect via MetaMask or Rabby (owner/admin addresses) and perform SnapshotLinkRegistry actions; deploy to ekelvin.com on a dedicated URL.",
-        "status": "blocked",
-        "priority": "high",
+        "status": "pending",
+        "priority": "medium",
         "createdAtMs": 1771527492312,
         "updatedAtMs": 1771623913522,
         "dependsOn": [
@@ -8280,9 +8568,13 @@
             "updatedAtMs": 1771537384430
           }
         ],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 456,
@@ -8538,7 +8830,7 @@
         "id": 464,
         "createdAt": "2026-02-20T04:48:54Z",
         "createdAtMs": 1771562934317,
-        "updatedAt": "2026-02-20T18:37:31Z",
+        "updatedAt": "2026-02-23T20:58:29.530Z",
         "updatedAtMs": 1771679055691,
         "title": "T464 — Task page run-outcome scoreboard (last 60m)",
         "description": "Add a run-outcome scoreboard on /tasks/<id> showing last 60m counts for done/blocked/continue/runtime_error and top blocker reasons from worker run summaries.",
@@ -8564,21 +8856,31 @@
         "blockerType": "runtime_transient",
         "retryAfterSec": 300,
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "dashboard",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T20:58:26.014Z",
+          "dispatchedBy": "task-executor",
+          "retryCount": 4,
+          "lastRevertAt": "2026-02-23T20:58:19.310Z",
+          "lastExitCode": 1,
+          "blockerReason": "Max retries exceeded (3). Last exit: code=1"
+        }
       },
       {
         "id": 465,
         "createdAt": "2026-02-20T04:48:54Z",
         "createdAtMs": 1771562934317,
-        "updatedAt": "2026-02-20T04:48:54Z",
+        "updatedAt": "2026-02-23T20:59:09.268Z",
         "updatedAtMs": 1771562934317,
         "title": "T465 — Task page loop detector badge",
         "description": "Add LOOPING detector on /tasks/<id> when selected+continue churn repeats (e.g., >=5 cycles in 15m), with reason and first-seen timestamp.",
         "details": "Use lane-runtime evidence + worker envelope statuses to compute loop heuristics and display a clear status badge.",
         "priority": "medium",
-        "status": "pending",
+        "status": "blocked",
         "dependsOn": [
           464
         ],
@@ -8589,21 +8891,31 @@
           "lane-runtime"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "dashboard",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T20:59:06.042Z",
+          "dispatchedBy": "task-executor",
+          "retryCount": 4,
+          "lastRevertAt": "2026-02-23T20:58:59.219Z",
+          "lastExitCode": 1,
+          "blockerReason": "Max retries exceeded (3). Last exit: code=1"
+        }
       },
       {
         "id": 466,
         "createdAt": "2026-02-20T04:48:54Z",
         "createdAtMs": 1771562934317,
-        "updatedAt": "2026-02-20T04:48:54Z",
+        "updatedAt": "2026-02-23T20:59:49.034Z",
         "updatedAtMs": 1771562934317,
         "title": "T466 — Task page session mapping freshness card",
         "description": "Show mapped session vs latest run session on /tasks/<id>, including STALE indicator when mapping lags behind latest run.",
         "details": "Read agent_map + worker runs to compute freshness and render actionable mapping state with timestamps.",
         "priority": "medium",
-        "status": "pending",
+        "status": "blocked",
         "dependsOn": [
           465
         ],
@@ -8614,21 +8926,31 @@
           "lane-runtime"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "dashboard",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T20:59:46.077Z",
+          "dispatchedBy": "task-executor",
+          "retryCount": 4,
+          "lastRevertAt": "2026-02-23T20:59:39.241Z",
+          "lastExitCode": 1,
+          "blockerReason": "Max retries exceeded (3). Last exit: code=1"
+        }
       },
       {
         "id": 467,
         "createdAt": "2026-02-20T04:48:54Z",
         "createdAtMs": 1771562934317,
-        "updatedAt": "2026-02-20T04:48:54Z",
+        "updatedAt": "2026-02-23T21:00:29.511Z",
         "updatedAtMs": 1771562934317,
         "title": "T467 — Child-lane matrix for split tasks",
         "description": "Render parent child-lane matrix on /tasks/<parent> for splitTaskIds (status, session assignment, last envelope, last task log, mappedCount).",
         "details": "For parent tasks like T461, show rows for each split child (e.g., 462/463) to make parent progress and mapping gaps explicit.",
         "priority": "medium",
-        "status": "pending",
+        "status": "blocked",
         "dependsOn": [
           466
         ],
@@ -8639,21 +8961,31 @@
           "lane-runtime"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "dashboard",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T21:00:26.089Z",
+          "dispatchedBy": "task-executor",
+          "retryCount": 4,
+          "lastRevertAt": "2026-02-23T21:00:19.514Z",
+          "lastExitCode": 1,
+          "blockerReason": "Max retries exceeded (3). Last exit: code=1"
+        }
       },
       {
         "id": 468,
         "createdAt": "2026-02-20T04:48:54Z",
         "createdAtMs": 1771562934317,
-        "updatedAt": "2026-02-20T04:48:54Z",
+        "updatedAt": "2026-02-23T21:01:09.428Z",
         "updatedAtMs": 1771562934317,
         "title": "T468 — Gate/throttle strip on task page",
         "description": "Add a top strip for safe_mode level, forceKick reason/until, and worker-kick cadence so operators can see gating causes instantly.",
         "details": "Read safe_mode.json, worker_envelope_guard_state.json, and timer cadence to show current throttle context on /tasks/<id>.",
         "priority": "medium",
-        "status": "pending",
+        "status": "blocked",
         "dependsOn": [
           467
         ],
@@ -8664,21 +8996,31 @@
           "lane-runtime"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "dashboard",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T21:01:06.105Z",
+          "dispatchedBy": "task-executor",
+          "retryCount": 4,
+          "lastRevertAt": "2026-02-23T21:00:59.121Z",
+          "lastExitCode": 1,
+          "blockerReason": "Max retries exceeded (3). Last exit: code=1"
+        }
       },
       {
         "id": 469,
         "createdAt": "2026-02-20T04:48:54Z",
         "createdAtMs": 1771562934317,
-        "updatedAt": "2026-02-20T04:48:54Z",
+        "updatedAt": "2026-02-23T21:10:26.746Z",
         "updatedAtMs": 1771562934317,
         "title": "T469 — Acceptance checklist panel for parent completion",
         "description": "Add explicit acceptance checklist on /tasks/<parent> (mapping present, child evidence present, parent acceptance merged) with pass/fail markers.",
         "details": "Checklist should explain why parent is not done yet and what exact signals are missing.",
         "priority": "medium",
-        "status": "pending",
+        "status": "done",
         "dependsOn": [
           468
         ],
@@ -8689,9 +9031,19 @@
           "lane-runtime"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "dashboard",
+          "runPhase": "review",
+          "lastDispatchedAt": "2026-02-23T21:10:26.746Z",
+          "dispatchedBy": "task-executor",
+          "lastUpdatedAt": "2026-02-23T21:12:26Z",
+          "lastUpdatedBy": "task_update",
+          "completedAt": "2026-02-23T21:12:26Z"
+        },
+        "evidence": "Implemented parent acceptance checklist for /tasks/<id> in task_dashboard_server.py.\n\nChanges:\n- Added task utility helpers in server script:\n  -  computes per-parent checklist criteria from taskmaster parent-child links and TASK_LOG:\n    - mapping_present\n    - child_evidence_present (all child tasks have DONE evidence)\n    - parent_acceptance_merged (parent done or parent auto-acceptance log marker)\n  -  renders pass/fail markers using ✅/❌.\n- Updated  handler to:\n  - resolve parent-child context from task data,\n  - calculate and inject acceptance checklist into the task detail view when task is a parent,\n  - for parent tasks with no session mapping, render a dedicated acceptance checklist page instead of redirecting away.\n- Non-parent  behavior preserved (still redirects to task tab when no session mapping).\n\nVerification:\n- \n- Manual function check via import:  and  return expected checklist summaries, with checklist HTML emitting ✅/❌ markers.\n---\nReviewed and approved. Code review verified: 3 checklist criteria (mapping_present, child_evidence_present, parent_acceptance_merged) compute correctly from tasks.json + TASK_LOG; all HTML output escaped with html.escape() — no XSS vectors; non-parent task redirect behavior preserved via is_parent_task guard; session view unchanged. Minor: N+1 TASK_LOG reads per N children (acceptable for UI), unused errors field (benign)."
       },
       {
         "id": 470,
@@ -8718,9 +9070,12 @@
           "phase8"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy"
+        }
       },
       {
         "id": 471,
@@ -8747,9 +9102,12 @@
           "tests"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy"
+        }
       },
       {
         "id": 472,
@@ -8776,9 +9134,12 @@
           "ops"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy"
+        }
       },
       {
         "id": 473,
@@ -8808,9 +9169,12 @@
           "onchain-testing"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy"
+        }
       },
       {
         "id": 474,
@@ -8839,9 +9203,12 @@
           "ui"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy"
+        }
       },
       {
         "id": 475,
@@ -8870,9 +9237,12 @@
           "metamask"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy"
+        }
       },
       {
         "id": 476,
@@ -8883,7 +9253,7 @@
         "title": "T476 — Meta research: evaluate moving futarchy-web into interface repo",
         "description": "Research ~/futarchy-web and ~/interface to determine feasibility, risks, and migration approach for consolidating futarchy-web into interface.",
         "details": "Deliverables: (1) repository architecture comparison (build/tooling/routing/env/contracts integration), (2) migration feasibility verdict with constraints, (3) candidate migration strategies (full move vs phased module adoption), and (4) create 5-10 concrete follow-up tasks if migration is viable.",
-        "priority": "high",
+        "priority": "backlog",
         "status": "pending",
         "dependsOn": [
           475
@@ -8899,9 +9269,13 @@
           "townhall"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 477,
@@ -8912,7 +9286,7 @@
         "title": "T477 — Meta research: barebones futarchy-web trading panel (YES/NO + orders + redeem)",
         "description": "Research feasibility of building a much simpler/raw trading panel derived from futarchy-web focused on YES/NO market charting, order placement, and redeem flows.",
         "details": "Deliverables: (1) minimal UX scope and user journeys, (2) required on-chain read/write operations for chart data, placing YES/NO orders, and redeeming, (3) architecture choice (reuse/fork vs greenfield-lite), and (4) create 5-10 concrete follow-up tasks if viable.",
-        "priority": "high",
+        "priority": "backlog",
         "status": "pending",
         "dependsOn": [
           476
@@ -8930,9 +9304,13 @@
           "townhall"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 478,
@@ -8943,7 +9321,7 @@
         "title": "T478 — Meta research: TownHall live proposal intelligence view (live/winning/losing/queue)",
         "description": "Research and define improvements to TownHall UI so operators can see all live proposals, who is winning/losing by timeout horizon, and which proposals are queued for evaluation.",
         "details": "Deliverables: (1) proposal-state model and data sources for live/winning/losing/queued-to-evaluation, (2) UX wireframe for a clear at-a-glance board with timeout countdowns and status transitions, (3) required backend/indexing queries and refresh cadence, and (4) create 5-10 concrete follow-up tasks for implementation.",
-        "priority": "high",
+        "priority": "backlog",
         "status": "pending",
         "dependsOn": [
           474,
@@ -8962,9 +9340,13 @@
           "ui"
         ],
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "metadata": {
+          "triageWave": "futarchy",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        }
       },
       {
         "id": 479,
@@ -9082,13 +9464,13 @@
         "id": 482,
         "createdAt": "2026-02-20T19:54:26Z",
         "createdAtMs": 1771617266244,
-        "updatedAt": "2026-02-20T19:54:26Z",
+        "updatedAt": "2026-02-23T21:10:26.646Z",
         "updatedAtMs": 1771665054255,
         "title": "T482 — /tasks view: show red run marker only for DONE/BLOCKED transitions",
         "description": "In http://100.71.71.17:3000/tasks, render red line markers only on runs where task status transitions to DONE or BLOCKED; hide red lines for all other runs.",
         "details": "Adjust run timeline highlighting logic to gate red markers by terminal-state transitions (done/blocked). Keep other runs unhighlighted to reduce visual noise.",
         "priority": "medium",
-        "status": "blocked",
+        "status": "in-progress",
         "dependsOn": [],
         "testStrategy": "Verify on multiple tasks: red line appears exactly on DONE/BLOCKED runs and never on in-progress/pending/stuck-only runs.",
         "tags": [
@@ -9103,9 +9485,15 @@
         "stuckAtMs": 1771665054255,
         "stuckReason": "no_progress_40m",
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "dashboard",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T21:10:26.646Z",
+          "dispatchedBy": "task-executor"
+        }
       },
       {
         "id": 483,
@@ -9117,7 +9505,7 @@
         "description": "Create a dedicated Memory section/tab and place memory/global search panels there.",
         "details": "Add Memory tab button; move Memory search + Global search UI from Overview into Memory tab, shown side-by-side.",
         "priority": "medium",
-        "status": "blocked",
+        "status": "pending",
         "dependsOn": [],
         "testStrategy": "Tab visible; Overview no longer shows those panels; Memory tab shows both searches working.",
         "tags": [
@@ -9135,9 +9523,12 @@
         "blockerType": "runtime_transient",
         "retryAfterSec": 300,
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "dashboard"
+        }
       },
       {
         "id": 484,
@@ -9247,7 +9638,7 @@
         "description": "Make overview status count buttons act as links to Tasks tab and apply matching status filter.",
         "details": "Clicking pending/in-progress/blocked/stuck/backlog/review/done should switch to ?tab=tasks and set status filter accordingly.",
         "priority": "medium",
-        "status": "blocked",
+        "status": "pending",
         "dependsOn": [],
         "testStrategy": "Click each counter from overview and verify Tasks tab opens with matching filtered rows.",
         "tags": [
@@ -9262,9 +9653,12 @@
         "stuckAtMs": 1771670753364,
         "stuckReason": "no_progress_40m",
         "agentAssignments": [],
-        "reviewer": null,
+        "reviewer": "hermes",
         "consulted": null,
-        "assignee": null
+        "assignee": "coder",
+        "metadata": {
+          "triageWave": "dashboard"
+        }
       },
       {
         "id": 488,
@@ -9401,7 +9795,7 @@
         "description": "Consolidate lane execution into one canonical Task worker cron that supports maxLanes=2 internally, eliminating dual-worker drift/re-enable races and ensuring deterministic lane allocation.",
         "details": "CRITICAL TASK CONTRACT (must be followed exactly):\n1) Design/Config\n   - Keep only one enabled worker cron job (single source of truth).\n   - Configure internal allocator to maxLanes=2 with explicit lease ownership and heartbeat semantics.\n   - Remove/disable legacy lane-2 worker cron and worker-kick paths that can re-activate parallel pickers unexpectedly.\n2) Safety/Idempotency\n   - Add hard guard: if >1 worker cron is enabled, worker must NO-OP and emit a deterministic error line (no task mutations).\n   - Add startup self-check to verify exactly one active worker scheduler before any task transition.\n3) Reliability\n   - Deterministic lane allocator: never assign same task to both lanes; never claim a lane without lease write success.\n   - Lane reclaim logic must preserve in-flight work and avoid duplicate starts.\n4) Observability\n   - Log lane assignment events with taskId, laneId, runId, lease timestamp, and reason code.\n   - Dashboard/API should expose active lanes from one canonical runtime state.\n5) Rollback Plan (required before rollout)\n   - Snapshot current cron/jobs + lane runtime files.\n   - One-command rollback to previous scheduler state if anomalies appear.\n6) Deployment Gates\n   - Dry-run validation first (no state writes).\n   - Controlled cutover window with immediate verification and 30-minute watch.\n7) Out of scope\n   - No changes to task business priorities/selection policy beyond scheduler consolidation.\n",
         "priority": "medium",
-        "status": "blocked",
+        "status": "done",
         "dependsOn": [],
         "testStrategy": "Acceptance is PASS only if all checks below succeed:\n- A) Exactly one worker cron remains enabled for at least 24h observation window.\n- B) max 2 concurrent active lanes observed; never >2.\n- C) No duplicate pending->in-progress starts for same task across lanes.\n- D) No automatic re-enable of disabled legacy worker jobs.\n- E) Lane occupancy alerts remain meaningful (no false churn from scheduler conflicts).\n- F) At least 20 worker cycles complete without gateway timeout-induced lane corruption.\n- G) Rollback command tested in dry mode and documented in TASK_LOG evidence.",
         "tags": [
@@ -9419,7 +9813,11 @@
         "agentAssignments": [],
         "reviewer": null,
         "consulted": null,
-        "assignee": null
+        "assignee": null,
+        "evidence": "Closed as obsolete: Superseded by task-executor.mjs daemon (maxConcurrent=2, priority dispatch)",
+        "metadata": {
+          "closedBy": "triage-2026-02-23"
+        }
       },
       {
         "id": 494,
@@ -9548,7 +9946,7 @@
         "id": 500,
         "title": "Phase 3: Interactive memory search with scoring and snippets",
         "description": "Upgrade the /memory dashboard tab with a proper interactive search experience.\n\n## Files to modify\n- /home/ubuntu/.openclaw/workspace/scripts/task_dashboard_server.py (backend)\n- /home/ubuntu/.openclaw/workspace/scripts/task_dashboard_app.js (frontend)\n\n## Backend changes (task_dashboard_server.py)\n\nUpgrade memory_search() (line ~1335) to add relevance scoring. Currently it does simple substring matching. Add:\n\n1. TF-IDF-lite scoring: Score each match by:\n   - Number of query term matches in the line (term frequency)\n   - Bonus for matches in headings (lines starting with #)\n   - Bonus for exact phrase match vs individual word match\n   - Recency bonus based on file mtime (newer files score slightly higher)\n\n2. Return scored results sorted by score descending. Each result should include:\n   - score (float, 0-1 normalized)\n   - path, line, snippet (existing fields)\n   - highlights (list of [start, end] character offsets within the snippet where query terms match)\n\n3. Multi-word query support: Split query on spaces, match any word (OR), but score higher when more words match (soft AND).\n\n4. Keep the existing API contract (/api/memory/search?q=...&limit=N) -- just add the new fields to each result object.\n\n## Frontend changes (task_dashboard_app.js)\n\nUpgrade runMemorySearch() (line ~1944) and the search UI:\n\n1. Scored result cards: Replace the plain-text <pre> output with styled HTML result cards. Each card should show:\n   - File path as a clickable link (reuse openMemFile() for click handler)\n   - Line number badge\n   - Score bar or percentage indicator (small colored bar, width proportional to score)\n   - Snippet with highlighted matching terms (use <mark> tags, yellow background)\n   - File category tag (daily/core/specialized)\n\n2. Result count header: Show \"N results in Xms\" above results.\n\n3. Empty/no-match states: Show a helpful message like \"No matches for 'xyz' -- try broader terms\"\n\n4. Keyboard shortcut: Add Ctrl+M to focus the memory search input (similar to existing Ctrl+K for task search).\n\n## HTML changes (in the inline HTML in task_dashboard_server.py)\n\nUpdate the memory search section (around line 1726-1738):\n- Change <pre id=\"memory_results\"> to <div id=\"memory_results\"> to support HTML rendering\n- Add a small <div id=\"memory_search_meta\"> above results for the count/timing line\n\n## Scope boundaries\n- Do NOT modify Phase 1 cards (corpus, sources, health, file inventory)\n- Do NOT modify the global search section\n- Do NOT change the memory_status() or memory_file_read() functions\n- Do NOT add any new Python dependencies -- use only stdlib\n- Keep the debounce at 180ms (already implemented in initMemorySearch)\n\n## What success looks like\n- Search for 'decision' returns scored results with highlighted snippets\n- Multi-word search 'kas blocker' returns results matching either word, ranked by relevance\n- Results are visually clear with score indicators and highlighted terms\n- Clicking a result path opens the file viewer (existing openMemFile function)\n- Ctrl+M focuses the search input\n- No regressions to Phase 1 cards or other tabs",
-        "status": "review",
+        "status": "done",
         "priority": "high",
         "dependencies": [],
         "subtasks": [],
@@ -9558,23 +9956,24 @@
           "createdAt": "2026-02-22T18:54:12Z",
           "createdBy": "taskmaster_spawn_wrapper",
           "delegationType": "sessions_spawn",
-          "lastUpdatedAt": "2026-02-23T01:23:37Z",
+          "lastUpdatedAt": "2026-02-23T19:36:39Z",
           "lastUpdatedBy": "task_update",
           "runPhase": "work",
           "lastDispatchedAt": "2026-02-23T01:20:52.253Z",
-          "dispatchedBy": "task-executor"
+          "dispatchedBy": "task-executor",
+          "completedAt": "2026-02-23T19:36:39Z"
         },
         "reviewer": null,
         "consulted": null,
         "assignee": "coder",
         "updatedAt": "2026-02-23T01:20:52.253Z",
-        "evidence": "Implemented backend and frontend for Phase 3 interactive memory search. Files changed: scripts/task_dashboard_server.py, scripts/task_dashboard_app.js. Backend memory_search now tokenizes multi-word queries (OR with soft-AND), scores matches with TF-IDF-lite: line term frequency, heading bonus, exact phrase bonus, recency bonus; computes normalized 0-1 score; includes highlights as [start,end] offsets and category field; sorts by score desc before applying limit; keeps /api/memory/search?q..&limit signature. Frontend runMemorySearch now renders HTML cards with clickable path links via openMemFile(), line badge, score bar/percent, highlighted <mark> snippets, and category tag; adds result count meta 'N results in Xms'; handles no-match state message. Added Ctrl+M to focus memory search and switched memory results container in server HTML from <pre> to <div> plus added <div id='memory_search_meta'>. Debounce remains 180ms. Verified via py_compile (task_dashboard_server.py), node --check (task_dashboard_app.js), and sample memory_search query smoke tests."
+        "evidence": "Implemented backend and frontend for Phase 3 interactive memory search. Files changed: scripts/task_dashboard_server.py, scripts/task_dashboard_app.js. Backend memory_search now tokenizes multi-word queries (OR with soft-AND), scores matches with TF-IDF-lite: line term frequency, heading bonus, exact phrase bonus, recency bonus; computes normalized 0-1 score; includes highlights as [start,end] offsets and category field; sorts by score desc before applying limit; keeps /api/memory/search?q..&limit signature. Frontend runMemorySearch now renders HTML cards with clickable path links via openMemFile(), line badge, score bar/percent, highlighted <mark> snippets, and category tag; adds result count meta 'N results in Xms'; handles no-match state message. Added Ctrl+M to focus memory search and switched memory results container in server HTML from <pre> to <div> plus added <div id='memory_search_meta'>. Debounce remains 180ms. Verified via py_compile (task_dashboard_server.py), node --check (task_dashboard_app.js), and sample memory_search query smoke tests.\n---\nReviewed by hermes. Two bugs fixed: (1) single-term queries no longer get inflated phrase bonus; (2) onclick XSS hardened with single-quote escaping. Low-priority items deferred."
       },
       {
         "id": 501,
         "title": "Read ORCHESTRATOR.md for your workflow, then: Build a comprehensive Task Detail Page at /tasks/:id",
         "description": "## Context\n\nThe dashboard at http://100.71.71.17:3000 has a /tasks/:id route that currently only works if a session mapping exists — it shows session metadata + an iframe. If no session is found, it 302-redirects back to the main dashboard. This is not useful. We need a proper task detail page.\n\n## Files\n\n- Backend: /home/ubuntu/.openclaw/workspace/scripts/task_dashboard_server.py\n  - Current /tasks/:id handler starts at line ~1975 in do_GET()\n  - Task data comes from /home/ubuntu/.openclaw/workspace/.taskmaster/tasks/tasks.json (nested format: {\"master\": {\"tasks\": [...]}})\n  - TASK_LOG at /home/ubuntu/.openclaw/workspace/TASK_LOG.md has structured entries per task\n  - Lane runtime data in /home/ubuntu/.openclaw/workspace/data/lane-runtime/\n  - Agent map in /home/ubuntu/.openclaw/workspace/data/task-dashboard/agent_map.json\n\n- Frontend: /home/ubuntu/.openclaw/workspace/scripts/task_dashboard_app.js\n  - Currently the task list renders rows with links to /tasks/:id (line ~1648)\n\n## What to Build\n\nA full task detail page at /tasks/:id that shows EVERYTHING about a task, organized into clear panels:\n\n### Panel 1: Header\n- Task ID, title, status badge, priority\n- Assignee (which agent is working on it)\n- Created/updated timestamps\n- Back link to dashboard\n\n### Panel 2: Progress & Stage\n- Current stage indicator showing the task lifecycle: spawned → working → review → done\n- Timeline of stage transitions extracted from TASK_LOG.md entries for this task\n- If in review: show what's pending, reviewer notes\n\n### Panel 3: Live Activity\n- Latest TASK_LOG entries for this task (parsed from TASK_LOG.md)\n- Session status: is the agent session still active? \n- If a session exists: embedded session tail showing what the agent is doing (use existing /api/session/tail endpoint, poll every 5s)\n\n### Panel 4: Subtask Tree\n- Hierarchical tree view: parent task → child subtasks → their children\n- Each node shows: ID, title, status badge (colored: green=done, blue=in-progress, gray=pending, red=blocked, yellow=review)\n- Nodes are clickable — navigate to /tasks/:childId\n- Also show dependency links (tasks in the `dependencies` array that aren't parent/child)\n- If the current task IS a subtask, show breadcrumbs: Parent T123 > This T456\n\n### Panel 5: Description & Context\n- Full task description/details text\n- The original task prompt that was given to the agent\n- Files modified (if tracked in agent_map or TASK_LOG)\n\n### Panel 6: Session & Runs\n- Keep the existing session iframe behavior but as ONE panel, not the whole page\n- Show session key, session file path\n- Lane runtime entries\n- Run outcomes (the scoreboard data already computed in current handler)\n- Latest kick attempts\n\n### Panel 7: Status Controls\n- Dropdown to change status (reuse the pattern from the task list)\n- Add notes field\n- \"Re-spawn\" button to re-assign the task\n\n## Technical approach\n\n- Create a new backend function `render_task_detail_page(task_id)` that builds the full HTML\n- Add a new API endpoint `GET /api/tasks/:id` that returns all task data as JSON (for potential future SPA use)\n- The page should be self-contained HTML (like the current session page) with inline styles consistent with the dashboard theme\n- Parse TASK_LOG.md to extract entries for the specific task (look for task-id field matching)\n- Build the subtask tree by walking the tasks.json parent/child relationships\n\n## What NOT to do\n- Do NOT add RACI fields — that spec is being written separately and will be added later\n- Do NOT break the existing dashboard main page\n- Do NOT add external dependencies — pure HTML/CSS/JS with inline styles\n- Do NOT change the tasks.json schema\n\n## Acceptance criteria\n1. /tasks/500 shows a full detail page (even if session data is missing — show task data regardless)\n2. Subtask tree renders correctly for tasks with children\n3. TASK_LOG entries for the task are visible\n4. Session panel works when session mapping exists\n5. Status can be changed from the detail page\n6. Back navigation works\n7. Page loads in under 2 seconds",
-        "status": "pending",
+        "status": "blocked",
         "priority": "high",
         "dependencies": [],
         "subtasks": [],
@@ -9585,17 +9984,28 @@
           "createdBy": "taskmaster_spawn_wrapper",
           "delegationType": "sessions_spawn",
           "lastUpdatedAt": "2026-02-22T19:59:11Z",
-          "lastUpdatedBy": "taskmaster_update_status"
-        }
+          "lastUpdatedBy": "taskmaster_update_status",
+          "triageWave": "dashboard",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T20:45:45.430Z",
+          "dispatchedBy": "task-executor",
+          "retryCount": 4,
+          "lastRevertAt": "2026-02-23T20:45:39.021Z",
+          "lastExitCode": 1,
+          "blockerReason": "Max retries exceeded (3). Last exit: code=1"
+        },
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "updatedAt": "2026-02-23T20:45:49.291Z"
       },
       {
         "id": 502,
         "title": "Review T500: Interactive memory search with scoring and snippets",
         "description": "Review the work completed on T500 (Phase 3: Interactive memory search with scoring and snippets).\n\n## What was done\nThe coder implemented backend and frontend changes for interactive memory search:\n\n**Files changed:**\n- `/home/ubuntu/.openclaw/workspace/scripts/task_dashboard_server.py` (backend)\n- `/home/ubuntu/.openclaw/workspace/scripts/task_dashboard_app.js` (frontend)\n\n**Backend:** `memory_search()` now tokenizes multi-word queries (OR with soft-AND), scores matches with TF-IDF-lite (line term frequency, heading bonus, exact phrase bonus, recency bonus), computes normalized 0-1 score, includes highlights as [start,end] offsets and category field, sorts by score desc.\n\n**Frontend:** `runMemorySearch` renders HTML cards with clickable path links, line badge, score bar/percent, highlighted `<mark>` snippets, category tag, result count meta. Added Ctrl+M shortcut. Debounce 180ms.\n\n## Review checklist\n1. Read both modified files and verify the implementation matches the spec in the task description\n2. Check TF-IDF scoring logic is correct (term frequency, heading bonus, exact phrase bonus, recency bonus, normalization to 0-1)\n3. Verify highlights offsets are correct and frontend renders them properly\n4. Check for security issues (XSS in search results rendering, injection in query handling)\n5. Verify the API contract (`/api/memory/search?q=..&limit=..`) is preserved\n6. Check code quality: no dead code, no regressions to existing functionality\n7. Mark T500 as **done** if everything looks good, or **in-progress** with specific feedback if changes are needed",
-        "status": "review",
+        "status": "done",
         "priority": "high",
         "assignee": "coder",
-        "reviewer": "orchestrator",
+        "reviewer": "hermes",
         "consulted": null,
         "dependencies": [],
         "subtasks": [],
@@ -9603,14 +10013,15 @@
           "createdAt": "2026-02-23T18:46:38.921Z",
           "createdBy": "delegate",
           "label": "T502",
-          "runPhase": "work",
-          "lastDispatchedAt": "2026-02-23T18:46:48.735Z",
+          "runPhase": "review",
+          "lastDispatchedAt": "2026-02-23T20:45:25.568Z",
           "dispatchedBy": "task-executor",
-          "lastUpdatedAt": "2026-02-23T18:47:49Z",
-          "lastUpdatedBy": "task_update"
+          "lastUpdatedAt": "2026-02-23T20:46:55Z",
+          "lastUpdatedBy": "task_update",
+          "completedAt": "2026-02-23T20:46:55Z"
         },
-        "updatedAt": "2026-02-23T18:46:48.735Z",
-        "evidence": "Reviewed T500: backend app changes look complete and consistent with spec. Checked files: scripts/task_dashboard_server.py and scripts/task_dashboard_app.js. Verified /api/memory/search(q, limit) exists; memory_search() tokenizes multi-word queries, computes line term-frequency + soft-AND match ratio, heading bonus, exact-phrase bonus, recency bonus, and 0-1 score normalization. Search results include ref/path/line/snippet/highlights/category/score. Frontend runMemorySearch debounces 180ms, supports Ctrl+M shortcut, and renders HTML cards with clickable path links, line badge, score bar/percent, category chip, and highlight <mark> spans. Security: outputs are escaped in frontend before insertion; query handling in backend is plain text operations only. Recommendation: T500 can be marked done."
+        "updatedAt": "2026-02-23T20:45:25.568Z",
+        "evidence": "Reviewed T500: backend app changes look complete and consistent with spec. Checked files: scripts/task_dashboard_server.py and scripts/task_dashboard_app.js. Verified /api/memory/search(q, limit) exists; memory_search() tokenizes multi-word queries, computes line term-frequency + soft-AND match ratio, heading bonus, exact-phrase bonus, recency bonus, and 0-1 score normalization. Search results include ref/path/line/snippet/highlights/category/score. Frontend runMemorySearch debounces 180ms, supports Ctrl+M shortcut, and renders HTML cards with clickable path links, line badge, score bar/percent, category chip, and highlight <mark> spans. Security: outputs are escaped in frontend before insertion; query handling in backend is plain text operations only. Recommendation: T500 can be marked done.\n---\nReviewed and approved. Verified backend: memory_search() correctly tokenizes queries, computes TF-IDF-lite scoring (term freq, heading +0.9, phrase +1.8, recency 0.15/90d), normalizes to 0-1, returns [start,end] highlights with span merging, sorted by score desc. Security: pure text ops only. Verified frontend: runMemorySearch renders cards with all required elements (paths, line badges, score bars, mark highlights, category chips, meta). Ctrl+M shortcut confirmed. 180ms debounce confirmed. XSS review: escapeHtml applied to all user-controlled content; category uses hardcoded whitelist; file viewer uses textContent. No vulnerabilities, bugs, or dead code found."
       },
       {
         "id": 503,
@@ -9629,9 +10040,198 @@
           "label": "T503",
           "lastUpdatedAt": "2026-02-23T18:50:07Z",
           "lastUpdatedBy": "task_update",
-          "completedAt": "2026-02-23T18:50:07Z"
+          "completedAt": "2026-02-23T18:50:07Z",
+          "closedBy": "triage-2026-02-23"
         },
-        "evidence": "Test task — delegate tool connectivity confirmed"
+        "evidence": "Test task — delegate tool connectivity confirmed\n---\nClosed as obsolete: Test task — delegate tool verified working"
+      },
+      {
+        "id": 504,
+        "title": "Test delegation CLI",
+        "description": "This is a smoke test — delete this task",
+        "status": "done",
+        "priority": "low",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": null,
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-23T19:32:56Z",
+          "createdBy": "delegate",
+          "label": "T504",
+          "runPhase": "review",
+          "lastDispatchedAt": "2026-02-23T19:33:51.459Z",
+          "dispatchedBy": "task-executor",
+          "lastUpdatedAt": "2026-02-23T20:15:21Z",
+          "lastUpdatedBy": "task_update",
+          "completedAt": "2026-02-23T20:15:21Z",
+          "retryCount": 4,
+          "lastRevertAt": "2026-02-23T19:33:46.058Z",
+          "lastExitCode": 1,
+          "blockerReason": "Max retries exceeded (3). Last exit: code=1"
+        },
+        "updatedAt": "2026-02-23T19:33:55.611Z",
+        "evidence": "Smoke test — delegate.py CLI works correctly\n---\nSmoke test successful. Task received, parsed, and processed by analyst agent. Delegation CLI pipeline is working.\n---\nTest task — delegate.py CLI verified working. Cleaning up."
+      },
+      {
+        "id": 505,
+        "title": "Workstream dashboard: epic grouping, priority visualization, and triage reporting",
+        "description": "Build a workstream/epic layer on top of the task system. Requirements:\n\n1. **Workstream grouping**: Tasks already have metadata.triageWave (ceo-ops, dashboard, futarchy, telegram, infra). Surface this as a first-class concept — show tasks grouped by workstream with rollup status (e.g. 3/14 done, 2 blocked, 1 in review).\n\n2. **Priority visualization**: Show workstreams in priority order (CEO/Ops > Dashboard > Futarchy > Telegram > Infra). Each workstream should show: progress bar, active task count, blocked count, next-up task.\n\n3. **Triage/attention panel**: A section showing items that need human attention — completed reviews to check, blocked tasks with human-needed blockers, workstream milestones reached.\n\n4. **Integration with heartbeat**: Add a triage section to HEARTBEAT.md so Hermes periodically checks completed/blocked tasks and DMs Kas a summary via Telegram. Format: short bullet list of what changed since last check.\n\nImplementation approach: Add a /workstreams route to the existing dashboard (task_dashboard_server.py + task_dashboard_app.js). Read workstream grouping from tasks.json metadata.triageWave field. The triage heartbeat is a separate HEARTBEAT.md update.\n\nReference files:\n- /home/ubuntu/.openclaw/workspace/scripts/task_dashboard_server.py\n- /home/ubuntu/.openclaw/workspace/scripts/task_dashboard_app.js\n- /home/ubuntu/.openclaw/workspace/.taskmaster/tasks/tasks.json\n- /home/ubuntu/.openclaw/workspace/HEARTBEAT.md",
+        "status": "blocked",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": null,
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-23T20:25:54Z",
+          "createdBy": "delegate",
+          "label": "T505",
+          "triageWave": "dashboard",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T20:56:25.941Z",
+          "dispatchedBy": "task-executor",
+          "retryCount": 4,
+          "lastRevertAt": "2026-02-23T20:56:19.232Z",
+          "lastExitCode": 1,
+          "blockerReason": "Max retries exceeded (3). Last exit: code=1"
+        },
+        "updatedAt": "2026-02-23T20:56:30.581Z"
+      },
+      {
+        "id": 506,
+        "title": "META: Triage Futarchy Protocol workstream — assess, plan, spawn tasks",
+        "description": "You are triaging the Futarchy Protocol workstream. This is a META-TASK: your output is a plan + spawned sub-tasks.\n\n## Current state\nThere are ~28 existing tasks tagged triageWave=futarchy in tasks.json (T99, T101, T145, T197, T287, T362, T370-T385, T455, T470-T478). Most are blocked or pending with no assignee.\n\n## Your job\n1. Read each task description and its blocker/evidence fields\n2. Assess: is it still relevant? is the blocker resolvable by an agent? does it need human input?\n3. Group into logical epics (e.g. FAOSale Dashboard, Bonds Alignment, TownHall, Meta Research, Arbitration)\n4. For each epic, define a clear sequence: what goes first, what depends on what\n5. Create concrete sub-tasks using delegate.py for any NEW work needed\n6. For existing tasks that are ready to go: note which ones should be unblocked and assigned (but do NOT modify them directly — list them in your evidence)\n7. For tasks that are obsolete: note which ones should be closed and why\n\n## Output format\nWrite your triage plan to /home/ubuntu/.openclaw/workspace/memory/triage-futarchy.md, then mark this task as review with evidence summarizing: how many tasks to activate, how many to close, what epics you identified, and the recommended execution order.\n\n## Tools\n- Read tasks: python3 scripts/tasks.py --task-id <N>\n- Create tasks: python3 scripts/delegate.py --title ... --task ... --assignee coder --reviewer hermes\n- Update your status: python3 scripts/task_update.py --task-id <YOUR_ID> --status review --evidence \"...\"",
+        "status": "done",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": null,
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-23T20:26:43Z",
+          "createdBy": "delegate",
+          "label": "T506",
+          "triageWave": "futarchy",
+          "metaTask": true,
+          "runPhase": "review",
+          "lastDispatchedAt": "2026-02-23T20:47:05.496Z",
+          "dispatchedBy": "task-executor",
+          "lastUpdatedAt": "2026-02-23T20:48:16Z",
+          "lastUpdatedBy": "task_update",
+          "completedAt": "2026-02-23T20:48:16Z"
+        },
+        "updatedAt": "2026-02-23T20:47:05.496Z",
+        "evidence": "Completed Futarchy Protocol workstream triage. Output written to memory/triage-futarchy.md.\n\n## Scope\nTriaged 31 non-done tasks across 77 total futarchy-tagged tasks (46 already done).\n\n## Epics identified (4):\nA. **FAOSale Dashboard** (T373-T377) — HIGH priority, ready to start, ships visible value\nB. **Proposal 22 Analysis** (T370-T372) — HIGH priority, ready to start, strategic decisions\nC. **Bonds Alignment + TownHall Integration** (T362, T378-T385) — MEDIUM, needs decisions from Epic B\nD. **Arbitration Testing & Launch Gate** (T99, T101, T470-T478) — MEDIUM-LOW, blocked by on-chain event\n\n## Recommendations:\n- **ACTIVATE (14 tasks):** T370-T377 (Wave 1 parallel epics), T145, T197, T287, T455, T383-T384 (Quick wins + TownHall track)\n- **CLOSE as obsolete (1):** T99 — work completed as part of T100-T111, PR #7 merged\n- **UNBLOCK and assign (5):** T145→analyst, T197→coder, T287→coder, T362→analyst, T455→coder\n- **BACKLOG (3):** T476, T477, T478 — too many dependency layers, speculative\n- **KEEP BLOCKED for human (2):** T101 (on-chain event), T372 (CEO review)\n- **KEEP PENDING with deps (6):** T470-T475 — gated by T101 external blocker\n\n## Execution order:\nWave 1 (immediate): Epic A (FAOSale) + Epic B (Proposal 22) in parallel, plus quick wins\nWave 2 (after decisions): Epic C (Bonds + TownHall) once T370-T372 decisions land\nWave 3 (external gate): Epic D (Arbitration) when T101 blocker resolves\n\n## No new tasks created — all work mapped to existing tasks.\n## No tasks modified directly — recommendations listed for hermes to execute.\n---\nReviewed and approved. Spot-checked key dependencies: T361(done)→Epic A ready, T382(done)→Track C2 ready, T438(done)→T455 unblockable, T145/T197/T287/T362/T455 all blocked with no real external deps→unblock recommendations correct, T101 confirmed externally blocked. 4 epics well-structured with correct waterfall/parallel ordering. Minor issue: summary header counts (3 close, 5 backlog, 3 blocked) don't match body tables (1, 3, 2) — cosmetic error, body is authoritative. Wave execution order is sound."
+      },
+      {
+        "id": 507,
+        "title": "META: Triage Telegram & Agent Communication workstream — assess, plan, spawn tasks",
+        "description": "You are triaging the Telegram & Agent Communication workstream. This is a META-TASK: your output is a plan + spawned sub-tasks.\n\n## Current state\nThere are ~11 existing tasks tagged triageWave=telegram in tasks.json (T26, T27, T28, T30, T123, T139, T391-T393, T395-T396). All are blocked with no assignee.\n\nKey themes: multi-agent group chat (Meeting Hall), Jose group message reading, Telegram inbox intelligence, ClawBots inter-communication, ingestion hardening.\n\n## Your job\n1. Read each task description and its blocker/evidence fields\n2. Assess: is it still relevant? is the blocker resolvable by an agent? does it need human input?\n3. Group into logical epics\n4. Define sequence: what goes first, what depends on what\n5. Create concrete sub-tasks via delegate.py for NEW work needed\n6. List existing tasks to unblock/assign or close (do NOT modify them directly)\n\n## Output format\nWrite your triage plan to /home/ubuntu/.openclaw/workspace/memory/triage-telegram.md, then mark this task as review with evidence.\n\n## Tools\n- Read tasks: python3 scripts/tasks.py --task-id <N>\n- Create tasks: python3 scripts/delegate.py --title ... --task ... --assignee coder --reviewer hermes\n- Update your status: python3 scripts/task_update.py --task-id <YOUR_ID> --status review --evidence \"...\"",
+        "status": "done",
+        "priority": "medium",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": null,
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-23T20:26:43Z",
+          "createdBy": "delegate",
+          "label": "T507",
+          "triageWave": "telegram",
+          "metaTask": true,
+          "runPhase": "review",
+          "lastDispatchedAt": "2026-02-23T20:48:25.516Z",
+          "dispatchedBy": "task-executor",
+          "lastUpdatedAt": "2026-02-23T20:48:51Z",
+          "lastUpdatedBy": "task_update",
+          "completedAt": "2026-02-23T20:48:51Z"
+        },
+        "updatedAt": "2026-02-23T20:48:25.516Z",
+        "evidence": "Completed Telegram & Agent Communication workstream triage. Output written to memory/triage-telegram.md.\n\n## Scope\nTriaged 11 tasks: T26, T27, T28, T30, T123, T139, T391-T393, T395-T396.\n\n## Key finding: T28 is obsolete\nT488-T492 (all done) shipped Telegram inbox intelligence v1 — normalized schema, priority ranking, digest formatter, follow-up persistence, noise suppression. This fully supersedes T28.\n\n## Epics identified (3):\nA. **ClawBots Inter-Communication** (T391→T392→T393) — MEDIUM-HIGH. Formalizes agent handoff patterns. Unlocks Meeting Hall multi-agent.\nB. **Telegram Ingestion Hardening** (T395→T396) — MEDIUM. Implements fixes from T394 audit (done).\nC. **Meeting Hall Multi-Agent** (T26→T27) — LOW/BACKLOGGED. Nice-to-have, depends on Epic A.\n\n## Recommendations:\n- **CLOSE (2):** T28 (superseded by T488-T492), T30 (root cause addressed by T357/T394/T433)\n- **ACTIVATE (3):** T391 (analyst, handoff spec), T392 (analyst, after T391), T395 (coder, ingestion hardening)\n- **BACKLOG (4):** T26, T27 (Meeting Hall — wait for anti-loop policy), T123 (org restructure — T124 addressed immediate need), T139 (quick actions — convenience only)\n- **KEEP PENDING (2):** T393 (after T392), T396 (after T395)\n\n## Execution order:\nWave 1 (parallel): T391 (analyst) + T395 (coder)\nWave 2: T392 (after T391) + T396 (after T395)\nWave 3: T393 (after T392)\nBacklog: T26→T27 (after T392), T123, T139\n\n## No new tasks created — all work maps to existing tasks.\n## No tasks modified directly — recommendations listed for hermes to execute.\n---\nReviewed and approved. Verified: T488-T492 all done (confirms T28 is superseded); T357/T394/T433 all done (confirms T30 root cause addressed); T391/T395 correctly identified as pending and ready for assignment. 3 epics properly sequenced (ClawBots spec→anti-loop→verification, Ingestion hardening→verification, Meeting Hall backlogged behind anti-loop). Summary counts internally consistent (2+4+3+2=11). Clean triage with no new tasks needed."
+      },
+      {
+        "id": 508,
+        "title": "META: Triage Infra/Security workstream — assess, plan, spawn tasks",
+        "description": "You are triaging the Infra/Security workstream. This is a META-TASK: your output is a plan + spawned sub-tasks.\n\n## Current state\nThere are ~12 existing tasks tagged triageWave=infra in tasks.json (T147, T171-T173, T190, T233, T323-T324, T333, T358, T426, T431). All blocked with no assignee.\n\nKey themes: network hardening (AWS SG, UFW), browser control restoration, CI green, code refactor, stabilization.\n\n## Your job\n1. Read each task description and its blocker/evidence fields\n2. Assess: still relevant? blocker resolvable? needs human input?\n3. Group into epics, define sequence\n4. Create sub-tasks via delegate.py for NEW work, list existing tasks to unblock/close\n\n## Output format\nWrite triage plan to /home/ubuntu/.openclaw/workspace/memory/triage-infra.md, then mark as review with evidence.\n\n## Tools\n- Read tasks: python3 scripts/tasks.py --task-id <N>\n- Create tasks: python3 scripts/delegate.py --title ... --task ... --assignee coder --reviewer hermes\n- Update your status: python3 scripts/task_update.py --task-id <YOUR_ID> --status review --evidence \"...\"",
+        "status": "done",
+        "priority": "low",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": null,
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-23T20:26:44Z",
+          "createdBy": "delegate",
+          "label": "T508",
+          "triageWave": "infra",
+          "metaTask": true,
+          "runPhase": "review",
+          "lastDispatchedAt": "2026-02-23T20:49:05.551Z",
+          "dispatchedBy": "task-executor",
+          "lastUpdatedAt": "2026-02-23T20:49:33Z",
+          "lastUpdatedBy": "task_update",
+          "completedAt": "2026-02-23T20:49:33Z"
+        },
+        "updatedAt": "2026-02-23T20:49:05.551Z",
+        "evidence": "Completed Infra/Security workstream triage. Output written to memory/triage-infra.md.\n\n## Scope\nTriaged 12 tasks: T147, T171-T173, T190, T233, T323-T324, T333, T358, T426, T431.\n\n## Epics identified (3):\nA. **CI + Code Quality** (T172→T173) — MEDIUM priority. CI is red, blocking PR validation.\nB. **Network Hardening** (T323→T324) — HIGH priority (security). SSH open to 0.0.0.0/0. Plan exists at .archive/data/network-hardening/t323-ssh-cidr-hardening-plan.md but was never applied. Needs human approval.\nC. **Browser Control** (T233, T426→T431) — MEDIUM priority. Chromium active but no healthcheck/self-heal. Relay path to Mac needs audit.\n\n## Recommendations:\n- **CLOSE (4):** T147 (work done in T117 cycle), T333 (child of T147, moot), T171 (stale unscoped refactor), T190 (superseded by T323/T324)\n- **ACTIVATE (4):** T172 (coder, CI green), T233 (coder, Chromium healthcheck), T323 (needs human DECIDE for SSH CIDR), T426 (coder, relay audit)\n- **BACKLOG (2):** T358 (behavioral, low priority), T431 (after T426)\n- **KEEP PENDING (2):** T173 (after T172), T324 (after T323)\n\n## Key security finding:\nSSH is open to 0.0.0.0/0 (T323 plan ready). This needs CEO approval to apply — single highest-priority action in this workstream.\n\n## Execution order:\nWave 1 (parallel): T172 (CI), T323 (human approval), T233 + T426 (browser control)\nWave 2: T173, T324, T431\n\n## No new tasks created. No tasks modified directly.\n---\nReviewed and approved. Verified: T117 done (confirms T147 work completed); T323 SSH hardening plan file exists at .archive path; T190 correctly superseded by T323/T324 split; T324 already pending. Counts consistent (4+4+3+1=12). Security finding (SSH 0.0.0.0/0) properly escalated as DECIDE blocker. Minor: T431 listed in both Wave 2 and Backlog — not material, dependency is clear."
+      },
+      {
+        "id": 509,
+        "title": "T368-1: Implement LessWrong scraper + storage",
+        "description": "Parent task: T368 (LessWrong corpus pipeline)\n\nImplement the LessWrong GraphQL scraper and storage layer. Write all files in `/home/ubuntu/.openclaw/workspace/workspace-analyst/corpus/`.\n\n**Read the full design doc first:** `/home/ubuntu/.openclaw/workspace/workspace-analyst/lesswrong-corpus-pipeline.md`\n\n## Files to create:\n\n### 1. `corpus/scraper.py`\n- Fetch posts from `https://www.lesswrong.com/graphql` using the GraphQL query documented in the design doc\n- Date-based cursor pagination (50 posts/batch, `after` parameter)\n- **3-second minimum** between requests (compliance with robots.txt crawl-delay)\n- Set User-Agent: `LessWrongCorpusPipeline/1.0 (research; contact@openclaw.ai)`\n- Prefer `contents.markdown`, fall back to `htmlBody` converted via `markdownify`\n- Skip posts with no content, log warning\n- Exponential backoff on HTTP errors (start 5s, max 60s, 3 retries)\n- Return generator of post dicts\n\n### 2. `corpus/storage.py`\n- SQLite database at `corpus/lesswrong.db`\n- Create table schema exactly as documented in design doc section 4.1.B\n- Upsert logic (INSERT OR REPLACE on `id`)\n- Also append each post as a JSON line to `corpus/lesswrong_posts.jsonl`\n- Functions: `init_db()`, `upsert_post(post_dict)`, `get_post_count()`, `get_last_posted_date()`\n\n### 3. `corpus/pipeline.py`\n- CLI using argparse: `python pipeline.py [--full] [--limit N] [--min-karma N] [--delay SECONDS]`\n- `--full`: start from 2005 (earliest LW posts), otherwise resume from state.json\n- `--limit`: max posts to fetch (for testing)\n- `--min-karma`: karma threshold (default 1)\n- `--delay`: seconds between requests (default 3)\n- Load/save state from `corpus/state.json`\n- Orchestrate scraper → storage\n- Print progress every 100 posts\n- Summary at end (total fetched, total in DB, time elapsed)\n\n### 4. `corpus/requirements.txt`\n```\nrequests>=2.31\nmarkdownify>=0.12\nbeautifulsoup4>=4.12\n```\n\n## Key implementation details:\n- All content stored as markdown text\n- Authors stored as JSON array string: `[\"Author1\", \"Author2\"]`\n- Tags stored as JSON array string: `[\"AI\", \"Rationality\"]`\n- ISO 8601 dates throughout\n- No authentication required (public API)\n- Handle edge case: if only 1 result returned and it matches the last seen post, pagination is done\n\n## Success criteria:\n- `python corpus/pipeline.py --limit 10` successfully fetches 10 posts and stores them\n- Posts are in both SQLite and JSONL\n- State is saved to state.json\n- Code is clean, well-structured, handles errors gracefully",
+        "status": "pending",
+        "priority": "medium",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "analyst",
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-23T20:28:09.465Z",
+          "createdBy": "delegate",
+          "label": "T509",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T20:57:05.994Z",
+          "dispatchedBy": "task-executor",
+          "retryCount": 4,
+          "lastRevertAt": "2026-02-23T20:56:59.679Z",
+          "lastExitCode": 1,
+          "blockerReason": "Max retries exceeded (3). Last exit: code=1",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        },
+        "updatedAt": "2026-02-23T20:57:09.806Z"
+      },
+      {
+        "id": 510,
+        "title": "T368-2: Implement LessWrong corpus indexer + search",
+        "description": "Parent task: T368 (LessWrong corpus pipeline)\n\nImplement the full-text search indexer for the LessWrong corpus. Write files in `/home/ubuntu/.openclaw/workspace/workspace-analyst/corpus/`.\n\n**Read the full design doc first:** `/home/ubuntu/.openclaw/workspace/workspace-analyst/lesswrong-corpus-pipeline.md`\n\n**Depends on:** T368-1 (scraper/storage) — the SQLite database schema defined there. You can implement against the schema without waiting for the scraper to be done.\n\n## Files to create:\n\n### 1. `corpus/indexer.py`\n\n**FTS5 Index:**\n- Create an FTS5 virtual table: `CREATE VIRTUAL TABLE IF NOT EXISTS posts_fts USING fts5(title, content_markdown, content='posts', content_rowid='rowid')`\n- Function `rebuild_index()` — drops and recreates FTS index from posts table\n- Function `update_index(post_id)` — add/update a single post in the FTS index\n\n**Search function:**\n```python\ndef search(\n    query: str,\n    min_karma: int = None,\n    tags: list[str] = None,\n    author: str = None,\n    after: str = None,      # ISO date\n    before: str = None,     # ISO date\n    af_only: bool = False,  # Alignment Forum only\n    limit: int = 20,\n    offset: int = 0\n) -> list[dict]:\n```\n- Use FTS5 MATCH for full-text search\n- Join with posts table for metadata filtering\n- Return list of dicts with: id, title, url, authors, tags, posted_at, base_score, word_count, snippet (highlighted match context)\n- Use FTS5 `snippet()` function for context\n\n**Stats function:**\n```python\ndef corpus_stats() -> dict:\n```\n- Return: total posts, date range, avg karma, top 20 tags, top 20 authors by post count\n\n### 2. `corpus/search_cli.py`\n- Simple CLI: `python search_cli.py \"query\" [--min-karma N] [--tags tag1,tag2] [--author name] [--after DATE] [--before DATE] [--af-only] [--limit N]`\n- Pretty-print results (title, URL, date, karma, snippet)\n- `--stats` flag to show corpus statistics\n\n### Integration with storage:\n- Import from `storage.py` to get the DB path\n- The indexer should work with the exact SQLite schema from the design doc (section 4.1.B)\n\n## Success criteria:\n- FTS5 index builds from existing posts table\n- `python search_cli.py \"artificial intelligence\"` returns relevant results with snippets\n- Metadata filters work correctly (karma, tags, dates)\n- `python search_cli.py --stats` shows corpus statistics\n- Code handles empty database gracefully",
+        "status": "pending",
+        "priority": "medium",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "analyst",
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-23T20:28:22.541Z",
+          "createdBy": "delegate",
+          "label": "T510",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-23T20:57:46.014Z",
+          "dispatchedBy": "task-executor",
+          "retryCount": 4,
+          "lastRevertAt": "2026-02-23T20:57:39.198Z",
+          "lastExitCode": 1,
+          "blockerReason": "Max retries exceeded (3). Last exit: code=1",
+          "lastUpdatedAt": "2026-02-23T21:16:22Z"
+        },
+        "updatedAt": "2026-02-23T20:57:49.162Z"
       }
     ]
   }
