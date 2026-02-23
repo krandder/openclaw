@@ -15,6 +15,7 @@
  */
 
 import { readFileSync, existsSync } from "node:fs";
+import { execSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -36,6 +37,81 @@ function loadAgentsMd() {
   return null;
 }
 
+/**
+ * Get git diff for a task's changes. Tries two strategies:
+ * 1. Commits tagged with T{id} prefix in commit message
+ * 2. Time-window diff since lastDispatchedAt
+ * Returns null if no diff available.
+ */
+function getTaskDiff(task) {
+  const MAX_DIFF_CHARS = 8000; // Cap diff size to avoid blowing up context
+
+  try {
+    // Strategy A: commits tagged with the task ID
+    const grepPattern = `T${task.id}[^0-9]`;
+    const commits = execSync(
+      `cd ${WORKSPACE} && git log --all --oneline --grep="${grepPattern}" --format="%H" 2>/dev/null`,
+      { encoding: "utf-8", timeout: 5000 }
+    ).trim();
+
+    if (commits) {
+      const shas = commits.split("\n").filter(Boolean);
+      const oldest = shas[shas.length - 1];
+      const newest = shas[0];
+      try {
+        let diff = execSync(
+          `cd ${WORKSPACE} && git diff ${oldest}^..${newest} --stat 2>/dev/null`,
+          { encoding: "utf-8", timeout: 5000, maxBuffer: 1024 * 1024 }
+        ).trim();
+
+        // Also get the actual diff (truncated)
+        const fullDiff = execSync(
+          `cd ${WORKSPACE} && git diff ${oldest}^..${newest} 2>/dev/null`,
+          { encoding: "utf-8", timeout: 5000, maxBuffer: 1024 * 1024 }
+        ).trim();
+
+        if (fullDiff.length > MAX_DIFF_CHARS) {
+          diff += "\n\n" + fullDiff.slice(0, MAX_DIFF_CHARS) + "\n\n... (diff truncated, review changed files directly)";
+        } else if (fullDiff) {
+          diff += "\n\n" + fullDiff;
+        }
+        return diff || null;
+      } catch (_) {
+        return null;
+      }
+    }
+  } catch (_) {
+    // git grep failed, try strategy B
+  }
+
+  try {
+    // Strategy B: uncommitted changes in workspace (most agent work is uncommitted)
+    const diff = execSync(
+      `cd ${WORKSPACE} && git diff --stat 2>/dev/null`,
+      { encoding: "utf-8", timeout: 5000, maxBuffer: 1024 * 1024 }
+    ).trim();
+
+    if (diff) {
+      const fullDiff = execSync(
+        `cd ${WORKSPACE} && git diff 2>/dev/null`,
+        { encoding: "utf-8", timeout: 5000, maxBuffer: 1024 * 1024 }
+      ).trim();
+
+      let result = "Note: showing all uncommitted workspace changes (may include work from other tasks).\n\n" + diff;
+      if (fullDiff.length > MAX_DIFF_CHARS) {
+        result += "\n\n" + fullDiff.slice(0, MAX_DIFF_CHARS) + "\n\n... (diff truncated)";
+      } else if (fullDiff) {
+        result += "\n\n" + fullDiff;
+      }
+      return result;
+    }
+  } catch (_) {
+    // no diff available
+  }
+
+  return null;
+}
+
 function buildWorkPrompt(task) {
   const agentsMd = loadAgentsMd();
   const lines = [];
@@ -54,6 +130,16 @@ function buildWorkPrompt(task) {
   lines.push("## Task Description");
   lines.push("");
   lines.push(task.description || task.title);
+
+  // Prior evidence / review feedback (critical for reject→fix cycles)
+  if (task.evidence) {
+    lines.push("");
+    lines.push("## Prior Evidence & Review Feedback");
+    lines.push("");
+    lines.push("This task has previous work and/or reviewer feedback. Read carefully — if the reviewer rejected your prior work, address their specific concerns.");
+    lines.push("");
+    lines.push(task.evidence);
+  }
 
   // Workspace conventions
   if (agentsMd) {
@@ -116,13 +202,25 @@ function buildReviewPrompt(task) {
     lines.push(task.evidence);
   }
 
+  // Git diff — actual code changes for the reviewer to inspect
+  const diff = getTaskDiff(task);
+  if (diff) {
+    lines.push("");
+    lines.push("## Code Changes (git diff)");
+    lines.push("");
+    lines.push("```diff");
+    lines.push(diff);
+    lines.push("```");
+  }
+
   lines.push("");
   lines.push("## Your Job");
   lines.push("");
   lines.push("Review the work done by the assignee. Verify that:");
   lines.push("1. The task description and acceptance criteria are met");
-  lines.push("2. The changes are correct and complete");
+  lines.push("2. The changes are correct and complete — use the git diff above to verify actual code changes");
   lines.push("3. No obvious bugs, security issues, or regressions were introduced");
+  lines.push("4. Code quality: naming, organization, error handling, and documentation are adequate");
   lines.push("");
   lines.push("### If the work is acceptable:");
   lines.push("```bash");
@@ -141,10 +239,11 @@ function buildReviewPrompt(task) {
   lines.push("");
   lines.push("## Rules");
   lines.push("");
-  lines.push("1. **Don't rubber-stamp** — actually verify the work.");
-  lines.push("2. **Be specific** — if rejecting, explain exactly what's wrong and what to fix.");
-  lines.push("3. **Be ephemeral** — review, report your verdict, and exit.");
-  lines.push(`4. **Task ID** — always reference T${task.id} in your status updates.`);
+  lines.push("1. **Don't rubber-stamp** — actually read the diff and verify the work. If the diff is empty or doesn't match the evidence, reject.");
+  lines.push("2. **Check quality** — comment on code organization, naming, error handling, and potential improvements.");
+  lines.push("3. **Be specific** — if rejecting, explain exactly what's wrong, which files/lines, and what to fix.");
+  lines.push("4. **Be ephemeral** — review, report your verdict, and exit.");
+  lines.push(`5. **Task ID** — always reference T${task.id} in your status updates.`);
 
   return lines.join("\n");
 }

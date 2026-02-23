@@ -14,10 +14,12 @@
  *
  * Concurrency: max 2 total active runs, max 1 per agent type.
  * Retry: max 3 retries per task per phase.
+ * Session isolation: each dispatch gets a fresh session (no context bleed).
  */
 
 import { readFileSync, writeFileSync, existsSync, renameSync } from "node:fs";
 import { spawn, execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 
 // --- Config ---
 const WORKSPACE = process.env.OPENCLAW_STATE_DIR || `${process.env.HOME}/.openclaw/workspace`;
@@ -39,7 +41,6 @@ function notifyTelegram(msg) {
       "--channel", "telegram",
       "--target", TELEGRAM_TARGET,
       "--message", msg,
-      "",
     ], { stdio: "ignore", detached: true }).unref();
   } catch (_) {
     // Never block executor on notification failure
@@ -124,7 +125,10 @@ function dispatchAgent(task, runPhase) {
     return;
   }
 
-  log(`Dispatching T${task.id} \u2192 ${agentId} (phase: ${runPhase})`);
+  // Fresh session per dispatch — prevents context bleed between tasks
+  const sessionId = randomUUID();
+
+  log(`Dispatching T${task.id} \u2192 ${agentId} (phase: ${runPhase}, session: ${sessionId.slice(0, 8)})`);
 
   // Mark task in-progress before spawning
   updateTaskInPlace(task.id, (t) => {
@@ -133,6 +137,7 @@ function dispatchAgent(task, runPhase) {
     t.metadata.runPhase = runPhase;
     t.metadata.lastDispatchedAt = new Date().toISOString();
     t.metadata.dispatchedBy = "task-executor";
+    t.metadata.sessionId = sessionId;
   });
 
   // Notify Telegram
@@ -143,6 +148,7 @@ function dispatchAgent(task, runPhase) {
   const proc = spawn("openclaw", [
     "agent",
     "--agent", agentId,
+    "--session-id", sessionId,
     "-m", prompt,
     "--json",
   ], {
