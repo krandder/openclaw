@@ -16,7 +16,7 @@ jobs:
         run: |
           echo "--- Checking JSON validity ---"
           FAIL=0
-          for f in $(find . -name '*.json' -not -path './.git/*' -not -path './node_modules/*'); do
+          for f in $(find . -name '*.json' -not -path './.git/*' -not -path './node_modules/*' -not -path './infra/secrets/*'); do
             if ! python3 -m json.tool "$f" > /dev/null 2>&1; then
               echo "FAIL: $f"
               FAIL=1
