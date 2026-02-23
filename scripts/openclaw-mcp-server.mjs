@@ -36,8 +36,8 @@ const TOOLS = [
         assignee: {
           type: "string",
           description:
-            'Agent to assign: "coder" for code changes, "analyst" for research, "coder-lite" for simple tasks, "orchestrator" for complex multi-step work. When set, the executor daemon dispatches automatically.',
-          enum: ["coder", "analyst", "coder-lite", "orchestrator"],
+            'Agent to assign: "coder" for code changes, "analyst" for research, "coder-lite" for simple tasks, "hermes" for orchestration and complex multi-step work. When set, the executor daemon dispatches automatically.',
+          enum: ["coder", "analyst", "coder-lite", "hermes"],
         },
         priority: {
           type: "string",
@@ -49,13 +49,13 @@ const TOOLS = [
           type: "string",
           description:
             "Agent or role that reviews the completed work. When the assignee marks review, the executor dispatches the reviewer automatically.",
-          enum: ["orchestrator", "hermes", "human"],
+          enum: ["hermes", "human"],
         },
         consulted: {
           type: "string",
           description:
             "Agent to ask if the assignee gets blocked. Shown in the agent's task prompt.",
-          enum: ["analyst", "orchestrator", "hermes"],
+          enum: ["analyst", "hermes"],
         },
       },
       required: ["title", "task"],

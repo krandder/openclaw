@@ -279,3 +279,52 @@ The goal: Be helpful without being annoying. Check in a few times a day, do usef
 ## Make It Yours
 
 This is a starting point. Add your own conventions, style, and rules as you figure out what works.
+
+
+## Delegation
+
+All agents can create tracked tasks for other agents. Two paths — use whichever is available.
+
+### MCP `delegate` tool (preferred)
+
+If you have MCP tools, use the `delegate` tool directly:
+
+```
+delegate({
+  title: "Review T500 changes",
+  task: "Review the auth refactor in src/auth/...",
+  assignee: "coder",
+  reviewer: "orchestrator"
+})
+```
+
+### CLI fallback (always works)
+
+If MCP is unavailable (embedded agent, exec-only environment), use the CLI script:
+
+```bash
+python3 /home/ubuntu/.openclaw/workspace/scripts/delegate.py \
+  --title "Review T500 changes" \
+  --task "Review the auth refactor in src/auth/..." \
+  --assignee coder \
+  --reviewer orchestrator
+```
+
+Also available via PATH: `delegate --title "..." --task "..." --assignee coder`
+
+### Fields
+
+| Field | Required | Values | Description |
+|-------|----------|--------|-------------|
+| `title` | yes | any string | Short title (shown on dashboard and in agent prompts) |
+| `task` | yes | any string | Detailed description: objective, file paths, expected output, success criteria |
+| `assignee` | no | `coder`, `analyst`, `coder-lite`, `orchestrator` | Agent to run the task. When set, executor dispatches automatically |
+| `priority` | no | `backlog`, `low`, `medium`, `high`, `critical` | Default: `medium`. Backlog tasks are tracked but not auto-dispatched |
+| `reviewer` | no | `orchestrator`, `hermes`, `human` | Who reviews completed work |
+| `consulted` | no | `analyst`, `orchestrator`, `hermes` | Who to ask if you get stuck |
+
+### When to delegate vs do it yourself
+
+- **Delegate** when the work is outside your specialty or would benefit from a different agent's tools
+- **Do it yourself** when you can complete it faster than the round-trip of creating, dispatching, and reviewing a task
+- When in doubt, delegate — the overhead is low and it keeps the task tracked
