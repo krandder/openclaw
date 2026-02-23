@@ -1667,10 +1667,18 @@ async function load() {
       </td>
       <td>${t.priority || ''}</td>
       <td>
-        <div class="controls" style="margin-bottom:6px;">
+        <div class="controls" style="margin-bottom:6px; flex-wrap:wrap; align-items:flex-start;">
           <a href="/tasks/${id}?from=${returnTo}" onclick="event.stopPropagation()">Open /tasks/${id}</a>
           <select id="status-${id}" style="max-width:160px;">${opts}</select>
           <button class="primary" onclick="setStatus(${id})">Set status</button>
+          <button onclick="copyAiContext(${id})">Copy AI context</button>
+          <button onclick="openRelatedFiles(${id})">Open related files</button>
+          <button onclick="fillBlockTemplate(${id})">Block template</button>
+          <button onclick="fillSplitTemplate(${id})">Split template</button>
+        </div>
+        <textarea id="note-${id}" rows="2" placeholder="Use Block/Split helpers, then click Add note"></textarea>
+        <div class="controls" style="margin-top:6px; justify-content:flex-end;">
+          <button onclick="addNote(${id})">Add note</button>
         </div>
       </td>
     `;

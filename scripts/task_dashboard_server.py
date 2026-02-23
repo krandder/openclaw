@@ -2546,7 +2546,7 @@ HTML = """<!doctype html>
     <div style="flex:2; min-width:620px;">
       <table>
         <thead>
-          <tr><th style=\"width:70px\">ID</th><th>Title</th><th style=\"width:140px\">Status</th><th style=\"width:90px\">Priority</th><th style=\"width:330px\">Actions</th></tr>
+          <tr><th style=\"width:70px\">ID</th><th>Title</th><th style=\"width:130px\">Status</th><th style=\"width:90px\">Priority</th><th style=\"width:520px\">Actions</th></tr>
         </thead>
         <tbody id=\"tasks\"></tbody>
       </table>
