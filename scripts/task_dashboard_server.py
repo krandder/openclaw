@@ -3038,7 +3038,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/state.json":
             started_ts = time.time()
-            # Serve cached snapshot immediately; exporter runs out-of-band.
+            # State refreshed by background thread every 30s.
+            # run_export()  # moved to background thread
             data, degraded, fallback_reason = _read_state_snapshot()
             if not data:
                 self._json(500, {"error": "state not found"})
@@ -3276,7 +3277,7 @@ class Handler(BaseHTTPRequestHandler):
                 tags_obj.pop(session_key, None)
 
             save_session_tags(tags_obj)
-            run_export()
+            # run_export()  # moved to background thread
             append_event(
                 {
                     "ts": now,
@@ -3507,6 +3508,15 @@ def validate_startup_or_exit(host: str, port: int) -> None:
         raise SystemExit(2)
 
 
+def _periodic_export_loop():
+    """Background thread: re-export state.json every 30s."""
+    while True:
+        time.sleep(30)
+        try:
+            run_export()
+        except Exception:
+            pass
+
 def main() -> None:
     host = os.environ.get("DASH_BIND", "100.71.71.17")
     try:
@@ -3516,6 +3526,9 @@ def main() -> None:
     validate_startup_or_exit(host=host, port=port)
     httpd = ThreadingHTTPServer((host, port), Handler)
     print(f"listening on http://{host}:{port}")
+    export_thread = threading.Thread(target=_periodic_export_loop, daemon=True)
+    export_thread.start()
+    print("Background export thread started (30s interval)", flush=True)
     httpd.serve_forever()
 
 

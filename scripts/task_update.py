@@ -25,6 +25,40 @@ import subprocess
 import sys
 from pathlib import Path
 
+
+TELEGRAM_TARGET = "-5270769777"
+
+STATUS_EMOJI = {
+    "pending": "\u23f3",
+    "in-progress": "\u2699\ufe0f",
+    "review": "\U0001f50d",
+    "blocked": "\U0001f6ab",
+    "done": "\u2705",
+}
+
+
+def _notify_telegram(task_id: int, title: str, old_status: str, new_status: str, evidence: str = "") -> None:
+    """Send a short Telegram notification on task status change."""
+    emoji = STATUS_EMOJI.get(new_status, "\U0001f4cc")
+    msg = f"{emoji} T{task_id}: {old_status} -> {new_status}"
+    if title:
+        short_title = title[:60] + ("..." if len(title) > 60 else "")
+        msg += f"\n{short_title}"
+    if evidence and new_status in ("done", "blocked", "review"):
+        short_ev = evidence[:120] + ("..." if len(evidence) > 120 else "")
+        msg += f"\n{short_ev}"
+    try:
+        subprocess.run(
+            ["openclaw", "message", "send",
+             "--channel", "telegram",
+             "--target", TELEGRAM_TARGET,
+             "--message", msg,
+             "--silent"],
+            check=False, timeout=15, capture_output=True,
+        )
+    except Exception:
+        pass  # Never block task updates on notification failure
+
 WORKSPACE = Path(__file__).resolve().parents[1]
 TASKS_JSON = WORKSPACE / ".taskmaster" / "tasks" / "tasks.json"
 TASK_LOG_APPEND = Path(__file__).resolve().parent / "task_log_append.py"
@@ -147,6 +181,8 @@ def main() -> int:
         status=canonical,
         blocker=args.blocker if args.blocker != "none" else None,
     )
+
+    _notify_telegram(args.task_id, target.get("title", ""), old_status, canonical, args.evidence)
 
     result = {
         "taskId": args.task_id,

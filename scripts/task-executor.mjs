@@ -10,6 +10,7 @@
  *   2. Dispatch pending tasks (work queue) — spawn openclaw agent CLI
  *   3. Dispatch review tasks (review queue) — spawn openclaw agent CLI
  *   4. Monitor running children — revert on unclean exit
+ *   5. Reap hung children that exceed max runtime
  *
  * Concurrency: max 2 total active runs, max 1 per agent type.
  * Retry: max 3 retries per task per phase.
@@ -26,6 +27,24 @@ const POLL_INTERVAL_MS = 10_000;
 const MAX_CONCURRENT = 2;
 const MAX_PER_AGENT = 1;
 const MAX_RETRIES = 3;
+const MAX_CHILD_RUNTIME_MS = 10 * 60 * 1000; // 10 minutes — kill hung children
+
+// --- Telegram notifications ---
+const TELEGRAM_TARGET = "-5270769777";
+
+function notifyTelegram(msg) {
+  try {
+    spawn("openclaw", [
+      "message", "send",
+      "--channel", "telegram",
+      "--target", TELEGRAM_TARGET,
+      "--message", msg,
+      "--silent",
+    ], { stdio: "ignore", detached: true }).unref();
+  } catch (_) {
+    // Never block executor on notification failure
+  }
+}
 
 // --- State ---
 /** @type {Map<number, { proc: import("child_process").ChildProcess, taskId: number, agentId: string, runPhase: string, startedAt: number }>} */
@@ -105,7 +124,7 @@ function dispatchAgent(task, runPhase) {
     return;
   }
 
-  log(`Dispatching T${task.id} → ${agentId} (phase: ${runPhase})`);
+  log(`Dispatching T${task.id} \u2192 ${agentId} (phase: ${runPhase})`);
 
   // Mark task in-progress before spawning
   updateTaskInPlace(task.id, (t) => {
@@ -115,6 +134,11 @@ function dispatchAgent(task, runPhase) {
     t.metadata.lastDispatchedAt = new Date().toISOString();
     t.metadata.dispatchedBy = "task-executor";
   });
+
+  // Notify Telegram
+  const shortTitle = (task.title || "").slice(0, 60);
+  const phaseLabel = runPhase === "review" ? "\ud83d\udd0d Review" : "\u2699\ufe0f Start";
+  notifyTelegram(`${phaseLabel} T${task.id} \u2192 ${agentId}\n${shortTitle}`);
 
   const proc = spawn("openclaw", [
     "agent",
@@ -174,7 +198,7 @@ function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
 
   // If the agent changed the status (review, blocked, done), leave it
   if (currentStatus === "review" || currentStatus === "blocked" || currentStatus === "done") {
-    log(`T${taskId} agent set status to '${currentStatus}' — leaving it`);
+    log(`T${taskId} agent set status to '${currentStatus}' \u2014 leaving it`);
     return;
   }
 
@@ -182,13 +206,15 @@ function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
   const retryCount = (task.metadata?.retryCount || 0) + 1;
 
   if (retryCount > MAX_RETRIES) {
-    log(`T${taskId} exceeded max retries (${MAX_RETRIES}) — marking blocked`);
+    log(`T${taskId} exceeded max retries (${MAX_RETRIES}) \u2014 marking blocked`);
     updateTaskInPlace(taskId, (t) => {
       t.status = "blocked";
       if (!t.metadata) t.metadata = {};
       t.metadata.retryCount = retryCount;
       t.metadata.blockerReason = `Max retries exceeded (${MAX_RETRIES}). Last exit: code=${exitCode}`;
     });
+    const blockedTitle = (task.title || "").slice(0, 60);
+    notifyTelegram(`\ud83d\udeab T${taskId} BLOCKED (${MAX_RETRIES} retries exhausted)\n${blockedTitle}`);
     return;
   }
 
@@ -207,6 +233,17 @@ function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
 
 // --- Main Loop ---
 function tick() {
+  // Reap hung children that exceeded max runtime
+  const now = Date.now();
+  for (const [taskId, run] of activeRuns) {
+    const elapsed = now - run.startedAt;
+    if (elapsed > MAX_CHILD_RUNTIME_MS) {
+      log(`T${taskId} exceeded max runtime (${Math.round(elapsed / 60000)}m) \u2014 killing pid ${run.proc.pid}`);
+      run.proc.kill("SIGKILL");
+      notifyTelegram(`\u23f0 T${taskId} killed (>${Math.round(MAX_CHILD_RUNTIME_MS / 60000)}m timeout)\nAgent: ${run.agentId}`);
+    }
+  }
+
   const totalActive = activeRuns.size;
 
   // Skip if at capacity
