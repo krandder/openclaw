@@ -1088,15 +1088,15 @@ def _append_agent_map_assignment(task_id: int, session_key: str, session_file: s
         return
 
 
-def _latest_task_session_from_run_map(task_id: int) -> tuple[str | None, str | None]:
-    """Resolve the most recent worker session for a task from run_task_map worker_envelope rows.
+def _latest_task_run_envelope(task_id: int) -> tuple[str | None, str | None, str | None, int | None]:
+    """Resolve the latest worker_envelope linkage for a task from run_task_map.
 
-    This is preferred over agent_map because agent_map may lag/stale across many reruns.
+    Returns (sessionKey, sessionFile, runId, tsMs).
     """
     try:
         target = int(task_id)
     except Exception:
-        return None, None
+        return None, None, None, None
 
     for ln in reversed(_tail_lines(LANE_RUN_MAP, max_lines=50000)):
         if not ln:
@@ -1132,9 +1132,51 @@ def _latest_task_session_from_run_map(task_id: int) -> tuple[str | None, str | N
         sfile = str(ORCH_SESSIONS / f"{sid}.jsonl") if sid else ""
         if sfile and not Path(sfile).exists():
             sfile = ""
-        return skey, (sfile or None)
 
-    return None, None
+        run_id = str(obj.get("runId") or "").strip() or None
+        ts_ms = None
+        try:
+            raw_ts = obj.get("tsMs")
+            if raw_ts is not None:
+                ts_ms = int(raw_ts)
+        except Exception:
+            ts_ms = None
+
+        return skey, (sfile or None), run_id, ts_ms
+
+    return None, None, None, None
+
+
+def _latest_task_session_from_run_map(task_id: int) -> tuple[str | None, str | None]:
+    """Resolve the most recent worker session for a task from run_task_map worker_envelope rows.
+
+    This was previously the task->session primary source and is still exposed here for compatibility.
+    """
+    skey, sfile, _, _ = _latest_task_run_envelope(task_id)
+    return skey, sfile
+
+
+def _agent_map_session(task_id: int) -> tuple[str | None, str | None]:
+    """Resolve mapped session from agent_map for a task if present."""
+    try:
+        data = json.loads((ROOT / "data/task-dashboard/agent_map.json").read_text(encoding="utf-8"))
+        ent = data.get(str(int(task_id))) if isinstance(data, dict) else None
+        if not isinstance(ent, dict):
+            return None, None
+        skey = str(ent.get("sessionKey") or "").strip()
+        sfile = str(ent.get("sessionFile") or "").strip()
+        if (not skey or not sfile) and isinstance(ent.get("assignments"), list):
+            arr = ent.get("assignments")
+            if arr:
+                last = arr[-1]
+                if isinstance(last, dict):
+                    if not skey:
+                        skey = str(last.get("sessionKey") or "").strip()
+                    if not sfile:
+                        sfile = str(last.get("sessionFile") or "").strip()
+        return (skey or None), (sfile or None)
+    except Exception:
+        return None, None
 
 
 def _auto_resolve_task_session(task_id: int) -> tuple[str | None, str | None]:
@@ -2828,52 +2870,59 @@ class Handler(BaseHTTPRequestHandler):
                     lines.append(f"T{cid} ({st or 'unknown'})")
                 child_summary = ", ".join(lines)
 
-            session_key = None
-            session_file = None
+            latest_run_session_key, latest_run_session_file, latest_run_id, latest_run_ts = _latest_task_run_envelope(task_id)
+            mapped_session_key, mapped_session_file = _agent_map_session(task_id)
 
-            # Resolve task -> session mapping (prefer latest run_task_map worker_envelope row).
-            sk_latest, sf_latest = _latest_task_session_from_run_map(task_id)
-            if sk_latest:
-                session_key = sk_latest
-            if sf_latest:
-                session_file = sf_latest
-
-            # Fallback to agent_map when run_task_map does not provide session linkage.
-            if not (session_key or session_file):
-                try:
-                    amap = json.loads((ROOT / "data/task-dashboard/agent_map.json").read_text(encoding="utf-8"))
-                    ent = amap.get(str(task_id)) if isinstance(amap, dict) else None
-                    if isinstance(ent, dict):
-                        sk = str(ent.get("sessionKey") or "").strip()
-                        sf = str(ent.get("sessionFile") or "").strip()
-                        if sk:
-                            session_key = sk
-                        if sf:
-                            session_file = sf
-                        if (not session_key or not session_file):
-                            arr = ent.get("assignments") if isinstance(ent.get("assignments"), list) else []
-                            if arr:
-                                last = arr[-1]
-                                if isinstance(last, dict):
-                                    if not session_key:
-                                        sk2 = str(last.get("sessionKey") or "").strip()
-                                        if sk2:
-                                            session_key = sk2
-                                    if not session_file:
-                                        sf2 = str(last.get("sessionFile") or "").strip()
-                                        if sf2:
-                                            session_file = sf2
-                except Exception:
-                    session_key = None
-                    session_file = None
-
-            if not (session_file or session_key):
-                # Final fallback: auto-backfill when explicit mapping is missing.
+            # If explicit agent_map entry exists, use it as the mapped session.
+            # If no mapping exists, auto-resolve once as a best-effort fallback.
+            if not (mapped_session_key or mapped_session_file):
                 sk_auto, sf_auto = _auto_resolve_task_session(task_id)
                 if sk_auto:
-                    session_key = sk_auto
+                    mapped_session_key = sk_auto
                 if sf_auto:
-                    session_file = sf_auto
+                    mapped_session_file = sf_auto
+
+            # Default embed source uses mapped session when present; otherwise use latest run session as a fallback.
+            session_key = mapped_session_key or latest_run_session_key
+            session_file = mapped_session_file or latest_run_session_file
+            embed_session_source = "mapped" if (mapped_session_key or mapped_session_file) else ("latest_run" if (latest_run_session_key or latest_run_session_file) else "none")
+
+            latest_run_meta_bits: list[str] = []
+            if latest_run_id:
+                latest_run_meta_bits.append(f"runId={latest_run_id}")
+            if latest_run_ts is not None:
+                latest_run_meta_bits.append(f"latestRunTs={_format_ts_ms(latest_run_ts)}")
+            latest_run_meta_txt = " | ".join(latest_run_meta_bits) if latest_run_meta_bits else "No latest run timing metadata available"
+
+            mapped_key_txt = mapped_session_key or ""
+            mapped_file_txt = mapped_session_file or ""
+            latest_key_txt = latest_run_session_key or ""
+            latest_file_txt = latest_run_session_file or ""
+
+            freshness_status = "FRESH"
+            freshness_class = "ok"
+            if (not latest_key_txt and not latest_file_txt):
+                freshness_status = "NO_RUN_EVIDENCE"
+                freshness_class = "muted"
+            elif not (mapped_key_txt or mapped_file_txt):
+                freshness_status = "STALE"
+                freshness_class = "bad"
+            elif latest_key_txt and mapped_key_txt and mapped_key_txt != latest_key_txt:
+                freshness_status = "STALE"
+                freshness_class = "bad"
+            elif latest_file_txt and mapped_file_txt and mapped_file_txt != latest_file_txt:
+                freshness_status = "STALE"
+                freshness_class = "bad"
+
+            mapping_freshness_card = (
+                "<div class='card' style='flex:1;min-width:360px'><div class='label'>Session mapping freshness</div>"
+                f"<div class='val {freshness_class}'>STATUS: {freshness_status}</div>"
+                f"<div class='val'>Mapped session: {html.escape(mapped_key_txt or '(no mapped session)')}</div>"
+                f"<div class='muted'>mapped sessionFile: {html.escape(mapped_file_txt or '(no mapped session file)')}</div>"
+                f"<div class='val'>Latest run session: {html.escape(latest_key_txt or '(no latest run session)')}</div>"
+                f"<div class='muted'>latest run sessionFile: {html.escape(latest_file_txt or '(no latest run session file)')} | {html.escape(latest_run_meta_txt)}</div>"
+                "</div>"
+            )
 
             if session_file or session_key:
                 q = f"sessionFile={quote(session_file, safe='')}" if session_file else f"sessionKey={quote(session_key, safe='')}"
@@ -2967,7 +3016,8 @@ class Handler(BaseHTTPRequestHandler):
                     f"<div class='top'><b>Task T{task_id}</b> <span class='muted'>Session view embedded (URL preserved)</span>"
                     " <span class='muted' style='margin-left:10px'><a href='/' style='text-decoration:none'>← Back to dashboard</a></span>"
                     "<div class='row'>"
-                    f"<div class='card'><div class='label'>Session ID (full)</div><div class='val'>{session_id_txt or '(missing sessionKey in map)'}</div></div>"
+                    f"{mapping_freshness_card}"
+                    f"<div class='card'><div class='label'>Session embedded in iframe ({embed_session_source})</div><div class='val'>{session_id_txt or '(missing sessionKey in map)'}</div><div class='muted'>sessionFile: {session_file_txt or '(not mapped)'}</div></div>"
                     f"<div class='card'><div class='label'>Task marker in session context (T{task_id})</div><div class='val {'ok' if task_marker_found else 'bad'}'>{marker_status_txt}</div></div>"
                     f"{progress_panel_html}"
                     f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Lane runtime evidence</div><div class='val ctx'>{lane_evidence_txt}</div></div>"
