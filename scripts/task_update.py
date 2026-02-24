@@ -22,6 +22,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -78,6 +79,11 @@ VALID_STATUSES = {
 # Canonical form uses hyphens
 NORMALIZE = {"in_progress": "in-progress", "changes_requested": "changes-requested"}
 
+VALID_REVIEW_VERDICTS = {"pass", "fail", "skip", "concern"}
+REVIEW_CHECKLIST_REQUIRED_FIELDS = {"deliverableExists", "criteriaAlignment", "evidenceAccuracy"}
+REVIEW_CODE_FIELDS = {"testsPass", "noRegressions", "codeQuality"}
+REVIEW_CHECKLIST_REQUIRED_STATUS_TRANSITIONS = {"done", "pending", "changes-requested"}
+
 
 def _now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -113,6 +119,59 @@ def _append_task_comment(target: dict, comment: str) -> dict:
     )
     target["comments"] = comments
     return target
+
+
+def _is_code_task(task: dict) -> bool:
+    assignee = str(task.get("assignee") or "").lower().strip()
+    return assignee in {"coder", "coder-lite"}
+
+
+def _extract_review_checklist(evidence: str) -> dict | None:
+    if not isinstance(evidence, str):
+        return None
+    match = re.search(r"```\s*review-checklist\s*([\s\S]*?)```", evidence, re.IGNORECASE)
+    if not match:
+        return None
+
+    body = match.group(1).strip()
+    if not body:
+        return None
+
+    try:
+        checklist = json.loads(body)
+    except json.JSONDecodeError:
+        return None
+
+    if not isinstance(checklist, dict):
+        return None
+
+    return checklist
+
+
+def _valid_review_checklist(checklist: dict, is_code_task: bool) -> tuple[bool, str]:
+    required = set(REVIEW_CHECKLIST_REQUIRED_FIELDS)
+    if is_code_task:
+        required |= REVIEW_CODE_FIELDS
+
+    missing = [key for key in required if key not in checklist]
+    if missing:
+        return False, f"Missing required review checklist items: {', '.join(sorted(missing))}"
+
+    for key in required:
+        item = checklist.get(key)
+        if not isinstance(item, dict):
+            return False, f"review-checklist item '{key}' must be an object"
+
+        verdict = (item.get("verdict") or "").strip().lower()
+        evidence_text = item.get("evidence", "")
+
+        if verdict not in VALID_REVIEW_VERDICTS:
+            return False, f"review-checklist item '{key}' has invalid verdict '{verdict}'"
+
+        if not isinstance(evidence_text, str) or not evidence_text.strip():
+            return False, f"review-checklist item '{key}' is missing evidence text"
+
+    return True, ""
 
 
 def _load_tasks() -> tuple[dict | list, list]:
@@ -189,6 +248,32 @@ def main() -> int:
 
     # Normalize to canonical form
     canonical = NORMALIZE.get(args.status, args.status)
+
+    # Enforce structured review checklist on review outcomes
+    if old_status == "review" and canonical in REVIEW_CHECKLIST_REQUIRED_STATUS_TRANSITIONS:
+        checklist = _extract_review_checklist(args.evidence)
+        if not checklist:
+            print(
+                json.dumps(
+                    {
+                        "error": (
+                            "Missing or invalid review-checklist block. "
+                            "When moving from review -> done/pending/changes-requested, "
+                            "review evidence must include a ```review-checklist``` JSON block "
+                            "with required verdict fields."
+                        )
+                    }
+                )
+            )
+            return 1
+
+        is_code_task = _is_code_task(target)
+        ok, msg = _valid_review_checklist(checklist, is_code_task)
+        if not ok:
+            print(json.dumps({"error": f"Invalid review-checklist: {msg}"}))
+            return 1
+
+        target["reviewChecklist"] = checklist
 
     # Update the task
     target["status"] = canonical

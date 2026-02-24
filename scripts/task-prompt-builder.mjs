@@ -182,6 +182,47 @@ function buildWorkPrompt(task) {
 
 function buildReviewPrompt(task) {
   const lines = [];
+  const assignee = String(task.assignee || "").toLowerCase();
+  const isCodeTask = assignee === "coder" || assignee === "coder-lite";
+
+  const acceptanceCriteria = Array.isArray(task.acceptanceCriteria)
+    ? task.acceptanceCriteria.filter((line) => typeof line === "string" && line.trim())
+    : [];
+
+  const checklistTemplate = {
+    deliverableExists: {
+      verdict: "pass",
+      evidence: "What files/changes were checked and found to exist",
+      comment: "Optional context",
+    },
+    criteriaAlignment: {
+      verdict: "pass",
+      evidence: "How work matches task description",
+      comment: "Optional context",
+    },
+    evidenceAccuracy: {
+      verdict: "pass",
+      evidence: "Whether provided evidence matches actual diff/files",
+      comment: "Optional context",
+    },
+  };
+  if (isCodeTask) {
+    checklistTemplate.testsPass = {
+      verdict: "pass",
+      evidence: "Test command/output or reason why not applicable",
+      comment: "Optional context",
+    };
+    checklistTemplate.noRegressions = {
+      verdict: "pass",
+      evidence: "Checks for obvious bugs/regressions",
+      comment: "Optional context",
+    };
+    checklistTemplate.codeQuality = {
+      verdict: "pass",
+      evidence: "Readability/organization/edge-case handling",
+      comment: "Optional context",
+    };
+  }
 
   lines.push(`# Review Task T${task.id}: ${task.title}`);
   lines.push("");
@@ -193,6 +234,15 @@ function buildReviewPrompt(task) {
   lines.push("## Original Task Description");
   lines.push("");
   lines.push(task.description || task.title);
+
+  if (acceptanceCriteria.length > 0) {
+    lines.push("");
+    lines.push("## Acceptance Criteria");
+    lines.push("");
+    for (const criterion of acceptanceCriteria) {
+      lines.push(`- ${criterion}`);
+    }
+  }
 
   // Evidence from the assignee's work
   if (task.evidence) {
@@ -214,39 +264,51 @@ function buildReviewPrompt(task) {
   }
 
   lines.push("");
-  lines.push("## Your Job");
+  lines.push("## Review Checklist (REQUIRED)");
   lines.push("");
-  lines.push("Review the work done by the assignee. Verify that:");
-  lines.push("1. The task description and acceptance criteria are met");
-  lines.push("2. The changes are correct and complete — use the git diff above to verify actual code changes");
-  lines.push("3. No obvious bugs, security issues, or regressions were introduced");
-  lines.push("4. Code quality: naming, organization, error handling, and documentation are adequate");
+  lines.push("Output your review as a JSON block in `review-checklist` fences.");
+  lines.push("Required fields for this task:");
+  lines.push("- deliverableExists: pass|fail|skip|concern");
+  lines.push("- criteriaAlignment: pass|fail|skip|concern");
+  lines.push("- evidenceAccuracy: pass|fail|skip|concern");
+  if (isCodeTask) {
+    lines.push("- testsPass: pass|fail|skip|concern");
+    lines.push("- noRegressions: pass|fail|skip|concern");
+    lines.push("- codeQuality: pass|fail|skip|concern");
+  }
+  lines.push('Each item must include: {"verdict": "pass|fail|skip|concern", "evidence": "what checked", "comment": "optional"}.');
+  lines.push("```review-checklist");
+  lines.push(JSON.stringify(checklistTemplate, null, 2));
+  lines.push("```");
+
   lines.push("");
   lines.push("### If the work is acceptable:");
   lines.push("```bash");
   lines.push(`python3 ${WORKSPACE}/scripts/task_update.py \\`);
   lines.push(`  --task-id ${task.id} --status done \\`);
-  lines.push(`  --evidence "Reviewed and approved: [brief summary of what was verified]"`);
+  lines.push('  --evidence "```review-checklist\n<paste_review_checklist_json_here>\n```"');
   lines.push("```");
+
   lines.push("");
   lines.push("### If the work needs fixes:");
   lines.push("```bash");
   lines.push(`python3 ${WORKSPACE}/scripts/task_update.py \\`);
   lines.push(`  --task-id ${task.id} --status pending \\`);
-  lines.push(`  --evidence "Rejected: [what needs to be fixed and why]"`);
+  lines.push('  --evidence "```review-checklist\n<paste_review_checklist_json_here>\n```"');
   lines.push("```");
 
   lines.push("");
   lines.push("## Rules");
   lines.push("");
-  lines.push("1. **Don't rubber-stamp** — actually read the diff and verify the work. If the diff is empty or doesn't match the evidence, reject.");
-  lines.push("2. **Check quality** — comment on code organization, naming, error handling, and potential improvements.");
+  lines.push("1. **Don't rubber-stamp** — include a valid, complete `review-checklist` block.");
+  lines.push("2. **Check quality** — comment on code organization, naming, and potential regressions in checklist evidence/comments.");
   lines.push("3. **Be specific** — if rejecting, explain exactly what's wrong, which files/lines, and what to fix.");
   lines.push("4. **Be ephemeral** — review, report your verdict, and exit.");
   lines.push(`5. **Task ID** — always reference T${task.id} in your status updates.`);
 
   return lines.join("\n");
 }
+
 
 function main() {
   const { values } = parseArgs({
