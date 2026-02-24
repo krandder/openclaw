@@ -28,8 +28,21 @@ const PROMPT_BUILDER = `${WORKSPACE}/scripts/task-prompt-builder.mjs`;
 const POLL_INTERVAL_MS = 10_000;
 const MAX_CONCURRENT = 2;
 const MAX_PER_AGENT = 1;
-const MAX_RETRIES = 3;
+const MAX_RETRIES = 6;
 const MAX_CHILD_RUNTIME_MS = 10 * 60 * 1000; // 10 minutes — kill hung children
+
+// --- Retry backoff ---
+// Base delays in ms; doubles each retry, capped at BACKOFF_CAP_MS.
+// Rate-limit errors use RATE_LIMIT_MULTIPLIER x the normal delay.
+const BACKOFF_BASE_MS = 30_000;         // 30 seconds
+const BACKOFF_CAP_MS  = 8 * 60 * 1000; // 8 minutes
+const RATE_LIMIT_MULTIPLIER = 3;        // 3x longer for rate-limit errors
+
+function computeRetryAfter(retryCount, isRateLimit) {
+  const base = Math.min(BACKOFF_BASE_MS * Math.pow(2, retryCount - 1), BACKOFF_CAP_MS);
+  const delay = isRateLimit ? base * RATE_LIMIT_MULTIPLIER : base;
+  return new Date(Date.now() + delay).toISOString();
+}
 
 // --- Telegram notifications ---
 const TELEGRAM_TARGET = "1129753305";
@@ -228,9 +241,12 @@ function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
     return;
   }
 
-  // Revert to previous phase
+  // Revert to previous phase with exponential backoff
   const revertStatus = runPhase === "review" ? "review" : "pending";
-  log(`T${taskId} reverting to '${revertStatus}' (retry ${retryCount}/${MAX_RETRIES})`);
+  const isRateLimit = /rate.?limit|cooldown|throttl|429/i.test(stderr);
+  const retryAfter = computeRetryAfter(retryCount, isRateLimit);
+  const delaySec = Math.round((new Date(retryAfter).getTime() - Date.now()) / 1000);
+  log(`T${taskId} reverting to '${revertStatus}' (retry ${retryCount}/${MAX_RETRIES}, backoff ${delaySec}s${isRateLimit ? " [rate-limit]" : ""})`);
 
   updateTaskInPlace(taskId, (t) => {
     t.status = revertStatus;
@@ -238,6 +254,8 @@ function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
     t.metadata.retryCount = retryCount;
     t.metadata.lastRevertAt = new Date().toISOString();
     t.metadata.lastExitCode = exitCode;
+    t.metadata.retryAfter = retryAfter;
+    if (isRateLimit) t.metadata.lastErrorType = "rate_limit";
   });
 }
 
@@ -262,11 +280,14 @@ function tick() {
   const { tasks } = loadTasks();
 
   // 1. Dispatch pending tasks (work queue)
+  const nowISO = new Date().toISOString();
+
   const pendingWork = tasks.filter((t) =>
     t.status === "pending" &&
     t.assignee &&
     (t.priority || "medium") !== "backlog" &&
-    !activeRuns.has(t.id)
+    !activeRuns.has(t.id) &&
+    (!t.metadata?.retryAfter || t.metadata.retryAfter <= nowISO)
   );
 
   // Sort by priority: critical > high > medium > low
@@ -284,7 +305,8 @@ function tick() {
   const pendingReview = tasks.filter((t) =>
     t.status === "review" &&
     t.reviewer &&
-    !activeRuns.has(t.id)
+    !activeRuns.has(t.id) &&
+    (!t.metadata?.retryAfter || t.metadata.retryAfter <= nowISO)
   );
 
   for (const task of pendingReview) {

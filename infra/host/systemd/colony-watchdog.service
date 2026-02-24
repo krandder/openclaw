@@ -1,0 +1,10 @@
+[Unit]
+Description=Colony watchdog health check
+After=network-online.target openclaw-gateway.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/.openclaw/workspace/scripts/watchdog.sh
+StandardOutput=append:%h/.openclaw/workspace/logs/watchdog.log
+StandardError=append:%h/.openclaw/workspace/logs/watchdog.log
