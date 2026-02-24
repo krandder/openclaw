@@ -685,6 +685,130 @@ def _task_outcome_scoreboard_card(task_id: int, window_minutes: int = 60) -> str
     )
 
 
+def _task_looping_detector(task_id: int, window_minutes: int = 15, min_cycles: int = 5) -> dict[str, Any]:
+    """Detect selected+continue churn loops from recent lane runtime events."""
+    base: dict[str, Any] = {
+        "taskId": None,
+        "isLooping": False,
+        "windowMinutes": int(window_minutes),
+        "minCycles": int(min_cycles),
+        "cycles": 0,
+        "firstSeenMs": None,
+        "firstSeenReason": None,
+    }
+    try:
+        base["taskId"] = int(task_id)
+        try:
+            window_ms = max(1, int(window_minutes)) * 60 * 1000
+        except Exception:
+            window_ms = 15 * 60 * 1000
+        try:
+            need = max(1, int(min_cycles))
+            base["minCycles"] = need
+        except Exception:
+            need = 5
+            base["minCycles"] = 5
+
+        threshold_ms = utcnow_ms() - window_ms
+        rows: list[tuple[int, str, str, str]] = []
+        for ln in _tail_lines(LANE_RUN_MAP, max_lines=50000):
+            if not ln:
+                continue
+            try:
+                obj = json.loads(ln)
+            except Exception:
+                continue
+            if not isinstance(obj, dict):
+                continue
+            if str(obj.get("taskId") or "") != str(task_id):
+                continue
+
+            try:
+                ts_ms = int(obj.get("tsMs") or 0)
+            except Exception:
+                continue
+            if ts_ms < threshold_ms:
+                continue
+
+            state = str(obj.get("state") or "").strip()
+            if state not in {"selected", "worker_envelope"}:
+                continue
+
+            envelope_status = str(obj.get("envelopeStatus") or "").strip().lower()
+            reason = str(obj.get("reason") or "").strip()
+            rows.append((ts_ms, state, envelope_status, reason))
+
+        if not rows:
+            return base
+
+        rows.sort(key=lambda row: row[0])
+
+        selected_pending = 0
+        cycles = 0
+        reason_counts: dict[str, int] = {}
+        first_seen_ms: int | None = None
+
+        for ts_ms, state, envelope_status, reason in rows:
+            if state == "selected":
+                selected_pending += 1
+                continue
+
+            if state == "worker_envelope" and envelope_status == "continue":
+                if selected_pending > 0:
+                    cycles += 1
+                    if cycles == need and first_seen_ms is None:
+                        first_seen_ms = ts_ms
+                    if reason:
+                        reason_counts[reason] = reason_counts.get(reason, 0) + 1
+            selected_pending = 0
+
+        if not reason_counts:
+            best_reason = None
+        else:
+            best_reason = max(reason_counts.items(), key=lambda item: (item[1], item[0]))[0]
+
+        base.update(
+            {
+                "cycles": cycles,
+                "firstSeenMs": first_seen_ms,
+                "firstSeenReason": best_reason,
+            }
+        )
+
+        if cycles >= need:
+            base["isLooping"] = True
+
+        return base
+    except Exception:
+        return base
+
+
+def _render_task_looping_detector_card(task_id: int, window_minutes: int = 15, min_cycles: int = 5) -> str:
+    detection = _task_looping_detector(task_id, window_minutes=window_minutes, min_cycles=min_cycles)
+    if not detection.get("isLooping"):
+        return ""
+
+    cycles = int(detection.get("cycles") or 0)
+    reason = str(detection.get("firstSeenReason") or "selected+continue churn").strip()
+    first_seen = _format_ts_ms(detection.get("firstSeenMs"))
+    reason_txt = html.escape(reason or "selected+continue churn")
+    first_seen_txt = html.escape(first_seen)
+
+    return (
+        f"<div class='card' style='flex:1;min-width:360px;background:#fff7ed;border-color:#fdba74'>"
+        f"<div class='label'>LOOPING detector</div>"
+        f"<div class='val'><span style='background:#b45309;color:#fff;padding:2px 6px;border-radius:999px;font-size:11px;font-weight:700'>LOOPING</span>"
+        f" <span class='muted'>(selected+continue churn)</span></div>"
+        f"<div class='label' style='margin-top:6px'>Detected cycles</div>"
+        f"<div class='val'>{cycles} / {detection.get('minCycles')} in last {window_minutes}m</div>"
+        f"<div class='label' style='margin-top:6px'>Reason</div>"
+        f"<div class='val ctx'>{reason_txt}</div>"
+        f"<div class='label' style='margin-top:6px'>First seen</div>"
+        f"<div class='val'>{first_seen_txt}</div>"
+        f"</div>"
+    )
+
+
 def _parse_iso_utc_to_ms(ts_txt: str) -> int | None:
     txt = str(ts_txt or "").strip()
     if not txt:
@@ -2832,6 +2956,7 @@ class Handler(BaseHTTPRequestHandler):
                 )
 
                 outcome_card_html = _task_outcome_scoreboard_card(task_id, window_minutes=60)
+                looping_card_html = _render_task_looping_detector_card(task_id, window_minutes=15, min_cycles=5)
 
                 body = (
                     "<!doctype html><html><head><meta charset='utf-8'/>"
@@ -2847,6 +2972,7 @@ class Handler(BaseHTTPRequestHandler):
                     f"{progress_panel_html}"
                     f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Lane runtime evidence</div><div class='val ctx'>{lane_evidence_txt}</div></div>"
                     f"{outcome_card_html}"
+                    f"{looping_card_html}"
                     f"{task_runs_panel_html}"
                     f"{task_kicks_panel_html}"
                     f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Initial context (first user message)</div><div class='val ctx'>{context_txt}</div></div>"
@@ -2865,6 +2991,7 @@ class Handler(BaseHTTPRequestHandler):
             # fallback to task details only when no session mapping is available.
             if is_parent_task:
                 outcome_card_html = _task_outcome_scoreboard_card(task_id, window_minutes=60)
+                looping_card_html = _render_task_looping_detector_card(task_id, window_minutes=15, min_cycles=5)
                 body = (
                     "<!doctype html><html><head><meta charset='utf-8'/>"
                     f"<title>Task {task_id} acceptance</title>"
@@ -2880,6 +3007,7 @@ class Handler(BaseHTTPRequestHandler):
                     "<div class='row' style='padding:10px'>"
                     f"{acceptance_card}"
                     f"{outcome_card_html}"
+                    f"{looping_card_html}"
                     f"<div class='card'><div class='label'>Child summary</div><div class='val ctx'>{html.escape(child_summary or 'No children mapped')}</div></div>"
                     "</div>"
                     "</body></html>"
