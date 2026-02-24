@@ -359,6 +359,131 @@ function renderLatestKickPanel(kicks) {
   `;
 }
 
+function renderWorkstreamsPanel(payload) {
+  const summaryEl = document.getElementById('workstreamSummary');
+  const progressEl = document.getElementById('workstreamProgress');
+  const attentionEl = document.getElementById('workstreamAttention');
+  const milestoneEl = document.getElementById('workstreamMilestones');
+
+  const d = (payload && typeof payload === 'object') ? payload : {};
+  const buckets = d.statusBuckets || {};
+  const streams = Array.isArray(d.streams) ? d.streams : [];
+
+  if (summaryEl) {
+    const total = Number(buckets.total || 0);
+    const done = Number(buckets.done || 0);
+    const blocked = Number(buckets.blocked || 0);
+    const review = Number(buckets.review || 0);
+    const active = Number(buckets.active || 0);
+    const cards = [
+      ['Total', total],
+      ['Done', done],
+      ['Active', active],
+      ['Blocked', blocked],
+      ['Review', review],
+    ];
+    summaryEl.innerHTML = cards
+      .map(([label, value]) => `<div class="card" style="min-width:120px; flex:1"><div class="k">${escapeHtml(label)}</div><div class="v">${value}</div></div>`)
+      .join('');
+  }
+
+  if (!progressEl || !attentionEl || !milestoneEl) return;
+
+  if (!streams.length) {
+    const noData = '<div class="muted">No workstream data available.</div>';
+    progressEl.innerHTML = noData;
+    attentionEl.innerHTML = noData;
+    milestoneEl.innerHTML = noData;
+    return;
+  }
+
+  const progressHtml = [];
+  for (const ws of streams) {
+    const total = Number(ws.total || 0);
+    const done = Number(ws.done || 0);
+    const active = Number(ws.active || 0);
+    const blocked = Number(ws.blocked || 0);
+    const review = Number(ws.review || 0);
+    const prog = total ? Math.max(0, Math.min(100, Number(ws.progress || 0))) : 0;
+    const next = ws.nextUp || null;
+
+    const nextTxt = next && Number.isFinite(Number(next.id))
+      ? `<a href="/tasks/${Number(next.id)}?from=${encodeURIComponent(window.location.pathname + window.location.search)}">T${Number(next.id)} · ${escapeHtml(String(next.title || `Task ${next.id}`))}</a> (${escapeHtml(String(next.status || 'pending'))})`
+      : '<span class="muted">None</span>';
+
+    const barClass = prog >= 75 ? '#10b981' : (prog >= 50 ? '#3b82f6' : '#f59e0b');
+    const ms = Array.isArray(ws.milestones) ? ws.milestones : [];
+    const msTxt = ms.length ? `${ms.join(', ')}%` : 'none';
+
+    progressHtml.push(`
+      <div class="card" style="margin-bottom:8px">`
+      + `<div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">`
+      + `<div><b>${escapeHtml(String(ws.label || ws.key || 'workstream'))}</b></div>`
+      + `<span class="badge ${blocked > 0 ? 'blocked' : 'done'}">${escapeHtml(String(ws.key || ws.label || ''))}</span>`
+      + `</div>`
+      + `<div style="margin:8px 0;">${done}/${total} done · ${blocked} blocked · ${review} review</div>`
+      + `<div style="display:flex; height:10px; border-radius:8px; overflow:hidden; background:#e5e7eb;">`
+      + `<div style="height:100%; width:${prog.toFixed(1)}%; background:${barClass}; transition:width .2s ease"></div>`
+      + `</div>`
+      + `<div class="muted" style="margin-top:6px;">Progress ${prog.toFixed(1)}% · Active: ${active} · Blocked: ${blocked} · Next-up: ${nextTxt} · Milestones: ${escapeHtml(msTxt)}</div>`
+      + `</div>`);
+  }
+  progressEl.innerHTML = progressHtml.join('');
+
+  const attention = d.attention || {};
+  const reviewItems = Array.isArray(attention.reviewTasks) ? attention.reviewTasks : [];
+  const blockedItems = Array.isArray(attention.blockedWithBlocker) ? attention.blockedWithBlocker : [];
+
+  const att = [];
+  att.push('<div style="margin-bottom:6px;"><b>Completed reviews</b></div>');
+  if (reviewItems.length) {
+    att.push('<ul style="margin:0 0 8px 18px;">');
+    for (const it of reviewItems.slice(0, 8)) {
+      att.push(`<li><a href="/tasks/${Number(it.id)}?from=${encodeURIComponent(window.location.pathname + window.location.search)}">T${Number(it.id)}</a> · ${escapeHtml(String(it.title || ''))}</li>`);
+    }
+    att.push('</ul>');
+  } else {
+    att.push('<div class="muted">No completed reviews waiting.</div>');
+  }
+
+  att.push('<div style="margin-top:8px; margin-bottom:6px;"><b>Blocked with blockers</b></div>');
+  if (blockedItems.length) {
+    att.push('<ul style="margin:0 0 8px 18px;">');
+    for (const it of blockedItems.slice(0, 8)) {
+      const ws = escapeHtml(String(it.workstream || ''));
+      const blocker = escapeHtml(String(it.blocker || 'blocker pending'));
+      att.push(`<li><a href="/tasks/${Number(it.id)}?from=${encodeURIComponent(window.location.pathname + window.location.search)}">T${Number(it.id)}</a> · ${ws}: ${blocker}</li>`);
+    }
+    att.push('</ul>');
+  } else {
+    att.push('<div class="muted">No blocked tasks with explicit blocker notes.</div>');
+  }
+  attentionEl.innerHTML = att.join('');
+
+  const milestones = Array.isArray(attention.milestones) ? attention.milestones : [];
+  if (!milestones.length) {
+    milestoneEl.innerHTML = '<div class="muted">No milestones reached.</div>';
+    return;
+  }
+  const uniq = new Map();
+  for (const m of milestones) {
+    const ws = String(m.workstream || m.key || '').toString();
+    const label = String(m.label || ws || 'workstream');
+    const t = Number(m.threshold || 0);
+    if (!label || !Number.isFinite(t)) continue;
+    const prev = uniq.get(ws) || [];
+    prev.push(t);
+    uniq.set(ws, prev);
+  }
+  const msLines = [];
+  for (const [ws, arr] of uniq.entries()) {
+    const vals = Array.from(new Set(arr)).sort((a, b) => b - a);
+    if (!vals.length) continue;
+    msLines.push(`<div>• <b>${escapeHtml(ws)}</b>: ${vals.join(', ')}% completed</div>`);
+  }
+  milestoneEl.innerHTML = msLines.length ? msLines.join('') : '<div class="muted">No milestones reached.</div>';
+}
+
 function taskEvidenceTimeline(taskId) {
   const out = [];
   const id = Number(taskId);
@@ -629,11 +754,14 @@ function urlParams() {
 }
 
 let lastState = null;
+let lastWorkstreams = null;
 
 function getTabFromUrl() {
   const p = urlParams();
   const t = (p.get('tab') || '').trim();
-  return t || 'tasks';
+  if (t) return t;
+  if (window.location.pathname === '/workstreams') return 'workstreams';
+  return 'tasks';
 }
 
 function setTab(tab) {
@@ -642,7 +770,7 @@ function setTab(tab) {
   u.searchParams.set('tab', t);
   window.history.replaceState({}, '', u.toString());
 
-  for (const id of ['overview','memory','tasks','activity','automations','models']) {
+  for (const id of ['overview','memory','workstreams','tasks','activity','automations','models']) {
     const el = document.getElementById(`tab-${id}`);
     const btn = document.getElementById(`tabbtn-${id}`);
     if (el) el.className = (id === t) ? 'tab active' : 'tab';
@@ -1270,6 +1398,16 @@ async function load() {
   }
   const taskCounts = document.getElementById('taskCounts');
   if (taskCounts) taskCounts.innerHTML = countsHtml;
+
+  try {
+    const ws = await fetch('/api/workstreams', {cache: 'no-store'});
+    const wsj = await ws.json();
+    lastWorkstreams = ws.ok ? wsj : null;
+    renderWorkstreamsPanel(wsj);
+  } catch (e) {
+    lastWorkstreams = null;
+    renderWorkstreamsPanel(null);
+  }
 
   renderOpsContractPanel(s || {});
   renderFaosalePanel(s || {});

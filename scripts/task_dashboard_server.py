@@ -3544,6 +3544,7 @@ HTML = """<!doctype html>
 
   <div class="tabs">
     <button id="tabbtn-overview" class="tabbtn" onclick="setTab('overview')">Overview</button>
+    <button id="tabbtn-workstreams" class="tabbtn" onclick="setTab('workstreams')">Workstreams</button>
     <button id="tabbtn-tasks" class="tabbtn" onclick="setTab('tasks')">Tasks</button>
     <button id="tabbtn-activity" class="tabbtn" onclick="setTab('activity')">Activity</button>
     <button id="tabbtn-automations" class="tabbtn" onclick="setTab('automations')">Automations</button>
@@ -3604,6 +3605,25 @@ HTML = """<!doctype html>
   </div>
 
   </div> <!-- /tab-overview -->
+
+  <div id="tab-workstreams" class="tab">
+    <h3>Workstreams</h3>
+    <div id="workstreamSummary" class="row" style="margin-bottom:10px"></div>
+    <div class="row" style="margin-bottom:12px; align-items:flex-start;">
+      <div class="card" style="flex:2; min-width:640px;">
+        <div class="k">Workstream progress</div>
+        <div id="workstreamProgress" style="margin-top:8px"></div>
+      </div>
+      <div class="card" style="flex:1; min-width:280px;">
+        <div class="k">Attention / triage</div>
+        <div id="workstreamAttention" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="k">Workstream milestones</div>
+      <div id="workstreamMilestones" style="margin-top:8px"></div>
+    </div>
+  </div>
 
   <div id="tab-memory" class="tab">
   <h3>Memory</h3>
@@ -3887,7 +3907,7 @@ class Handler(BaseHTTPRequestHandler):
         path = u.path
         qs = parse_qs(u.query or "")
 
-        if path in ("/", "/index.html"):
+        if path in ("/", "/index.html", "/workstreams"):
             self._send(200, HTML.encode("utf-8"), "text/html; charset=utf-8")
             return
         m_task_short = re.match(r"^/tasks/(\d+)$", path)
@@ -4104,6 +4124,21 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("X-Response-Ceiling-Breached", "1" if meta.get("responseCeilingBreached") else "0")
             self.end_headers()
             self.wfile.write(payload)
+            return
+        if path in {"/api/workstreams", "/api/workstreams.json"}:
+            data, degraded, fallback_reason = _read_state_snapshot()
+            if not data:
+                self._json(500, {"error": "state not found"})
+                return
+            try:
+                state = json.loads(data.decode("utf-8")) if isinstance(data, (bytes, bytearray)) else {}
+            except Exception:
+                self._json(500, {"error": "invalid state payload"})
+                return
+            payload = _build_workstream_payload(state if isinstance(state, dict) else {})
+            payload["degraded"] = bool(degraded)
+            payload["fallbackReason"] = fallback_reason
+            self._json(200, payload)
             return
         if path in {"/api/export", "/api/export.json"}:
             started_ts = time.time()
