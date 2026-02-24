@@ -1264,7 +1264,8 @@ function renderStatusCountCards(countsMap) {
         const isActive = active === key;
         const border = isActive ? '2px solid #111827' : '1px solid #ddd';
         const bg = isActive ? '#f9fafb' : '#fff';
-        return `<button class="card" onclick="setTaskStatusFilter('${key}')" style="cursor:pointer; text-align:left; min-width:130px; background:${bg}; border:${border};"><div class="k">${key}</div><div class="v">${value}</div></button>`;
+        const href = `${location.pathname}?tab=tasks&status=${encodeURIComponent(key)}`;
+        return `<a class="card" href="${href}" onclick="setTaskStatusFilter('${key}'); return false;" style="text-decoration:none; color: inherit; cursor:pointer; text-align:left; min-width:130px; display:block; background:${bg}; border:${border};"><div class="k">${key}</div><div class="v">${value}</div></a>`;
       }).join('')}
     </div>`;
 }
