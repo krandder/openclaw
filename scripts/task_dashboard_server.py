@@ -1088,15 +1088,12 @@ def _append_agent_map_assignment(task_id: int, session_key: str, session_file: s
         return
 
 
-def _latest_task_run_envelope(task_id: int) -> tuple[str | None, str | None, str | None, int | None]:
-    """Resolve the latest worker_envelope linkage for a task from run_task_map.
-
-    Returns (sessionKey, sessionFile, runId, tsMs).
-    """
+def _latest_task_run_map_entry(task_id: int, state: str) -> dict[str, Any] | None:
+    """Return latest run-task-map row for task+state."""
     try:
         target = int(task_id)
     except Exception:
-        return None, None, None, None
+        return None
 
     for ln in reversed(_tail_lines(LANE_RUN_MAP, max_lines=50000)):
         if not ln:
@@ -1107,7 +1104,7 @@ def _latest_task_run_envelope(task_id: int) -> tuple[str | None, str | None, str
             continue
         if not isinstance(obj, dict):
             continue
-        if str(obj.get("state") or "") != "worker_envelope":
+        if str(obj.get("state") or "") != str(state or ""):
             continue
 
         tid = None
@@ -1121,30 +1118,46 @@ def _latest_task_run_envelope(task_id: int) -> tuple[str | None, str | None, str
         if tid != target:
             continue
 
-        skey = str(obj.get("sessionKey") or "").strip()
-        sid = str(obj.get("sessionId") or "").strip()
-        if not skey and sid:
-            worker_job_id = str(obj.get("workerJobId") or LEGACY_WORKER_JOB_ID).strip() or LEGACY_WORKER_JOB_ID
-            skey = f"agent:orchestrator:cron:{worker_job_id}:run:{sid}"
-        if not skey:
-            continue
+        return obj
 
-        sfile = str(ORCH_SESSIONS / f"{sid}.jsonl") if sid else ""
-        if sfile and not Path(sfile).exists():
-            sfile = ""
+    return None
 
-        run_id = str(obj.get("runId") or "").strip() or None
+
+def _latest_task_run_envelope(task_id: int) -> tuple[str | None, str | None, str | None, int | None]:
+    """Resolve the latest worker_envelope linkage for a task from run_task_map.
+
+    Returns (sessionKey, sessionFile, runId, tsMs).
+    """
+    obj = _latest_task_run_map_entry(int(task_id), "worker_envelope")
+    if not isinstance(obj, dict):
+        return None, None, None, None
+
+    skey = str(obj.get("sessionKey") or "").strip()
+    sid = str(obj.get("sessionId") or "").strip()
+    if not skey and sid:
+        worker_job_id = str(obj.get("workerJobId") or LEGACY_WORKER_JOB_ID).strip() or LEGACY_WORKER_JOB_ID
+        skey = f"agent:orchestrator:cron:{worker_job_id}:run:{sid}"
+    if not skey:
+        return None, None, None, None
+
+    sfile = str(ORCH_SESSIONS / f"{sid}.jsonl") if sid else ""
+    if sfile and not Path(sfile).exists():
+        sfile = ""
+
+    run_id = str(obj.get("runId") or "").strip() or None
+    ts_ms = None
+    try:
+        raw_ts = obj.get("tsMs")
+        if raw_ts is not None:
+            ts_ms = int(raw_ts)
+    except Exception:
         ts_ms = None
-        try:
-            raw_ts = obj.get("tsMs")
-            if raw_ts is not None:
-                ts_ms = int(raw_ts)
-        except Exception:
-            ts_ms = None
 
-        return skey, (sfile or None), run_id, ts_ms
+    return skey, (sfile or None), run_id, ts_ms
 
-    return None, None, None, None
+
+def _latest_task_spawn_prepared_entry(task_id: int) -> dict[str, Any] | None:
+    return _latest_task_run_map_entry(int(task_id), "taskmaster_spawn_prepared")
 
 
 def _latest_task_session_from_run_map(task_id: int) -> tuple[str | None, str | None]:
@@ -1438,6 +1451,40 @@ def _task_log_lines(task_id: int, max_lines: int = 4000) -> list[str]:
     return out
 
 
+def _task_log_tail(task_id: int, *, max_lines: int = 4000) -> str:
+    lines = _task_log_lines(task_id, max_lines=max_lines)
+    if not lines:
+        return "No task-log entries"
+    return lines[-1]
+
+
+def _task_log_excerpt(task_id: int, *, max_lines: int = 4000, max_chars: int = 240) -> str:
+    ln = _task_log_tail(task_id, max_lines=max_lines)
+    if ln == "No task-log entries":
+        return ln
+
+    msg: str
+    parts = ln.split("|", 3)
+    if len(parts) >= 4:
+        msg = parts[3]
+    elif len(parts) >= 3:
+        msg = parts[2]
+    else:
+        msg = ln
+
+    msg = msg.strip()
+    if max_chars > 0 and len(msg) > max_chars:
+        msg = msg[: max_chars - 1] + "…"
+    return msg
+
+
+def _truncate_for_matrix(value: Any, max_chars: int = 220) -> str:
+    text = str(value or "")
+    if max_chars > 0 and len(text) > max_chars:
+        text = text[: max_chars - 1] + "…"
+    return html.escape(text)
+
+
 def _task_status_from_record(task_id: int, tasks_payload: dict[str, Any] | None = None) -> str | None:
     if tasks_payload is None:
         tasks_payload = load_tasks() if task_id else {"master": {"tasks": []}}
@@ -1468,6 +1515,17 @@ def _load_parent_children(task_id: int, tasks_payload: dict[str, Any] | None = N
     out: list[int] = []
     if not isinstance(tasks_payload, dict):
         return out
+
+    parent = find_task(tasks_payload, task_id)
+    split_task_ids = parent.get("splitTaskIds") if isinstance(parent, dict) else None
+    if isinstance(split_task_ids, list) and split_task_ids:
+        for sid in split_task_ids:
+            try:
+                out.append(int(sid))
+            except Exception:
+                pass
+        return sorted(set(out))
+
     for t in tasks_payload.get("master", {}).get("tasks", []):
         if not isinstance(t, dict):
             continue
@@ -1483,6 +1541,101 @@ def _load_parent_children(task_id: int, tasks_payload: dict[str, Any] | None = N
         except Exception:
             continue
     return sorted(set(out))
+
+
+def _child_map_info(task_id: int) -> tuple[set[int], int, bool]:
+    latest = _latest_task_spawn_prepared_entry(task_id)
+    if not isinstance(latest, dict):
+        return set(), 0, False
+
+    mapped_ids: set[int] = set()
+    for item in latest.get("mapped", []) if isinstance(latest, dict) else []:
+        if isinstance(item, dict):
+            try:
+                mapped_ids.add(int(item.get("taskId")))
+            except Exception:
+                continue
+        else:
+            try:
+                mapped_ids.add(int(item))
+            except Exception:
+                continue
+
+    raw_mapped = latest.get("mappedCount")
+    try:
+        mapped_count = int(raw_mapped)
+    except Exception:
+        mapped_count = 0
+
+    return mapped_ids, mapped_count, True
+
+
+def _render_child_lane_matrix_html(task_id: int, child_ids: list[int], tasks_payload: dict[str, Any] | None = None) -> str:
+    if tasks_payload is None:
+        tasks_payload = load_tasks()
+
+    if not child_ids:
+        return "<div class='card' style='flex:1;min-width:420px'><div class='label'>Parent child-lane matrix</div><div class='val'>No split child lanes found.</div></div>"
+
+    mapped_ids, mapped_count, has_spawn = _child_map_info(task_id)
+
+    rows: list[str] = []
+    for cid in child_ids:
+        cid = int(cid)
+        status = _task_status_from_record(cid, tasks_payload) or "unknown"
+
+        session_key, _ = _agent_map_session(cid)
+        if not session_key:
+            sk, _ = _latest_task_session_from_run_map(cid)
+            if sk:
+                session_key = sk
+        session_txt = html.escape(session_key or "(unassigned)")
+
+        envelope_runs = _latest_runs(limit=1, task_id=cid)
+        if envelope_runs:
+            run = envelope_runs[0]
+            outcome = str(run.get("outcome") or "unknown")
+            reason = str(run.get("reason") or run.get("blocker") or "").strip()
+            env_bits = [f"runId={run.get('runId')}", f"status={outcome}", f"at={run.get('endedAtIso')}"]
+            if reason:
+                env_bits.append(f"reason={reason}")
+            envelope_txt = " | ".join(env_bits)
+        else:
+            envelope_txt = "(no envelope yet)"
+
+        log_txt = _task_log_excerpt(cid, max_lines=120, max_chars=180)
+
+        if has_spawn and mapped_ids:
+            mapped_txt = str(mapped_count) if cid in mapped_ids else "0"
+        elif has_spawn:
+            mapped_txt = str(mapped_count)
+        else:
+            mapped_txt = "n/a"
+
+        rows.append(
+            "<tr>"
+            f"<td><a href='/tasks/{cid}'>T{cid}</a></td>"
+            f"<td>{_truncate_for_matrix(status)}</td>"
+            f"<td>{session_txt}</td>"
+            f"<td>{_truncate_for_matrix(envelope_txt, 180)}</td>"
+            f"<td>{_truncate_for_matrix(log_txt, 220)}</td>"
+            f"<td style='text-align:right'>{_truncate_for_matrix(mapped_txt, 40)}</td>"
+            "</tr>"
+        )
+
+    return (
+        "<div class='card' style='flex:1;min-width:420px'><div class='label'>Parent child-lane matrix</div>"
+        "<div class='val' style='overflow:auto'><table style='border-collapse:collapse;width:100%;font-size:12px;min-width:640px'>"
+        "<thead><tr><th style='text-align:left;padding:4px 6px;border-bottom:1px solid #e5e7eb'>Child</th>"
+        "<th style='text-align:left;padding:4px 6px;border-bottom:1px solid #e5e7eb'>Status</th>"
+        "<th style='text-align:left;padding:4px 6px;border-bottom:1px solid #e5e7eb'>Session assignment</th>"
+        "<th style='text-align:left;padding:4px 6px;border-bottom:1px solid #e5e7eb'>Last envelope</th>"
+        "<th style='text-align:left;padding:4px 6px;border-bottom:1px solid #e5e7eb'>Last task log</th>"
+        "<th style='text-align:right;padding:4px 6px;border-bottom:1px solid #e5e7eb'>mappedCount</th></tr></thead>"
+        "<tbody>"
+        + "".join(rows)
+        + "</tbody></table></div></div>"
+    )
 
 
 def _build_parent_acceptance_items(task_id: int, tasks_payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -2861,14 +3014,8 @@ class Handler(BaseHTTPRequestHandler):
             is_parent_task = bool(acceptance_payload.get("isParent"))
             acceptance_items = acceptance_payload.get("items") if isinstance(acceptance_payload.get("items"), list) else []
             acceptance_card = _render_acceptance_checklist_html(task_id, acceptance_items) if is_parent_task else ""
-            child_summary = ""
-            if is_parent_task:
-                child_ids = acceptance_payload.get("children") or []
-                lines = []
-                for cid in child_ids:
-                    st = _task_status_from_record(cid, tasks_payload)
-                    lines.append(f"T{cid} ({st or 'unknown'})")
-                child_summary = ", ".join(lines)
+            child_ids = acceptance_payload.get("children") or []
+            child_matrix_html = _render_child_lane_matrix_html(task_id, child_ids, tasks_payload)
 
             latest_run_session_key, latest_run_session_file, latest_run_id, latest_run_ts = _latest_task_run_envelope(task_id)
             mapped_session_key, mapped_session_file = _agent_map_session(task_id)
@@ -3027,7 +3174,7 @@ class Handler(BaseHTTPRequestHandler):
                     f"{task_kicks_panel_html}"
                     f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Initial context (first user message)</div><div class='val ctx'>{context_txt}</div></div>"
                     f"<div class='card' style='flex:1;min-width:360px'><div class='label'>First explicit task marker excerpt</div><div class='val ctx'>{marker_excerpt_txt}</div></div>"
-                    f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Children</div><div class='val ctx'>{html.escape(child_summary or 'No children mapped')}</div></div>"
+                    f"{child_matrix_html if is_parent_task else '<div class="card" style="flex:1;min-width:360px"><div class="label">Children</div><div class="val">No children mapped</div></div>'}"
                     f"{acceptance_card}"
                     "</div>"
                     f"<div class='muted' style='margin-top:6px'>sessionFile: {session_file_txt or '(not mapped)'} | scanned up to first ~1200 message lines for task marker</div>"
@@ -3058,7 +3205,7 @@ class Handler(BaseHTTPRequestHandler):
                     f"{acceptance_card}"
                     f"{outcome_card_html}"
                     f"{looping_card_html}"
-                    f"<div class='card'><div class='label'>Child summary</div><div class='val ctx'>{html.escape(child_summary or 'No children mapped')}</div></div>"
+                    f"{child_matrix_html if is_parent_task else '<div class="card" style="min-width:360px"><div class="label">Children</div><div class="val">No children mapped</div></div>'}"
                     "</div>"
                     "</body></html>"
                 ).encode("utf-8", errors="replace")
