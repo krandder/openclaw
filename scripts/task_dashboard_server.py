@@ -47,6 +47,8 @@ AGENT_MAP = ROOT / "data/task-dashboard/agent_map.json"
 CRON_JOBS = Path("/home/ubuntu/.openclaw/cron/jobs.json")
 WORKER_RUNS_DIR = Path("/home/ubuntu/.openclaw/cron/runs")
 LEGACY_WORKER_JOB_ID = "a79546d4-b303-4bf5-938b-b972a6b2ebeb"
+SAFE_MODE_STATE = ROOT / "data/safe_mode.json"
+WORKER_ENVELOPE_GUARD_STATE = ROOT / "data/lane-runtime/worker_envelope_guard_state.json"
 ORCH_SESSIONS = Path('/home/ubuntu/.openclaw/agents/orchestrator/sessions')
 PAUSE_NEW_TASKS_JSON = ROOT / "data/control/pause_new_tasks.json"
 
@@ -590,6 +592,123 @@ def _iter_worker_run_rows() -> list[dict[str, Any]]:
                 obj["workerJobId"] = job_id
             rows.append(obj)
     return rows
+
+
+def _read_json_obj(path: Path) -> dict[str, Any] | None:
+    try:
+        obj = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+        return obj if isinstance(obj, dict) else None
+    except Exception:
+        return None
+
+
+def _read_task_state_dict() -> dict[str, Any]:
+    data, _, _ = _read_state_snapshot()
+    if not data:
+        return {}
+    try:
+        payload = json.loads(data.decode("utf-8") if isinstance(data, (bytes, bytearray)) else data)
+        return payload if isinstance(payload, dict) else {}
+    except Exception:
+        return {}
+
+
+def _format_ms_duration(ms: int | None) -> str:
+    try:
+        return _format_duration_ms(int(ms))
+    except Exception:
+        return "n/a"
+
+
+def _format_ms_delta(ms_delta: int | None) -> str:
+    try:
+        d = int(ms_delta)
+    except Exception:
+        return "n/a"
+    if d <= 0:
+        return f"{_format_duration_ms(-d)} ago"
+    return f"in {_format_duration_ms(d)}"
+
+
+def _worker_cadence_from_state() -> tuple[str, str]:
+    state = _read_task_state_dict()
+    wc = state.get("workerCadence") if isinstance(state, dict) else None
+    if not isinstance(wc, dict):
+        return "unknown", "muted"
+
+    if wc.get("ok") is False:
+        reason = str(wc.get("reason") or "unknown").strip()
+        if not reason:
+            reason = "unknown"
+        return f"unavailable ({reason})", "bad"
+
+    every_ms = _safe_int(wc.get("everyMs"))
+    interval_p50 = _safe_int(wc.get("intervalP50Ms"))
+    running_jobs = _safe_int(wc.get("runningJobs"))
+    worker_jobs = _safe_int(wc.get("workerJobCount"))
+    stale = wc.get("stale")
+    stale_txt = "stale" if stale is True else "fresh"
+
+    parts: list[str] = []
+    if every_ms is not None:
+        parts.append(f"every={_format_ms_duration(every_ms)}")
+    if interval_p50 is not None:
+        parts.append(f"observed={_format_ms_duration(interval_p50)}")
+    if worker_jobs is not None:
+        parts.append(f"jobs={worker_jobs}")
+    if running_jobs is not None:
+        parts.append(f"running={running_jobs}")
+    if stale is not None:
+        parts.append(stale_txt)
+
+    if not parts:
+        return "data exists (no cadence fields)", "muted"
+
+    return " | ".join(parts), "bad" if stale is True else "ok"
+
+
+def _render_task_gate_strip_html() -> str:
+    safe_mode_obj = _read_json_obj(SAFE_MODE_STATE)
+    if isinstance(safe_mode_obj, dict):
+        safe_level = str(safe_mode_obj.get("level") or "").strip().upper() or "UNKNOWN"
+        safe_active = bool(safe_mode_obj.get("safeMode")) if "safeMode" in safe_mode_obj else safe_level not in {"", "CLEAR"}
+        safe_has_data = True
+    else:
+        safe_level = "unknown"
+        safe_active = False
+        safe_has_data = False
+
+    force_obj = _read_json_obj(WORKER_ENVELOPE_GUARD_STATE)
+    force_obj = force_obj if isinstance(force_obj, dict) else {}
+    force_has_data = bool(force_obj)
+    force_reason = str(force_obj.get("forceKickReason") or "none").strip()
+    force_until_ms = _safe_int(force_obj.get("forceKickUntilMs"))
+    now_ms = int(time.time() * 1000)
+    force_active = bool(force_until_ms and force_until_ms > now_ms)
+
+    if force_until_ms:
+        force_until_iso = _format_ts_ms(force_until_ms)
+        force_delta = _format_ms_delta(force_until_ms - now_ms)
+        until_txt = f"{force_until_iso} ({force_delta})"
+    else:
+        until_txt = "n/a"
+
+    cadence_txt, cadence_cls = _worker_cadence_from_state()
+
+    safe_mode_cls = "ok" if not safe_active else "bad"
+    if not safe_has_data:
+        safe_mode_cls = "muted"
+    safe_mode_value = html.escape(f"{safe_level} ({'active' if safe_active else 'inactive'})")
+    force_cls = "bad" if force_active else ("ok" if force_has_data else "muted")
+    force_value = f"reason={html.escape(force_reason)} | until={html.escape(until_txt)}"
+
+    return (
+        "<div class='gate-strip' style='display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px 0'>"
+        f"<div class='card' style='min-width:220px;flex:1'><div class='label'>Safe mode</div><div class='val {safe_mode_cls}'>{safe_mode_value}</div></div>"
+        f"<div class='card' style='min-width:320px;flex:2'><div class='label'>forceKick</div><div class='val {force_cls}'>{force_value}</div></div>"
+        f"<div class='card' style='min-width:260px;flex:1'><div class='label'>worker-kick cadence</div><div class='val {cadence_cls}'>" + html.escape(cadence_txt) + "</div></div>"
+        "</div>"
+    )
 
 
 def _task_outcome_scoreboard(task_id: int, window_minutes: int = 60) -> dict[str, Any]:
@@ -3071,6 +3190,7 @@ class Handler(BaseHTTPRequestHandler):
                 "</div>"
             )
 
+            gate_strip_html = _render_task_gate_strip_html()
             if session_file or session_key:
                 q = f"sessionFile={quote(session_file, safe='')}" if session_file else f"sessionKey={quote(session_key, safe='')}"
 
@@ -3162,6 +3282,7 @@ class Handler(BaseHTTPRequestHandler):
                     "</head><body>"
                     f"<div class='top'><b>Task T{task_id}</b> <span class='muted'>Session view embedded (URL preserved)</span>"
                     " <span class='muted' style='margin-left:10px'><a href='/' style='text-decoration:none'>← Back to dashboard</a></span>"
+                    f"{gate_strip_html}"
                     "<div class='row'>"
                     f"{mapping_freshness_card}"
                     f"<div class='card'><div class='label'>Session embedded in iframe ({embed_session_source})</div><div class='val'>{session_id_txt or '(missing sessionKey in map)'}</div><div class='muted'>sessionFile: {session_file_txt or '(not mapped)'}</div></div>"
@@ -3201,6 +3322,7 @@ class Handler(BaseHTTPRequestHandler):
                     "</head><body>"
                     f"<div class='top'><b>Task {task_id}</b> <span class='muted'>Acceptance checklist (no active session mapping found)</span>"
                     " <span class='muted' style='margin-left:10px'><a href='/' style='text-decoration:none'>← Back to dashboard</a></span></div>"
+                    f"{gate_strip_html}"
                     "<div class='row' style='padding:10px'>"
                     f"{acceptance_card}"
                     f"{outcome_card_html}"
