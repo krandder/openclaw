@@ -1597,6 +1597,776 @@ def _task_log_excerpt(task_id: int, *, max_lines: int = 4000, max_chars: int = 2
     return msg
 
 
+def _coerce_int(value: Any) -> int | None:
+    try:
+        return int(value)
+    except Exception:
+        return None
+
+
+def _normalize_status(value: Any) -> str:
+    return str(value or "").strip().lower() or "pending"
+
+
+def _status_badge_class(status: str) -> str:
+    st = _normalize_status(status)
+    if st == "done":
+        return "done"
+    if st == "blocked":
+        return "blocked"
+    if st == "review":
+        return "review"
+    if st == "in-progress":
+        return "inprogress"
+    if st == "stuck":
+        return "stuck"
+    return "pending"
+
+
+def _status_to_stage(status: str) -> str:
+    st = _normalize_status(status)
+    if st == "review":
+        return "review"
+    if st == "done":
+        return "done"
+    if st in {"in-progress", "blocked", "stuck", "backlog"}:
+        return "working"
+    return "spawned"
+
+
+def _coerce_task_id_list(value: Any) -> list[int]:
+    if value is None:
+        return []
+    out: list[int] = []
+    values: list[Any] = []
+    if isinstance(value, (list, tuple, set)):
+        values = list(value)
+    else:
+        values = [value]
+    for v in values:
+        if isinstance(v, dict):
+            parsed = None
+            for key in ("id", "taskId", "task_id"):
+                if key in v:
+                    parsed = _coerce_int(v.get(key))
+                    break
+            if parsed is not None and parsed not in out:
+                out.append(parsed)
+            continue
+        parsed = _coerce_int(v)
+        if parsed is not None and parsed not in out:
+            out.append(parsed)
+    return out
+
+
+def _contains_task_token(task_id: int, line: str) -> bool:
+    tid = str(_coerce_int(task_id))
+    if not tid:
+        return False
+    return bool(re.search(rf"\bT{tid}\b", line) or re.search(rf"\btask\b[^|]*\b{tid}\b", line, re.I))
+
+
+_TASK_LOG_KV_RE = re.compile(r"^(?P<k>[A-Za-z][\w\s-]*)\s*[:=]\s*(?P<v>.*)$")
+
+
+def _parse_task_log_entry(task_id: int, line: str) -> dict[str, Any] | None:
+    txt = str(line or "").strip()
+    if not txt:
+        return None
+    if not _contains_task_token(task_id, txt):
+        return None
+
+    ts_match = re.match(r"\s*-?\s*([^|]+?)\s*(?:UTC)?\s*\|", txt)
+    ts_txt = ts_match.group(1).strip() if ts_match else ""
+    ts_ms = None
+    if ts_txt:
+        ts_ms = _parse_iso_utc_to_ms(ts_txt)
+        if ts_ms is None and ts_txt.endswith("Z"):
+            tmp = ts_txt[:-1]
+            if re.search(r"[+-]\d{2}:\d{2}$", tmp):
+                ts_ms = _parse_iso_utc_to_ms(tmp)
+            else:
+                ts_ms = _parse_iso_utc_to_ms(tmp + "+00:00")
+
+    parts = [p.strip() for p in txt.split("|")]
+    fields: dict[str, str] = {}
+    for p in parts[1:]:
+        m = _TASK_LOG_KV_RE.match(p)
+        if not m:
+            continue
+        key = str(m.group("k") or "").strip().lower().replace(" ", "_").replace("-", "_")
+        fields[key] = str(m.group("v") or "").strip()
+
+    action = fields.get("action", "").strip()
+    if not action and len(parts) >= 3 and parts[2] and not _TASK_LOG_KV_RE.match(parts[2]):
+        action = parts[2].strip()
+
+    status = fields.get("status", "").strip().lower()
+    if not status:
+        sm = re.search(r"status=([^|]+)", txt, re.I)
+        if sm:
+            status = str(sm.group(1)).strip().lower()
+
+    note = fields.get("note", "").strip() or fields.get("comment", "").strip()
+    if not note:
+        for p in parts:
+            t = p.strip()
+            if t and "=" not in t and ":" not in t and not t.startswith("T") and t not in (parts[0] if parts else ""):
+                note = t
+                break
+    if not note and action:
+        note = action
+
+    return {
+        "raw": txt,
+        "ts": ts_txt,
+        "tsMs": ts_ms,
+        "status": status,
+        "action": action,
+        "source": fields.get("source", "").strip(),
+        "fromStatus": fields.get("from", "") or fields.get("from_status", ""),
+        "toStatus": fields.get("to", "") or fields.get("to_status", ""),
+        "message": note,
+        "blocker": fields.get("blocker", "").strip(),
+        "next": fields.get("next", "").strip(),
+    }
+
+
+def _collect_task_log_entries(task_id: int, *, max_lines: int = 3000, max_entries: int = 220) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for ln in _task_log_lines(task_id, max_lines=max_lines):
+        parsed = _parse_task_log_entry(task_id, ln)
+        if parsed is None:
+            continue
+        rows.append(parsed)
+    if max_entries > 0:
+        rows = rows[-max_entries:]
+    return rows
+
+
+def _build_stage_timeline(task_status: str, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    prev_status = _normalize_status(task_status)
+    for e in entries:
+        nxt = _normalize_status(e.get("toStatus") or e.get("status") or "")
+        if not nxt:
+            continue
+        row = {
+            "fromStatus": prev_status,
+            "toStatus": nxt,
+            "fromStage": _status_to_stage(prev_status),
+            "toStage": _status_to_stage(nxt),
+            "ts": str(e.get("ts") or "n/a"),
+            "action": str(e.get("action") or "").strip(),
+            "source": str(e.get("source") or "").strip(),
+            "message": str(e.get("message") or "").strip(),
+        }
+        if not out or out[-1]["toStatus"] != nxt:
+            out.append(row)
+        prev_status = nxt
+    if not out:
+        out.append(
+            {
+                "fromStatus": prev_status,
+                "toStatus": prev_status,
+                "fromStage": _status_to_stage(prev_status),
+                "toStage": _status_to_stage(prev_status),
+                "ts": "now",
+                "action": "current",
+                "source": "task_record",
+                "message": "current status",
+            }
+        )
+    return out
+
+
+def _read_agent_map_entry(task_id: int) -> dict[str, Any] | None:
+    try:
+        obj = json.loads((ROOT / "data/task-dashboard/agent_map.json").read_text(encoding="utf-8"))
+        if not isinstance(obj, dict):
+            return None
+        ent = obj.get(str(task_id))
+        return ent if isinstance(ent, dict) else None
+    except Exception:
+        return None
+
+
+def _build_task_relation_maps(tasks_payload: dict[str, Any] | None) -> tuple[dict[int, dict[str, Any]], dict[int, list[int]], dict[int, int]]:
+    by_id: dict[int, dict[str, Any]] = {}
+    children_by_parent: dict[int, list[int]] = {}
+    parent_by_child: dict[int, int] = {}
+
+    if not isinstance(tasks_payload, dict):
+        return by_id, children_by_parent, parent_by_child
+
+    tasks = tasks_payload.get("master", {}).get("tasks")
+    if not isinstance(tasks, list):
+        return by_id, children_by_parent, parent_by_child
+
+    def add_edge(parent_id: int, child_id: int) -> None:
+        if parent_id == child_id:
+            return
+        ch = children_by_parent.setdefault(parent_id, [])
+        if child_id not in ch:
+            ch.append(child_id)
+        if child_id not in parent_by_child:
+            parent_by_child[child_id] = parent_id
+
+    for t in tasks:
+        if isinstance(t, dict):
+            tid = _coerce_int(t.get("id"))
+            if tid is not None:
+                by_id[tid] = t
+
+    for t in tasks:
+        if not isinstance(t, dict):
+            continue
+        tid = _coerce_int(t.get("id"))
+        if tid is None:
+            continue
+
+        for key in ("subtasks", "splitTaskIds"):
+            for cid in _coerce_task_id_list(t.get(key)):
+                add_edge(tid, cid)
+
+        for parent_key in ("splitFromTaskId", "parentTaskId"):
+            pid = _coerce_int(t.get(parent_key))
+            if pid is not None:
+                add_edge(pid, tid)
+
+    return by_id, children_by_parent, parent_by_child
+
+
+def _build_task_tree(task_id: int, by_id: dict[int, dict[str, Any]], children_by_parent: dict[int, list[int]], *, seen: set[int] | None = None) -> dict[str, Any]:
+    if seen is None:
+        seen = set()
+    if task_id in seen:
+        return {"id": task_id, "title": "(cycle)", "status": "blocked", "children": []}
+
+    seen.add(task_id)
+    task = by_id.get(task_id, {})
+    children: list[dict[str, Any]] = []
+    for cid in children_by_parent.get(task_id, []):
+        cid_i = _coerce_int(cid)
+        if cid_i is None:
+            continue
+        children.append(_build_task_tree(cid_i, by_id, children_by_parent, seen=seen))
+    seen.remove(task_id)
+
+    return {
+        "id": task_id,
+        "title": str(task.get("title") or "").strip() or "(untitled)",
+        "status": _normalize_status(task.get("status") or "pending"),
+        "children": children,
+    }
+
+
+def _render_task_tree_html(node: dict[str, Any], current_task_id: int) -> str:
+    tid = _coerce_int(node.get("id"))
+    if tid is None:
+        return ""
+    st = _normalize_status(node.get("status"))
+    cls = " current" if tid == current_task_id else ""
+    title = html.escape(str(node.get("title") or ""))
+    out = [
+        f"<li class='tree-node{cls}'>",
+        f"<a href='/tasks/{tid}'>T{tid}</a> <span class='badge {_status_badge_class(st)}'>{html.escape(st)}</span> <span class='muted'>",
+        html.escape(title),
+        "</span>",
+    ]
+    children = node.get("children")
+    if isinstance(children, list) and children:
+        out.append("<ul class='tree-sub'>")
+        for child in children:
+            if isinstance(child, dict):
+                out.append(_render_task_tree_html(child, current_task_id))
+        out.append("</ul>")
+    out.append("</li>")
+    return "".join(out)
+
+
+def _build_task_breadcrumbs(task_id: int, parent_by_child: dict[int, int]) -> list[int]:
+    chain = [task_id]
+    seen: set[int] = {task_id}
+    cur = task_id
+    while True:
+        p = parent_by_child.get(cur)
+        if not isinstance(p, int) or p in seen:
+            break
+        chain.append(p)
+        seen.add(p)
+        cur = p
+    chain.reverse()
+    return chain
+
+
+def _collect_files_for_task(task: dict[str, Any], log_entries: list[dict[str, Any]]) -> list[str]:
+    files: list[str] = []
+    for key in ("files", "modifiedFiles", "filesModified", "modified_files", "filePaths"):
+        raw = task.get(key)
+        if isinstance(raw, (list, tuple, set)):
+            for v in raw:
+                s = str(v or "").strip()
+                if s and s not in files:
+                    files.append(s)
+        elif isinstance(raw, str):
+            for s in re.split(r"[;,]", raw):
+                s = s.strip()
+                if s and s not in files:
+                    files.append(s)
+
+    for e in log_entries:
+        raw = str(e.get("raw") or "")
+        for m in re.finditer(r"(?:[\w./-]+\.(?:py|js|ts|tsx|jsx|json|yml|yaml|toml|md|sh|sol|rs|go|css|html|txt))", raw):
+            p = m.group(0)
+            if p and p not in files:
+                files.append(p)
+
+    return files
+
+
+def _format_task_timestamp(value: Any) -> tuple[str, int | None]:
+    if isinstance(value, (int, float)):
+        iv = int(value)
+        return _format_ts_ms(iv), iv
+    if isinstance(value, str):
+        ms = _parse_iso_utc_to_ms(value)
+        if ms is not None:
+            return _format_ts_ms(ms), ms
+        return value.strip(), None
+    return "n/a", None
+
+
+def _build_task_detail_payload(task_id: int) -> dict[str, Any]:
+    tid = _coerce_int(task_id)
+    if tid is None:
+        return {"ok": False, "error": "invalid task id"}
+
+    tasks_payload = load_tasks()
+    task = find_task(tasks_payload, tid)
+    if not isinstance(task, dict):
+        return {"ok": False, "error": "task not found", "taskId": tid, "taskLog": _collect_task_log_entries(tid)}
+
+    task_logs = _collect_task_log_entries(tid, max_lines=4000, max_entries=220)
+    stage_timeline = _build_stage_timeline(_normalize_status(task.get("status")), task_logs)
+
+    by_id, children_by_parent, parent_by_child = _build_task_relation_maps(tasks_payload)
+    breadcrumbs = _build_task_breadcrumbs(tid, parent_by_child)
+    root = breadcrumbs[0] if breadcrumbs else tid
+    task_tree = _build_task_tree(root, by_id, children_by_parent)
+
+    parent_id = parent_by_child.get(tid)
+    child_ids = set(children_by_parent.get(tid, [])) if tid in children_by_parent else set()
+    raw_dep_ids = _coerce_task_id_list(task.get("dependencies") if "dependencies" in task else task.get("dependsOn"))
+    dep_seen: set[int] = set()
+    deps: list[dict[str, Any]] = []
+    for did in raw_dep_ids:
+        if did == tid or did == parent_id or did in child_ids:
+            continue
+        if did in dep_seen:
+            continue
+        dep_seen.add(did)
+        dt = by_id.get(did)
+        deps.append(
+            {
+                "id": did,
+                "title": str((dt or {}).get("title") or ""),
+                "status": _normalize_status((dt or {}).get("status") if isinstance(dt, dict) else "pending"),
+                "found": dt is not None,
+            }
+        )
+
+    meta = load_task_meta()
+    meta_entry = meta.get(str(tid)) if isinstance(meta, dict) else {}
+    if not isinstance(meta_entry, dict):
+        meta_entry = {}
+
+    created_at, created_ms = _format_task_timestamp(task.get("createdAtMs") or meta_entry.get("createdAtMs"))
+    if created_at == "n/a":
+        created_at, created_ms = _format_task_timestamp(task.get("createdAt") or meta_entry.get("createdAt"))
+    updated_at, updated_ms = _format_task_timestamp(task.get("updatedAtMs") or meta_entry.get("updatedAtMs"))
+    if updated_at == "n/a":
+        updated_at, updated_ms = _format_task_timestamp(task.get("updatedAt") or meta_entry.get("updatedAt"))
+
+    # session state
+    mapped_session_key, mapped_session_file = _agent_map_session(tid)
+    source = "mapped" if (mapped_session_key or mapped_session_file) else "none"
+    if not (mapped_session_key or mapped_session_file):
+        sk_auto, sf_auto = _auto_resolve_task_session(tid)
+        if sk_auto:
+            mapped_session_key = sk_auto
+        if sf_auto:
+            mapped_session_file = sf_auto
+        if sk_auto or sf_auto:
+            source = "auto"
+
+    run_skey, run_sfile, _, _ = _latest_task_run_envelope(tid)
+    if not mapped_session_key:
+        mapped_session_key = run_skey
+    if not mapped_session_file:
+        mapped_session_file = run_sfile
+    if source == "none" and (run_skey or run_sfile):
+        source = "latest_run"
+
+    session_active = False
+    session_age_text = "n/a"
+    session_file_path = str(mapped_session_file or "")
+    if session_file_path:
+        try:
+            p = Path(session_file_path)
+            if p.exists():
+                age = int((time.time() - p.stat().st_mtime) * 1000)
+                session_active = age <= 10 * 60 * 1000
+                session_age_text = f"{_format_duration_ms(age)} old"
+            else:
+                session_age_text = "file missing"
+        except Exception:
+            session_age_text = "file check failed"
+    elif _lane_claim_active_for_task(tid):
+        session_active = True
+        session_age_text = "active (lease)"
+
+    am_entry = _read_agent_map_entry(tid)
+    assignee = str(task.get("assignee") or "").strip()
+    if not assignee and isinstance(am_entry, dict):
+        assignee = str(am_entry.get("agentId") or am_entry.get("label") or "").strip()
+    if not assignee:
+        assignee = "unassigned"
+
+    # Keep lane-runtime in order from most recent first (truncated in renderer anyway).
+    lane_entries = _lane_run_entries(tid, limit=8)
+    lane_lines = []
+    for row in lane_entries:
+        if not isinstance(row, dict):
+            continue
+        line = _format_ts_ms(row.get("tsMs"))
+        if row.get("state"):
+            line += f" | state={row.get('state')}"
+        if row.get("lanePath"):
+            line += f" | lane={row.get('lanePath')}"
+        if row.get("runId"):
+            line += f" | runId={row.get('runId')}"
+        if row.get("source"):
+            line += f" | source={row.get('source')}"
+        lane_lines.append(line)
+
+    review_rows = [
+        e
+        for e in task_logs
+        if _normalize_status(e.get("toStatus") or e.get("status") or "") == "review"
+        or _normalize_status(e.get("fromStatus") or "") == "review"
+        or "review" in _normalize_status(e.get("action") or "")
+    ]
+    review_pending = ""
+    review_notes: list[str] = []
+    if review_rows:
+        latest_review = review_rows[-1]
+        review_pending = str(latest_review.get("next") or latest_review.get("blocker") or "") or "n/a"
+        for row in review_rows[-10:]:
+            msg = str(row.get("message") or row.get("raw") or "").strip()
+            if msg and msg not in review_notes:
+                review_notes.append(msg)
+
+    files = _collect_files_for_task(task, task_logs)
+    if isinstance(am_entry, dict):
+        def _collect_map_files(raw_obj: object, seen: set[str]) -> None:
+            if isinstance(raw_obj, (list, tuple, set)):
+                for item in raw_obj:
+                    _collect_map_files(item, seen)
+                return
+            if isinstance(raw_obj, str):
+                for v in re.split(r"[;,]", raw_obj):
+                    s = v.strip()
+                    if s and s not in seen:
+                        seen.add(s)
+                return
+
+        extra_seen = set(files)
+        for key in ("files", "modifiedFiles", "filesModified", "modified_files", "filePaths"):
+            _collect_map_files(am_entry.get(key), extra_seen)
+
+        for assignment in (am_entry.get("assignments") or []):
+            if not isinstance(assignment, dict):
+                continue
+            for key in ("files", "modifiedFiles", "filesModified", "modified_files", "filePaths"):
+                _collect_map_files(assignment.get(key), extra_seen)
+
+        files = sorted(extra_seen)
+
+    return {
+        "ok": True,
+        "taskId": tid,
+        "task": task,
+        "status": _normalize_status(task.get("status")),
+        "assignee": assignee,
+        "createdAt": created_at,
+        "updatedAt": updated_at,
+        "createdAtMs": created_ms,
+        "updatedAtMs": updated_ms,
+        "priority": str(task.get("priority") or "n/a"),
+        "description": str(task.get("description") or ""),
+        "prompt": str(task.get("details") or task.get("prompt") or ""),
+        "files": files,
+        "session": {
+            "key": str(mapped_session_key or ""),
+            "file": session_file_path,
+            "active": session_active,
+            "activeText": session_age_text,
+            "source": source,
+        },
+        "taskLog": task_logs,
+        "stageTimeline": stage_timeline,
+        "currentStage": _status_to_stage(_normalize_status(task.get("status"))),
+        "isSubtask": tid in parent_by_child,
+        "parentTaskId": parent_id,
+        "breadcrumbs": breadcrumbs,
+        "subtaskTree": task_tree,
+        "dependencies": deps,
+        "review": {
+            "pending": review_pending or "n/a",
+            "notes": review_notes,
+        },
+        "laneRuntime": lane_lines,
+        "runOutcome": _task_outcome_scoreboard(tid, window_minutes=60),
+        "runs": _latest_runs(limit=12, task_id=tid),
+        "kicks": _latest_worker_kicks(limit=12, task_id=tid),
+        "allowedStatuses": ALLOWED_STATUS_LIST,
+    }
+
+
+def _render_task_detail_page(task_id: int, payload: dict[str, Any], back_to: str = "/") -> bytes:
+    if payload.get("ok") is not True:
+        msg = str(payload.get("error") or "task not found")
+        return (
+            "<!doctype html><html><head><meta charset='utf-8'><title>Task " +
+            html.escape(str(task_id)) + "</title></head><body style='font-family:ui-sans-serif,system-ui;padding:16px'>"
+            f"<h2>Task {html.escape(str(task_id))}</h2><div><a href='{html.escape(back_to)}'>← Back</a></div>"
+            f"<p>{html.escape(msg)}</p></body></html>"
+        ).encode("utf-8", errors="replace")
+
+    task = payload.get("task", {}) if isinstance(payload.get("task"), dict) else {}
+    status = _normalize_status(payload.get("status"))
+    assignee = str(payload.get("assignee") or "unassigned")
+    session = payload.get("session", {}) if isinstance(payload.get("session"), dict) else {}
+    session_key = str(session.get("key") or "")
+    session_file = str(session.get("file") or "")
+    status_class = _status_badge_class(status)
+    current_stage = str(payload.get("currentStage") or "spawned")
+
+    stage_badges = []
+    for s in ("spawned", "working", "review", "done"):
+        cls = "current-stage" if s == current_stage else ""
+        mark = "●" if s == current_stage else "◯"
+        stage_badges.append(f"<span class='stage-chip {cls}'>" + mark + " " + html.escape(s) + "</span>")
+
+    timeline_items: list[str] = []
+    for row in payload.get("stageTimeline", []) if isinstance(payload.get("stageTimeline"), list) else []:
+        timeline_items.append(
+            f"<li>{html.escape(str(row.get('ts') or 'n/a'))} | "
+            f"{html.escape(str(row.get('fromStatus') or ''))} → {html.escape(str(row.get('toStatus') or ''))}"
+            f" <span class='muted'>" + html.escape(str(row.get('message') or row.get('action') or '')) + "</span></li>"
+        )
+    if not timeline_items:
+        timeline_items = ["<li class='muted'>No stage timeline yet.</li>"]
+
+    log_items: list[str] = []
+    rows = payload.get("taskLog", []) if isinstance(payload.get("taskLog"), list) else []
+    tail_rows = rows[-14:] if len(rows) > 14 else rows
+    for row in reversed(tail_rows):
+        ts = str(row.get("ts") or row.get("tsMs") or "n/a")
+        msg = str(row.get("message") or row.get("raw") or "")
+        log_items.append(f"<li><span class='muted'>[{html.escape(ts)}]</span> {html.escape(msg)}</li>")
+    if not log_items:
+        log_items = ["<li class='muted'>No TASK_LOG entries yet.</li>"]
+
+    dep_items: list[str] = []
+    for dep in payload.get("dependencies", []) if isinstance(payload.get("dependencies"), list) else []:
+        did = _coerce_int(dep.get("id"))
+        if did is None:
+            continue
+        dep_status = _normalize_status(dep.get("status"))
+        dep_items.append(
+            f"<li><a href='/tasks/{did}'>T{did}</a> <span class='badge {_status_badge_class(dep_status)}'>"
+            f"{html.escape(dep_status)}</span> <span class='muted'>{html.escape(str(dep.get('title') or ''))}</span></li>"
+        )
+    if not dep_items:
+        dep_items = ["<li class='muted'>No dependencies.</li>"]
+
+    files = [f for f in (payload.get("files") or []) if str(f).strip()]
+    files_rows = [f"<li>{html.escape(str(f))}</li>" for f in files]
+    if not files_rows:
+        files_rows = ["<li class='muted'>No files tracked.</li>"]
+
+    breadcrumb_items = []
+    for i, bid in enumerate(payload.get("breadcrumbs", []) if isinstance(payload.get("breadcrumbs"), list) else []):
+        if i:
+            breadcrumb_items.append(" <span class='muted'>→</span> ")
+        if i == len(payload.get("breadcrumbs", []) or []) - 1:
+            breadcrumb_items.append(f"<b>T{bid}</b>")
+        else:
+            breadcrumb_items.append(f"<a href='/tasks/{bid}'>T{bid}</a>")
+    breadcrumbs_html = "".join(breadcrumb_items) or f"<b>T{task_id}</b>"
+
+    tree_html = _render_task_tree_html(payload.get("subtaskTree", {}), task_id)
+    if not tree_html:
+        tree_html = "<li class='muted'>No subtasks.</li>"
+
+    review = payload.get("review", {}) if isinstance(payload.get("review"), dict) else {}
+    review_pending = str(review.get("pending") or "n/a")
+    review_notes_raw = review.get("notes") if isinstance(review.get("notes"), list) else []
+    review_notes: list[str] = []
+    for n in review_notes_raw:
+        n = str(n or "").strip()
+        if n:
+            review_notes.append(f"<li>{html.escape(n)}</li>")
+    if not review_notes:
+        review_notes = ["<li class='muted'>No reviewer notes.</li>"]
+
+    lane_lines = [f"<li>{html.escape(str(x))}</li>" for x in (payload.get("laneRuntime") or []) if str(x).strip()]
+    if not lane_lines:
+        lane_lines = ["<li class='muted'>No lane-runtime entries yet.</li>"]
+
+    runs_card_html = _render_latest_runs_card_html(payload.get("runs", []) if isinstance(payload.get("runs"), list) else [], title=f"Latest runs (T{task_id})", show_task=False)
+    kicks_card_html = _render_worker_kicks_card_html(payload.get("kicks", []) if isinstance(payload.get("kicks"), list) else [], title=f"Latest kick attempts (T{task_id})", show_task_hint=True)
+    outcome_card_html = _task_outcome_scoreboard_card(task_id, window_minutes=60)
+
+    status_options = "".join(
+        f"<option value='{html.escape(str(s))}'" + (" selected" if str(s) == status else "") + f">{html.escape(str(s))}</option>"
+        for s in payload.get("allowedStatuses", ALLOWED_STATUS_LIST)
+    )
+
+    title_text = str(task.get("title") or f"Task {task_id}")
+    description_text = html.escape(str(task.get("description") or "")).replace("\n", "<br>")
+    prompt_text = html.escape(str(payload.get("prompt") or "")).replace("\n", "<br>")
+
+    session_tail_data = json.dumps({"sessionKey": session_key, "sessionFile": session_file})
+
+    if session_file:
+        iframe_src = "/api/session/view?sessionFile=" + quote(session_file, safe="")
+        session_frame = "<iframe src='" + iframe_src + "' style='margin-top:8px' id='sessionFrame'></iframe>"
+    elif session_key:
+        iframe_src = "/api/session/view?sessionKey=" + quote(session_key, safe="")
+        session_frame = "<iframe src='" + iframe_src + "' style='margin-top:8px' id='sessionFrame'></iframe>"
+    else:
+        session_frame = "<div class='muted'>No active session mapping for this task.</div>"
+
+    html_parts: list[str] = [
+        "<!doctype html><html><head><meta charset='utf-8'><title>Task detail</title>",
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>",
+        "<style>",
+        ":root{--line:#e5e7eb;--muted:#6b7280;--bg:#f8fafc;--card:#fff}",
+        "html,body{margin:0;height:100%;font-family:ui-sans-serif,system-ui;color:#111827;background:var(--bg);}",
+        ".topbar{padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}",
+        ".grid{padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;}",
+        ".panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:120px}",
+        ".label{font-size:12px;text-transform:uppercase;color:#4b5563;letter-spacing:.4px;font-weight:700;margin:0 0 6px 0}",
+        ".badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#fff}",
+        ".badge.done{background:#10b981}.badge.inprogress{background:#3b82f6}.badge.blocked{background:#ef4444}",
+        ".badge.pending{background:#6b7280}.badge.stuck{background:#a855f7}.badge.review{background:#f59e0b;color:#111827}",
+        ".muted{color:var(--muted);font-size:12px}",
+        ".tree,.tree ul{list-style:none;padding-left:16px;margin:0}",
+        ".tree-node{margin:4px 0}.tree-node.current a{font-weight:700}",
+        "#liveTail,#taskLogText{background:#0f172a;color:#d1fae5;border:1px solid #334155;border-radius:8px;padding:6px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word}",
+        ".stage-line{display:flex;gap:6px;flex-wrap:wrap}",
+        ".stage-chip{border:1px solid #cbd5e1;border-radius:999px;padding:2px 8px;font-size:11px}",
+        ".stage-chip.current-stage{color:#2563eb;border-color:#2563eb;font-weight:700}",
+        "button,select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}",
+        "button{cursor:pointer;background:#fff}",
+        "iframe{width:100%;height:260px;border:1px solid var(--line);border-radius:8px}",
+        ".card-block{display:flex;gap:8px;flex-wrap:wrap}",
+        "ul{padding-left:18px;margin:4px 0}",
+        "</style></head><body>",
+        "<div class='topbar'>",
+        f"  <div><div><b>{html.escape('Task T' + str(task_id))}</b> <span class='badge {status_class}'>{html.escape(status)}</span></div>",
+        "  <div class='muted'>", breadcrumbs_html, "</div>",
+        f"  <div class='muted'>Title: {html.escape(title_text)}</div>",
+        "  </div>",
+        "  <a href='", html.escape(back_to), "'>← Back to dashboard</a>",
+        "</div>",
+        "<div class='grid'>",
+
+        "<section class='panel'><div class='label'>Panel 1: Header</div>",
+        f"<div>Task ID: T{task_id}</div>",
+        f"<div>Status: <span class='badge {status_class}'>{html.escape(status)}</span></div>",
+        f"<div>Current Stage: {html.escape(current_stage)}</div>",
+        f"<div>Priority: {html.escape(str(payload.get('priority') or 'n/a'))}</div>",
+        f"<div>Assignee: {html.escape(assignee)}</div>",
+        f"<div>Created: {html.escape(str(payload.get('createdAt') or 'n/a'))}</div>",
+        f"<div>Updated: {html.escape(str(payload.get('updatedAt') or 'n/a'))}</div>",
+        "</section>",
+
+        "<section class='panel'><div class='label'>Panel 2: Progress & Stage</div>",
+        "<div class='stage-line'>" + "".join(stage_badges) + "</div>",
+        "<ul>" + "".join(timeline_items) + "</ul>",
+        "</section>",
+
+        "<section class='panel'><div class='label'>Panel 3: Live Activity</div>",
+        f"<div>Session status: <b>{'active' if session.get('active') else 'inactive'}</b> <span class='muted'>({html.escape(str(session.get('activeText') or ''))})</span></div>",
+        f"<div class='muted'>Session source: {html.escape(str(session.get('source') or ''))}</div>",
+        f"<div>Session key: {html.escape(session_key or '(none)')}</div>",
+        f"<div>Session file: {html.escape(session_file or '(none)')}</div>",
+        "<div class='label' style='margin-top:8px'>Latest TASK_LOG entries</div>",
+        "<ul id='taskLogText'>", "".join(log_items), "</ul>",
+        "<div class='label' style='margin-top:8px'>Live tail (poll every 5s)</div>",
+        "<pre id='liveTail'>No live session output yet.</pre>",
+        "<div id='tailMeta' class='muted' style='margin-top:4px'></div>",
+        "</section>",
+
+        "<section class='panel'><div class='label'>Panel 4: Subtask Tree</div>",
+        "<ul class='tree'>" + tree_html + "</ul>",
+        "<div class='label' style='margin-top:8px'>Dependency links</div>",
+        "<ul>" + "".join(dep_items) + "</ul>",
+        "</section>",
+
+        "<section class='panel'><div class='label'>Panel 5: Description & Context</div>",
+        "<div>" + description_text + "</div>",
+        "<div class='label' style='margin-top:8px'>Original prompt</div>",
+        "<div class='muted'>" + prompt_text + "</div>",
+        "<div class='label' style='margin-top:8px'>Files modified</div>",
+        "<ul>" + "".join(files_rows) + "</ul>",
+        "</section>",
+
+        "<section class='panel'><div class='label'>Panel 6: Session & Runs</div>",
+        "<div>Session mapping: " + html.escape("mapped" if (session_key or session_file) else "not mapped") + "</div>",
+        session_frame,
+        "<div class='label' style='margin-top:8px'>Lane runtime entries</div><ul>" + "".join(lane_lines) + "</ul>",
+        "<div style='margin-top:8px'>" + outcome_card_html + "</div>",
+        "<div style='margin-top:8px'>" + runs_card_html + "</div>",
+        "<div style='margin-top:8px'>" + kicks_card_html + "</div>",
+        "</section>",
+
+        "<section class='panel'><div class='label'>Panel 7: Status Controls</div>",
+        "<div class='card-block'><select id='statusSelect'>" + status_options + "</select><button id='setStatusBtn'>Update status</button></div>",
+        "<div class='label' style='margin-top:8px'>Note / Re-spawn</div>",
+        "<textarea id='note' rows='3' style='width:100%;resize:vertical' placeholder='Add note for task log or respawn reason'></textarea>",
+        "<div class='card-block' style='margin-top:8px'><button id='addNoteBtn'>Add note</button><button id='respawnBtn'>Re-spawn</button><button id='refreshBtn'>Reload</button></div>",
+        f"<div class='label' style='margin-top:8px'>Review pending</div><div class='muted'>{html.escape(review_pending)}</div>",
+        "<ul>" + "".join(review_notes) + "</ul>",
+        "<div id='statusMsg' class='muted' style='margin-top:6px'></div>",
+        "</section>",
+        "</div>",
+        "<script>",
+        "const taskId = " + str(task_id) + ";",
+        "const tailState = " + session_tail_data + ";",
+        "function tokenFromStore(){try{return localStorage.getItem('taskdash.token')||'';}catch(e){return ''}}",
+        "function headersWithAuth(){const h={'Content-Type':'application/json'}; const t=tokenFromStore(); if(t){h['X-Auth-Token']=t;} return h;}",
+        "function statusMsg(t,ok){const el=document.getElementById('statusMsg'); if(!el) return; el.textContent=String(t||''); el.style.color = ok ? '#047857':'#b91c1c';}",
+        "async function apiPost(url, body){ const r = await fetch(url,{method:'POST',headers:headersWithAuth(),body:JSON.stringify(body||{})}); const j=await r.json().catch(()=>({error:'bad response'})); if(!r.ok) throw new Error(j.error||('HTTP '+r.status)); return j; }",
+        "document.getElementById('setStatusBtn').onclick = async ()=>{ try{ const s=document.getElementById('statusSelect').value; await apiPost('/api/task/' + taskId + '/status', {status:s}); statusMsg('Status updated',true); setTimeout(()=>location.reload(),500);}catch(e){statusMsg(e.message || e,false);} };",
+        "document.getElementById('addNoteBtn').onclick = async ()=>{ const note=(document.getElementById('note').value||'').trim(); if(!note){statusMsg('Note empty',false);return;} try{await apiPost('/api/task/' + taskId + '/note', {note:note}); statusMsg('Note added',true); setTimeout(()=>location.reload(),500);}catch(e){statusMsg(e.message || e,false);} };",
+        "document.getElementById('respawnBtn').onclick = async ()=>{ const note=(document.getElementById('note').value||'').trim(); if(!confirm('Re-spawn this task?')) return; try{await apiPost('/api/task/' + taskId + '/respawn', {note}); statusMsg('Task re-spawned',true); setTimeout(()=>location.reload(),500);}catch(e){statusMsg(e.message || e,false);} };",
+        "document.getElementById('refreshBtn').onclick = ()=>location.reload();",
+        "const tailEl = document.getElementById('liveTail');",
+        "const tailMeta = document.getElementById('tailMeta');",
+        "let tailOffset=0, liveBuf='';",
+        "async function refreshTail(){ const sk=tailState.sessionKey||''; const sf=tailState.sessionFile||''; if(!tailEl || (!sk && !sf)){ tailMeta.textContent='No session mapping found for live tail.'; return; } const q= sf ? ('sessionFile='+encodeURIComponent(sf)) : ('sessionKey='+encodeURIComponent(sk)); try{ const r=await fetch('/api/session/tail?'+q+'&offset='+tailOffset+'&limit=131072',{cache:'no-store'}); const j=await r.json().catch(()=>({})); if(!r.ok){ if(tailMeta) tailMeta.textContent='tail error'; return;} if(j.chunk){ liveBuf += j.chunk; tailEl.textContent = liveBuf || 'No data yet'; tailEl.scrollTop = tailEl.scrollHeight; } tailOffset = Number(j.nextOffset||tailOffset); if(tailMeta) tailMeta.textContent='offset='+tailOffset+' file='+String(j.fileSize||0)+' updated='+String(j.updatedAt||''); }catch(e){ if(tailMeta) tailMeta.textContent='tail fetch failed'; }}",
+        "refreshTail(); setInterval(refreshTail,5000);",
+        "</script></body></html>",
+    ]
+
+    return "".join(html_parts).encode("utf-8", errors="replace")
+
+
 def _truncate_for_matrix(value: Any, max_chars: int = 220) -> str:
     text = str(value or "")
     if max_chars > 0 and len(text) > max_chars:
@@ -3123,219 +3893,24 @@ class Handler(BaseHTTPRequestHandler):
         m_task_short = re.match(r"^/tasks/(\d+)$", path)
         if m_task_short:
             task_id = int(m_task_short.group(1))
-
-            tasks_payload = None
-            try:
-                tasks_payload = load_tasks()
-            except Exception:
-                tasks_payload = {"master": {"tasks": []}}
-            acceptance_payload = _build_parent_acceptance_items(task_id, tasks_payload)
-            is_parent_task = bool(acceptance_payload.get("isParent"))
-            acceptance_items = acceptance_payload.get("items") if isinstance(acceptance_payload.get("items"), list) else []
-            acceptance_card = _render_acceptance_checklist_html(task_id, acceptance_items) if is_parent_task else ""
-            child_ids = acceptance_payload.get("children") or []
-            child_matrix_html = _render_child_lane_matrix_html(task_id, child_ids, tasks_payload)
-
-            latest_run_session_key, latest_run_session_file, latest_run_id, latest_run_ts = _latest_task_run_envelope(task_id)
-            mapped_session_key, mapped_session_file = _agent_map_session(task_id)
-
-            # If explicit agent_map entry exists, use it as the mapped session.
-            # If no mapping exists, auto-resolve once as a best-effort fallback.
-            if not (mapped_session_key or mapped_session_file):
-                sk_auto, sf_auto = _auto_resolve_task_session(task_id)
-                if sk_auto:
-                    mapped_session_key = sk_auto
-                if sf_auto:
-                    mapped_session_file = sf_auto
-
-            # Default embed source uses mapped session when present; otherwise use latest run session as a fallback.
-            session_key = mapped_session_key or latest_run_session_key
-            session_file = mapped_session_file or latest_run_session_file
-            embed_session_source = "mapped" if (mapped_session_key or mapped_session_file) else ("latest_run" if (latest_run_session_key or latest_run_session_file) else "none")
-
-            latest_run_meta_bits: list[str] = []
-            if latest_run_id:
-                latest_run_meta_bits.append(f"runId={latest_run_id}")
-            if latest_run_ts is not None:
-                latest_run_meta_bits.append(f"latestRunTs={_format_ts_ms(latest_run_ts)}")
-            latest_run_meta_txt = " | ".join(latest_run_meta_bits) if latest_run_meta_bits else "No latest run timing metadata available"
-
-            mapped_key_txt = mapped_session_key or ""
-            mapped_file_txt = mapped_session_file or ""
-            latest_key_txt = latest_run_session_key or ""
-            latest_file_txt = latest_run_session_file or ""
-
-            freshness_status = "FRESH"
-            freshness_class = "ok"
-            if (not latest_key_txt and not latest_file_txt):
-                freshness_status = "NO_RUN_EVIDENCE"
-                freshness_class = "muted"
-            elif not (mapped_key_txt or mapped_file_txt):
-                freshness_status = "STALE"
-                freshness_class = "bad"
-            elif latest_key_txt and mapped_key_txt and mapped_key_txt != latest_key_txt:
-                freshness_status = "STALE"
-                freshness_class = "bad"
-            elif latest_file_txt and mapped_file_txt and mapped_file_txt != latest_file_txt:
-                freshness_status = "STALE"
-                freshness_class = "bad"
-
-            mapping_freshness_card = (
-                "<div class='card' style='flex:1;min-width:360px'><div class='label'>Session mapping freshness</div>"
-                f"<div class='val {freshness_class}'>STATUS: {freshness_status}</div>"
-                f"<div class='val'>Mapped session: {html.escape(mapped_key_txt or '(no mapped session)')}</div>"
-                f"<div class='muted'>mapped sessionFile: {html.escape(mapped_file_txt or '(no mapped session file)')}</div>"
-                f"<div class='val'>Latest run session: {html.escape(latest_key_txt or '(no latest run session)')}</div>"
-                f"<div class='muted'>latest run sessionFile: {html.escape(latest_file_txt or '(no latest run session file)')} | {html.escape(latest_run_meta_txt)}</div>"
-                "</div>"
-            )
-
-            gate_strip_html = _render_task_gate_strip_html()
-            if session_file or session_key:
-                q = f"sessionFile={quote(session_file, safe='')}" if session_file else f"sessionKey={quote(session_key, safe='')}"
-
-                first_user_context = ""
-                task_marker_found = False
-                task_marker_excerpt = ""
-                marker_re = re.compile(rf"(?i)(\bT{task_id}\b|\btask\s*{task_id}\b|\blanePath\b[^\n]*\bT{task_id}\b)")
-                try:
-                    p = Path(session_file) if session_file else None
-                    if p and p.exists():
-                        with p.open("r", encoding="utf-8", errors="replace") as f:
-                            for i, ln in enumerate(f):
-                                if i > 1200:
-                                    break
-                                ln = (ln or "").strip()
-                                if not ln:
-                                    continue
-                                obj = json.loads(ln)
-                                if not isinstance(obj, dict) or obj.get("type") != "message":
-                                    continue
-                                msg = obj.get("message") if isinstance(obj.get("message"), dict) else {}
-                                role = str(msg.get("role") or "")
-                                parts = msg.get("content") if isinstance(msg.get("content"), list) else []
-                                texts: list[str] = []
-                                for c in parts:
-                                    if not isinstance(c, dict):
-                                        continue
-                                    if c.get("type") == "text":
-                                        t = str(c.get("text") or "").strip()
-                                        if t:
-                                            texts.append(t)
-                                joined = "\n".join(texts).strip()
-                                if role == "user" and (not first_user_context) and joined:
-                                    first_user_context = joined
-                                if joined and marker_re.search(joined):
-                                    task_marker_found = True
-                                    if not task_marker_excerpt:
-                                        task_marker_excerpt = joined[:1000]
-                                if first_user_context and task_marker_found:
-                                    break
-                except Exception:
-                    first_user_context = ""
-
-                session_id_txt = html.escape(session_key or "")
-                session_file_txt = html.escape(session_file or "")
-                context_txt = html.escape(first_user_context or "(No user context extracted from session file yet)")
-                marker_status_txt = "FOUND" if task_marker_found else "NOT_FOUND"
-                marker_excerpt_txt = html.escape(task_marker_excerpt or f"No explicit T{task_id}/task {task_id}/lanePath marker found in scanned session messages.")
-
-                lane_entries = _lane_run_entries(task_id, limit=6)
-                lane_lines: list[str] = []
-                for it in lane_entries:
-                    ts_iso = _format_ts_ms(it.get("tsMs"))
-                    state = str(it.get("state") or "")
-                    lane = str(it.get("lanePath") or "")
-                    run_id = str(it.get("runId") or "")
-                    source = str(it.get("source") or "")
-                    parts = [ts_iso]
-                    if state:
-                        parts.append(f"state={state}")
-                    if lane:
-                        parts.append(f"lane={lane}")
-                    if run_id:
-                        parts.append(f"runId={run_id}")
-                    if source:
-                        parts.append(f"source={source}")
-                    lane_lines.append(" | ".join(parts))
-                lane_evidence_txt = html.escape("\n".join(lane_lines) or "No lane-runtime entries yet (run_task_map.jsonl empty or missing).")
-                progress_panel_html = _render_time_progression_panel_html(_task_time_progression(task_id))
-                task_runs_panel_html = _render_latest_runs_card_html(
-                    _latest_runs(limit=12, task_id=task_id),
-                    title=f"Latest runs (T{task_id})",
-                    show_task=False,
-                )
-                task_kicks_panel_html = _render_worker_kicks_card_html(
-                    _latest_worker_kicks(limit=12, task_id=task_id),
-                    title=f"Latest kick attempts (T{task_id})",
-                    show_task_hint=True,
-                )
-
-                outcome_card_html = _task_outcome_scoreboard_card(task_id, window_minutes=60)
-                looping_card_html = _render_task_looping_detector_card(task_id, window_minutes=15, min_cycles=5)
-
+            payload = _build_task_detail_payload(task_id)
+            if payload.get("ok") is not True:
+                back = "/"
                 body = (
-                    "<!doctype html><html><head><meta charset='utf-8'/>"
-                    f"<title>Task {task_id} session</title>"
-                    "<meta name='viewport' content='width=device-width, initial-scale=1'/>"
-                    "<style>html,body{margin:0;height:100%;font-family:ui-sans-serif,system-ui} .top{padding:10px 12px;border-bottom:1px solid #e5e7eb;background:#fff} .muted{color:#6b7280;font-size:12px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.card{border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;background:#fafafa;max-width:100%;min-width:280px}.label{font-size:12px;color:#4b5563;margin-bottom:4px}.val{font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}.ctx{max-height:130px;overflow:auto}.ok{color:#065f46}.bad{color:#991b1b}.iframeWrap{height:calc(100% - 290px)} iframe{border:0;width:100%;height:100%}</style>"
-                    "</head><body>"
-                    f"<div class='top'><b>Task T{task_id}</b> <span class='muted'>Session view embedded (URL preserved)</span>"
-                    " <span class='muted' style='margin-left:10px'><a href='/' style='text-decoration:none'>← Back to dashboard</a></span>"
-                    f"{gate_strip_html}"
-                    "<div class='row'>"
-                    f"{mapping_freshness_card}"
-                    f"<div class='card'><div class='label'>Session embedded in iframe ({embed_session_source})</div><div class='val'>{session_id_txt or '(missing sessionKey in map)'}</div><div class='muted'>sessionFile: {session_file_txt or '(not mapped)'}</div></div>"
-                    f"<div class='card'><div class='label'>Task marker in session context (T{task_id})</div><div class='val {'ok' if task_marker_found else 'bad'}'>{marker_status_txt}</div></div>"
-                    f"{progress_panel_html}"
-                    f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Lane runtime evidence</div><div class='val ctx'>{lane_evidence_txt}</div></div>"
-                    f"{outcome_card_html}"
-                    f"{looping_card_html}"
-                    f"{task_runs_panel_html}"
-                    f"{task_kicks_panel_html}"
-                    f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Initial context (first user message)</div><div class='val ctx'>{context_txt}</div></div>"
-                    f"<div class='card' style='flex:1;min-width:360px'><div class='label'>First explicit task marker excerpt</div><div class='val ctx'>{marker_excerpt_txt}</div></div>"
-                    f"{child_matrix_html if is_parent_task else '<div class="card" style="flex:1;min-width:360px"><div class="label">Children</div><div class="val">No children mapped</div></div>'}"
-                    f"{acceptance_card}"
-                    "</div>"
-                    f"<div class='muted' style='margin-top:6px'>sessionFile: {session_file_txt or '(not mapped)'} | scanned up to first ~1200 message lines for task marker</div>"
-                    "</div>"
-                    f"<div class='iframeWrap'><iframe src='/api/session/view?{q}'></iframe></div>"
+                    "<!doctype html><html><head><meta charset='utf-8'><title>Task " +
+                    html.escape(str(task_id)) +
+                    "</title></head><body style='font-family:ui-sans-serif,system-ui;padding:20px'>"
+                    "<a href='" + html.escape(back) + "'>← Back to dashboard</a> "
+                    "<h2>Task " + html.escape(str(task_id)) + "</h2><p>" + html.escape(str(payload.get("error") or "not found")) + "</p>"
                     "</body></html>"
                 ).encode("utf-8", errors="replace")
-                self._send(200, body, "text/html; charset=utf-8")
+                self._send(404, body, "text/html; charset=utf-8")
                 return
 
-            # fallback to task details only when no session mapping is available.
-            if is_parent_task:
-                outcome_card_html = _task_outcome_scoreboard_card(task_id, window_minutes=60)
-                looping_card_html = _render_task_looping_detector_card(task_id, window_minutes=15, min_cycles=5)
-                body = (
-                    "<!doctype html><html><head><meta charset='utf-8'/>"
-                    f"<title>Task {task_id} acceptance</title>"
-                    "<meta name='viewport' content='width=device-width, initial-scale=1'/>"
-                    "<style>html,body{margin:0;height:100%;font-family:ui-sans-serif,system-ui;color:#111827}"
-                    ".top{padding:10px 12px;border-bottom:1px solid #e5e7eb;background:#fff}"
-                    ".muted{color:#6b7280;font-size:12px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}"
-                    ".card{border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;background:#fafafa;min-width:260px;max-width:100%}"
-                    ".label{font-size:12px;color:#4b5563;margin-bottom:4px}.val{font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}.ok{color:#065f46}.bad{color:#991b1b}.ctx{max-height:220px;overflow:auto}</style>"
-                    "</head><body>"
-                    f"<div class='top'><b>Task {task_id}</b> <span class='muted'>Acceptance checklist (no active session mapping found)</span>"
-                    " <span class='muted' style='margin-left:10px'><a href='/' style='text-decoration:none'>← Back to dashboard</a></span></div>"
-                    f"{gate_strip_html}"
-                    "<div class='row' style='padding:10px'>"
-                    f"{acceptance_card}"
-                    f"{outcome_card_html}"
-                    f"{looping_card_html}"
-                    f"{child_matrix_html if is_parent_task else '<div class="card" style="min-width:360px"><div class="label">Children</div><div class="val">No children mapped</div></div>'}"
-                    "</div>"
-                    "</body></html>"
-                ).encode("utf-8", errors="replace")
-                self._send(200, body, "text/html; charset=utf-8")
-            else:
-                self.send_response(302)
-                self.send_header("Location", f"/?tab=tasks&taskId={task_id}")
-                self.end_headers()
+            from_q = (qs.get("from") or ["/"])[0]
+            back_to = from_q.strip() or "/"
+            body = _render_task_detail_page(task_id, payload, back_to=back_to)
+            self._send(200, body, "text/html; charset=utf-8")
             return
         if path == "/app.js":
             body = APP_JS.read_bytes() if APP_JS.exists() else b"// missing app.js\n"
@@ -3589,6 +4164,14 @@ class Handler(BaseHTTPRequestHandler):
                 limit = 50
             self._json(200, memory_search(str(q), limit=limit))
             return
+        if m_api_task := re.match(r"^/api/tasks/(\d+)$", path):
+            task_id = int(m_api_task.group(1))
+            payload = _build_task_detail_payload(task_id)
+            if payload.get("ok") is not True:
+                self._json(404, payload)
+                return
+            self._json(200, payload)
+            return
         if path == "/api/session/view":
             session_key = str((qs.get("sessionKey") or [""])[0] or "").strip()
             session_file_q = str((qs.get("sessionFile") or [""])[0] or "").strip()
@@ -3701,8 +4284,9 @@ class Handler(BaseHTTPRequestHandler):
 
         m_status = re.match(r"^/api/task/(\d+)/status$", path)
         m_note = re.match(r"^/api/task/(\d+)/note$", path)
+        m_respawn = re.match(r"^/api/task/(\d+)/respawn$", path)
         m_tag = re.match(r"^/api/session/tag$", path)
-        if not (m_status or m_note or m_tag):
+        if not (m_status or m_note or m_respawn or m_tag):
             self._json(404, {"error": "not found"})
             return
 
@@ -3766,7 +4350,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "sessionKey": session_key, "tag": (tags[0] if len(tags) == 1 else tags) if tags else None})
             return
 
-        task_id = int((m_status or m_note).group(1))
+        task_id = int((m_status or m_note or m_respawn).group(1))
 
         # Mutations are small; we keep it simple but safe: backup + atomic write.
         obj = load_tasks()
@@ -3856,8 +4440,31 @@ class Handler(BaseHTTPRequestHandler):
             if not note:
                 self._json(400, {"error": "note empty"})
                 return
+
+            append_task_log(f"- {now} UTC | source: dashboard | task: T{task_id} | action: note | by: {who} | note={note}")
+            append_event({
+                "ts": now,
+                "kind": "note",
+                "task": f"T{task_id}",
+                "note": note,
+                "by": who,
+                "source": "dashboard",
+                "sourceType": "human",
+            })
+            self._json(200, {"ok": True, "taskId": task_id})
+            return
+
+        if m_respawn:
+            old_status = str(task.get("status") or "pending")
             now_ms = utcnow_ms()
+
+            if old_status != "pending":
+                task["status"] = "pending"
             task["updatedAtMs"] = now_ms
+            if task.get("startedAtMs") is not None:
+                task["startedAtMs"] = task.get("startedAtMs")
+            if old_status == "done":
+                task["completedAtMs"] = task.get("completedAtMs")
 
             meta = load_task_meta()
             key = str(task_id)
@@ -3875,9 +4482,21 @@ class Handler(BaseHTTPRequestHandler):
 
             save_tasks(obj)
             run_sync()
-            append_task_log(f"- {now} UTC | source: dashboard | task: T{task_id} | note: {note} | by: {who}")
-            append_event({"ts": now, "kind": "note", "task": f"T{task_id}", "note": note, "by": who, "source": "dashboard", "sourceType": "human"})
-            self._json(200, {"ok": True, "taskId": task_id})
+            note = str(body.get("note") or "").strip()
+            note_tail = f" | note={note}" if note else ""
+            append_task_log(f"- {now} UTC | source: dashboard | task: T{task_id} | action: respawn | from: {old_status} | to: pending{note_tail} | by: {who}")
+            append_event({
+                "ts": now,
+                "kind": "respawn",
+                "task": f"T{task_id}",
+                "from": old_status,
+                "to": "pending",
+                "note": note,
+                "by": who,
+                "source": "dashboard",
+                "sourceType": "human",
+            })
+            self._json(200, {"ok": True, "taskId": task_id, "from": old_status, "to": "pending"})
             return
 
 
