@@ -595,59 +595,94 @@ def _iter_worker_run_rows() -> list[dict[str, Any]]:
 def _task_outcome_scoreboard(task_id: int, window_minutes: int = 60) -> dict[str, Any]:
     now_ms = utcnow_ms()
     since_ms = now_ms - max(1, int(window_minutes)) * 60 * 1000
-    counts = {"done": 0, "blocked": 0, "continue": 0, "pivot": 0, "runtime_error": 0}
-    reasons: dict[str, int] = {}
+    counts = {"done": 0, "blocked": 0, "continue": 0, "runtime_error": 0}
+    blocker_reasons: dict[str, int] = {}
     total = 0
 
     try:
         rows = _iter_worker_run_rows()
         if not rows:
             return {"windowMinutes": window_minutes, "total": 0, "counts": counts, "topReasons": []}
+
         for obj in rows:
             run_at = int(obj.get('runAtMs') or 0)
             if run_at < since_ms:
                 continue
+
             summary_txt = str(obj.get('summary') or '')
             selected_tid = _parse_selected_task_id_from_summary(summary_txt)
             if selected_tid != int(task_id):
                 continue
 
             total += 1
+
             if str(obj.get('status') or '') != 'ok':
                 counts['runtime_error'] += 1
-                reasons['runtime_error'] = reasons.get('runtime_error', 0) + 1
                 continue
 
             env = _parse_task_envelope_from_summary(summary_txt)
-            if not env:
+            if not isinstance(env, dict):
                 counts['runtime_error'] += 1
-                reasons['missing_task_envelope'] = reasons.get('missing_task_envelope', 0) + 1
                 continue
+
             try:
                 env_tid = int(env.get('taskId') or -1)
             except Exception:
                 env_tid = -1
             if env_tid != int(task_id):
                 counts['runtime_error'] += 1
-                reasons['task_envelope_mismatch'] = reasons.get('task_envelope_mismatch', 0) + 1
                 continue
-            st = str(env.get('status') or '').strip()
+
+            st = str(env.get('status') or '').strip().lower()
             if st in counts:
                 counts[st] += 1
-            rc = str(env.get('reasonCode') or '').strip()
-            blk = str(env.get('blocker') or '').strip()
-            reason_key = blk or rc or st or 'unknown'
-            reasons[reason_key] = reasons.get(reason_key, 0) + 1
+            else:
+                counts['runtime_error'] += 1
+                continue
+
+            if st == 'blocked':
+                reason = str(env.get('blocker') or '').strip() or str(env.get('reasonCode') or '').strip() or str(env.get('reason') or '').strip()
+                reason_key = reason or 'blocked'
+                blocker_reasons[reason_key] = blocker_reasons.get(reason_key, 0) + 1
     except Exception:
         pass
 
-    top = sorted(reasons.items(), key=lambda kv: kv[1], reverse=True)[:5]
+    top = sorted(blocker_reasons.items(), key=lambda kv: kv[1], reverse=True)[:5]
     return {
         "windowMinutes": window_minutes,
         "total": total,
         "counts": counts,
         "topReasons": [{"reason": k, "count": v} for k, v in top],
     }
+
+
+def _task_outcome_scoreboard_card(task_id: int, window_minutes: int = 60) -> str:
+    """Render compact scoreboard card HTML for the given task."""
+    scoreboard = _task_outcome_scoreboard(task_id, window_minutes=window_minutes)
+    counts = scoreboard.get("counts") if isinstance(scoreboard.get("counts"), dict) else {}
+    top_reasons = scoreboard.get("topReasons") if isinstance(scoreboard.get("topReasons"), list) else []
+
+    top_lines: list[str] = []
+    for item in top_reasons:
+        if not isinstance(item, dict):
+            continue
+        reason = str(item.get("reason") or "").strip()
+        count = item.get("count")
+        top_lines.append(f"{reason}: {count}")
+
+    top_txt = html.escape("\n".join(top_lines) or "none")
+    sc_summary_txt = html.escape(
+        f"window={window_minutes}m total={scoreboard.get('total',0)} | "
+        f"done={counts.get('done',0)} blocked={counts.get('blocked',0)} "
+        f"continue={counts.get('continue',0)} runtime_error={counts.get('runtime_error',0)}"
+    )
+
+    return (
+        f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Run outcomes (last {window_minutes}m)</div>"
+        f"<div class='val ctx'>{sc_summary_txt}</div>"
+        f"<div class='label' style='margin-top:6px'>Top blocker reasons</div>"
+        f"<div class='val ctx'>{top_txt}</div></div>"
+    )
 
 
 def _parse_iso_utc_to_ms(ts_txt: str) -> int | None:
@@ -2796,18 +2831,7 @@ class Handler(BaseHTTPRequestHandler):
                     show_task_hint=True,
                 )
 
-                scoreboard = _task_outcome_scoreboard(task_id, window_minutes=60)
-                sc_counts = scoreboard.get("counts") if isinstance(scoreboard.get("counts"), dict) else {}
-                sc_top = scoreboard.get("topReasons") if isinstance(scoreboard.get("topReasons"), list) else []
-                top_lines = []
-                for r in sc_top:
-                    if not isinstance(r, dict):
-                        continue
-                    top_lines.append(f"{r.get('reason')}: {r.get('count')}")
-                top_txt = html.escape("\n".join(top_lines) or "none")
-                sc_summary_txt = html.escape(
-                    f"window=60m total={scoreboard.get('total',0)} | done={sc_counts.get('done',0)} blocked={sc_counts.get('blocked',0)} continue={sc_counts.get('continue',0)} pivot={sc_counts.get('pivot',0)} runtime_error={sc_counts.get('runtime_error',0)}"
-                )
+                outcome_card_html = _task_outcome_scoreboard_card(task_id, window_minutes=60)
 
                 body = (
                     "<!doctype html><html><head><meta charset='utf-8'/>"
@@ -2822,7 +2846,7 @@ class Handler(BaseHTTPRequestHandler):
                     f"<div class='card'><div class='label'>Task marker in session context (T{task_id})</div><div class='val {'ok' if task_marker_found else 'bad'}'>{marker_status_txt}</div></div>"
                     f"{progress_panel_html}"
                     f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Lane runtime evidence</div><div class='val ctx'>{lane_evidence_txt}</div></div>"
-                    f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Run outcomes (last 60m)</div><div class='val ctx'>{sc_summary_txt}</div><div class='label' style='margin-top:6px'>Top blocker/reason codes</div><div class='val ctx'>{top_txt}</div></div>"
+                    f"{outcome_card_html}"
                     f"{task_runs_panel_html}"
                     f"{task_kicks_panel_html}"
                     f"<div class='card' style='flex:1;min-width:360px'><div class='label'>Initial context (first user message)</div><div class='val ctx'>{context_txt}</div></div>"
@@ -2840,6 +2864,7 @@ class Handler(BaseHTTPRequestHandler):
 
             # fallback to task details only when no session mapping is available.
             if is_parent_task:
+                outcome_card_html = _task_outcome_scoreboard_card(task_id, window_minutes=60)
                 body = (
                     "<!doctype html><html><head><meta charset='utf-8'/>"
                     f"<title>Task {task_id} acceptance</title>"
@@ -2854,6 +2879,7 @@ class Handler(BaseHTTPRequestHandler):
                     " <span class='muted' style='margin-left:10px'><a href='/' style='text-decoration:none'>← Back to dashboard</a></span></div>"
                     "<div class='row' style='padding:10px'>"
                     f"{acceptance_card}"
+                    f"{outcome_card_html}"
                     f"<div class='card'><div class='label'>Child summary</div><div class='val ctx'>{html.escape(child_summary or 'No children mapped')}</div></div>"
                     "</div>"
                     "</body></html>"
