@@ -13,7 +13,7 @@ Usage:
     python3 task_update.py --task-id 502 --status done \
         --evidence "Reviewed and approved: all acceptance criteria met"
 
-Valid statuses: pending, in_progress, review, blocked, done
+Valid statuses: pending, in_progress, in-progress, changes_requested, changes-requested, review, blocked, done
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -31,6 +32,7 @@ TELEGRAM_TARGET = "1129753305"
 STATUS_EMOJI = {
     "pending": "\u23f3",
     "in-progress": "\u2699\ufe0f",
+    "changes-requested": "\U0001f4dd",
     "review": "\U0001f50d",
     "blocked": "\U0001f6ab",
     "done": "\u2705",
@@ -63,13 +65,54 @@ WORKSPACE = Path(__file__).resolve().parents[1]
 TASKS_JSON = WORKSPACE / ".taskmaster" / "tasks" / "tasks.json"
 TASK_LOG_APPEND = Path(__file__).resolve().parent / "task_log_append.py"
 
-VALID_STATUSES = {"pending", "in_progress", "in-progress", "review", "blocked", "done"}
+VALID_STATUSES = {
+    "pending",
+    "in_progress",
+    "in-progress",
+    "changes_requested",
+    "changes-requested",
+    "review",
+    "blocked",
+    "done",
+}
 # Canonical form uses hyphens
-NORMALIZE = {"in_progress": "in-progress"}
+NORMALIZE = {"in_progress": "in-progress", "changes_requested": "changes-requested"}
 
 
 def _now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _append_task_comment(target: dict, comment: str) -> dict:
+    comment_text = (comment or "").strip()
+    if not comment_text:
+        return target
+
+    comments = target.get("comments")
+    if not isinstance(comments, list):
+        comments = []
+
+    next_round = 1
+    for existing in comments:
+        if not isinstance(existing, dict):
+            continue
+        try:
+            r = int(existing.get("round", 0))
+        except Exception:
+            continue
+        if r >= next_round:
+            next_round = r + 1
+
+    comments.append(
+        {
+            "author": os.getenv("TASK_UPDATE_COMMENT_AUTHOR", "task_update"),
+            "timestamp": _now_iso(),
+            "body": comment_text,
+            "round": next_round,
+        }
+    )
+    target["comments"] = comments
+    return target
 
 
 def _load_tasks() -> tuple[dict | list, list]:
@@ -106,9 +149,21 @@ def _log_to_task_log(task_id: int, action: str, evidence: str, status: str, bloc
 
 
 def main() -> int:
+    status_choices = [
+        "pending",
+        "in_progress",
+        "in-progress",
+        "changes_requested",
+        "changes-requested",
+        "review",
+        "blocked",
+        "done",
+    ]
+
     ap = argparse.ArgumentParser(description="Update a task's status")
     ap.add_argument("--task-id", type=int, required=True, help="Task ID to update")
-    ap.add_argument("--status", required=True, choices=sorted(VALID_STATUSES), help="New status")
+    ap.add_argument("--status", required=True, choices=status_choices, help="New status")
+    ap.add_argument("--comment", default="", help="Append a task comment")
     ap.add_argument("--evidence", default="", help="What was done, which files changed, how to verify")
     ap.add_argument("--blocker", default="none", help="Blocker description (for blocked status)")
     ap.add_argument("--next", dest="next_step", default="", help="Next step description")
@@ -146,6 +201,10 @@ def main() -> int:
             else args.evidence
         )
 
+    # Append comment (if provided)
+    if args.comment:
+        _append_task_comment(target, args.comment)
+
     # Update metadata
     meta = target.get("metadata", {})
     meta["lastUpdatedAt"] = now
@@ -168,6 +227,7 @@ def main() -> int:
         "done": "task_complete",
         "blocked": "task_blocked",
         "review": "task_review",
+        "changes-requested": "task_changes_requested",
         "pending": "task_pending",
         "in-progress": "task_in_progress",
     }

@@ -53,7 +53,7 @@ ORCH_SESSIONS = Path('/home/ubuntu/.openclaw/agents/orchestrator/sessions')
 PAUSE_NEW_TASKS_JSON = ROOT / "data/control/pause_new_tasks.json"
 
 # Canonical ordered status list — single source of truth for server, frontend, and scripts.
-ALLOWED_STATUS_LIST = ["pending", "in-progress", "blocked", "stuck", "backlog", "review", "done"]
+ALLOWED_STATUS_LIST = ["pending", "in-progress", "blocked", "changes-requested", "stuck", "backlog", "review", "done"]
 ALLOWED_STATUS = set(ALLOWED_STATUS_LIST)
 
 # Workstream / epic ordering for dashboard visualization.
