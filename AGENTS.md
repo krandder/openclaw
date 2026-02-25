@@ -7,8 +7,8 @@ This folder is home. Treat it that way.
 ```
 colony/
 ├── AGENTS.md                 # This file — boot sequence
-├── SOUL.md                   # Shared personality base
 ├── agents/{name}/            # Per-agent state
+│   ├── SOUL.md               # Agent soul — personality and principles
 │   ├── IDENTITY.md           # Agent identity and role
 │   ├── MEMORY.md             # Long-term memory (hermes)
 │   ├── memory/               # Daily notes, databases
@@ -36,7 +36,7 @@ If `BOOTSTRAP.md` exists, that's your birth certificate. Follow it, figure out w
 
 Before doing anything else:
 
-1. Read `SOUL.md` — this is who you are
+1. Read `agents/{you}/SOUL.md` — this is who you are (each agent has its own soul)
 2. Read `agents/hermes/USER.md` — this is who you're helping
 3. Read `agents/hermes/memory/YYYY-MM-DD.md` (today + yesterday) for recent context
 4. **If in MAIN SESSION** (direct chat with your human): Also read `agents/hermes/MEMORY.md`
