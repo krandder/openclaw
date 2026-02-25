@@ -3675,6 +3675,7 @@ HTML = """<!doctype html>
     <button id="tabbtn-memory" class="tabbtn" onclick="setTab('memory')">Memory</button>
     <button id="tabbtn-models" class="tabbtn" onclick="setTab('models')">Models</button>
     <button id="tabbtn-incidents" class="tabbtn" onclick="setTab('incidents')">Incidents</button>
+    <button id="tabbtn-comms" class="tabbtn" onclick="setTab('comms')">Comms</button>
   </div>
 
   <div id="tab-overview" class="tab">
@@ -4042,6 +4043,11 @@ HTML = """<!doctype html>
     </div>
   </div> <!-- /tab-incidents -->
 
+  <div id="tab-comms" class="tab">
+    <h3>Communications</h3>
+    <div id="comms-content">Loading...</div>
+  </div> <!-- /tab-comms -->
+
   <div id=\"toast\" class=\"toast\"></div>
 
 <script src="/app.js"></script>
@@ -4292,6 +4298,150 @@ class Handler(BaseHTTPRequestHandler):
                     "thinkingDefault": defaults.get("thinkingDefault", "medium"),
                 }
                 self._json(200, resp)
+            except Exception as e:
+                self._json(500, {"error": str(e)[:240]})
+            return
+
+        if path == "/api/comms":
+            try:
+                agents_dir = Path.home() / ".openclaw/agents"
+                allow_path = ROOT / "credentials/telegram-allowFrom.json"
+                pairing_path = ROOT / "credentials/telegram-pairing.json"
+                directory_path = ROOT / "data/telegram-directory.json"
+
+                # Load allowlist, pairings, directory
+                allowlist_ids = []
+                if allow_path.exists():
+                    allowlist_ids = [str(x) for x in json.loads(allow_path.read_text()).get("allowFrom", [])]
+
+                pending_pairings = []
+                if pairing_path.exists():
+                    pending_pairings = json.loads(pairing_path.read_text()).get("requests", [])
+
+                directory, dir_groups, bot_accounts = {}, {}, {}
+                if directory_path.exists():
+                    dd = json.loads(directory_path.read_text())
+                    directory = dd.get("contacts", {})
+                    dir_groups = dd.get("groups", {})
+                    bot_accounts = dd.get("botAccounts", {})
+
+                dms, groups = [], []
+                seen_user_ids = set()
+
+                # Scan sessions from Telegram-bound agents
+                telegram_agents = ["hermes", "ceo"]
+                for agent_name in telegram_agents:
+                    sess_file = agents_dir / agent_name / "sessions" / "sessions.json"
+                    if not sess_file.exists():
+                        continue
+                    try:
+                        sessions = json.loads(sess_file.read_text())
+                    except Exception:
+                        continue
+                    agent_id = agent_name
+
+                    for key, val in sessions.items():
+                        if "telegram" not in key:
+                            continue
+                        if key.startswith("telegram:slash:"):
+                            continue
+                        if ":direct:@" in key:
+                            continue
+
+                        chat_type = val.get("chatType") or ""
+                        session_file = val.get("sessionFile") or ""
+                        updated_at = val.get("updatedAt") or 0
+                        session_id = val.get("sessionId") or ""
+                        origin = val.get("origin") or {}
+
+                        msg_count, file_size, file_exists = 0, 0, False
+                        if session_file:
+                            sf = Path(session_file)
+                            if sf.exists():
+                                file_exists = True
+                                file_size = sf.stat().st_size
+                                try:
+                                    with open(sf, "r") as f:
+                                        msg_count = sum(1 for _ in f)
+                                except Exception:
+                                    pass
+
+                        acct = origin.get("accountId", "default")
+                        bot_info = bot_accounts.get(acct, {})
+                        bot_label = bot_info.get("label", acct.title() if acct else "")
+
+                        entry = {
+                            "key": key,
+                            "agentId": agent_id,
+                            "sessionId": session_id,
+                            "updatedAt": updated_at,
+                            "sessionFile": session_file,
+                            "sessionFileExists": file_exists,
+                            "messageCount": msg_count,
+                            "fileSize": file_size,
+                            "accountId": acct,
+                            "botLabel": bot_label,
+                        }
+
+                        if chat_type == "group":
+                            group_id = val.get("groupId") or ""
+                            dir_g = dir_groups.get(group_id, {})
+                            entry["groupId"] = group_id
+                            entry["displayName"] = dir_g.get("name") or val.get("displayName") or f"group:{group_id}"
+                            entry["groupType"] = dir_g.get("type", "")
+                            entry["subject"] = val.get("subject") or ""
+                            groups.append(entry)
+                        else:
+                            user_id = key.split(":")[-1] if ":" in key else ""
+                            seen_user_ids.add(user_id)
+                            contact = directory.get(user_id, {})
+                            entry["userId"] = user_id
+                            entry["onAllowlist"] = user_id in allowlist_ids
+                            entry["contactName"] = contact.get("name", "")
+                            entry["contactRole"] = contact.get("role", "")
+                            entry["contactRelation"] = contact.get("relation", "")
+                            entry["username"] = contact.get("username", "")
+                            for p in pending_pairings:
+                                if str(p.get("id")) == user_id:
+                                    meta = p.get("meta", {})
+                                    if meta.get("username"):
+                                        entry["username"] = meta["username"]
+                                    if meta.get("firstName"):
+                                        entry["firstName"] = meta["firstName"]
+                                    entry["pendingPairing"] = {"code": p.get("code", ""), "createdAt": p.get("createdAt", "")}
+                                    break
+                            dms.append(entry)
+
+                # Allowlisted users with no session
+                for uid in allowlist_ids:
+                    if uid in seen_user_ids:
+                        continue
+                    contact = directory.get(uid, {})
+                    dms.append({
+                        "key": "", "agentId": "", "userId": uid,
+                        "sessionId": "", "updatedAt": 0,
+                        "sessionFile": "", "sessionFileExists": False,
+                        "messageCount": 0, "fileSize": 0,
+                        "accountId": "", "botLabel": "",
+                        "onAllowlist": True,
+                        "contactName": contact.get("name", ""),
+                        "contactRole": contact.get("role", ""),
+                        "contactRelation": contact.get("relation", ""),
+                        "username": contact.get("username", ""),
+                        "pendingPairing": None,
+                    })
+
+                dms.sort(key=lambda x: x.get("updatedAt", 0), reverse=True)
+                groups.sort(key=lambda x: x.get("updatedAt", 0), reverse=True)
+
+                self._json(200, {
+                    "ok": True,
+                    "dms": dms,
+                    "groups": groups,
+                    "pendingPairings": pending_pairings,
+                    "allowlist": allowlist_ids,
+                    "directoryPath": str(directory_path),
+                })
             except Exception as e:
                 self._json(500, {"error": str(e)[:240]})
             return

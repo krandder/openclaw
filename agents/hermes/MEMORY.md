@@ -16,6 +16,7 @@ Memória de longo prazo (Layer 2: persona contract) do Hermes para apoiar o Kas.
 - Em listas de cenários, quando pedido: usar apenas `numero`.
 - Termo preferido: **"média com sinal"** (em vez de "média assinada").
 - Preferência operacional do Kas: execução proativa por padrão (evitar perguntar se deve começar; começar direto, exceto ações de risco/externas/sensíveis).
+- ALERTAS/INCIDENTES: nunca enviar warnings/erros para grupos com outras pessoas. Enviar somente no DM privado do Kas.
 
 ## Operação / Infra
 - Banco PostgreSQL usado nas análises:
@@ -32,6 +33,10 @@ Memória de longo prazo (Layer 2: persona contract) do Hermes para apoiar o Kas.
 - Browser control já foi estabilizado com profile `openclaw` apontando para CDP `18801`.
 
 ## Mensageria Telegram
+- Conta pessoal `@azsantosk` também pode ser operada por sessão MTProto quando necessário (não só Bot API/OpenClaw message).
+- Artefatos operacionais MTProto: sessão em `data/telegram_mtproto.session`; credenciais em `infra/secrets/env/secrets.env` (não expor tokens/chaves em texto).
+- Permissões observadas em 2026-02-25: rename do grupo `-5270769777` funcionou; no grupo `-1003747485194` a conta estava sem admin (erro `ChatAdminRequiredError`) e não pôde renomear.
+
 - Grupo de teste identificado: `-1003747485194`.
 - Configurado `requireMention=false` para esse grupo (sem necessidade de @menção para entrada de mensagens).
 

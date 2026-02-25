@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "description": "Canonical Telegram identity directory. Shared across all agents. Dashboard, hermes, CEO bot, and any other agent should read from here to resolve human-readable names.",
+  "contacts": {
+    "1129753305": {
+      "name": "Kelvin",
+      "fullName": "kas.eth",
+      "username": "azsantosk",
+      "role": "President",
+      "notes": "Owner. Prefers to be called Kelvin, not Kas."
+    },
+    "5824402579": {
+      "name": "Adriana",
+      "fullName": "Adriana Arauzo",
+      "username": "adrianaarauzo",
+      "relation": "Kelvin's girlfriend"
+    },
+    "744542605": {
+      "name": "Kelly",
+      "fullName": "Kelly Azevedo Santos",
+      "username": "KellyAzevedo",
+      "relation": "Kelvin's sister"
+    },
+    "951966123": {
+      "name": "Willian",
+      "fullName": "Willian Pereira De Souza",
+      "relation": "Kelvin's brother-in-law"
+    },
+    "664498731": {
+      "name": "Jobson",
+      "fullName": "Jobson Santos",
+      "username": "jobsonds",
+      "relation": "Kelvin's dad"
+    }
+  },
+  "groups": {
+    "-1003747485194": {
+      "name": "bot",
+      "type": "supergroup"
+    },
+    "-5270769777": {
+      "name": "Meeting Hall (Bots)",
+      "type": "group"
+    }
+  },
+  "botAccounts": {
+    "default": {
+      "label": "Hermes",
+      "botUsername": "futarchy_hermes_bot"
+    },
+    "ceo": {
+      "label": "CEO",
+      "botUsername": "futarchy_ceo_bot"
+    }
+  }
+}

@@ -795,7 +795,7 @@ function setTab(tab) {
   u.searchParams.set('tab', t);
   window.history.replaceState({}, '', u.toString());
 
-  for (const id of ['overview','memory','workstreams','tasks','activity','automations','models','incidents']) {
+  for (const id of ['overview','memory','workstreams','tasks','activity','automations','models','incidents','comms']) {
     const el = document.getElementById(`tab-${id}`);
     const btn = document.getElementById(`tabbtn-${id}`);
     if (el) el.className = (id === t) ? 'tab active' : 'tab';
@@ -2520,6 +2520,144 @@ async function loadIncidents() {
     }
   } catch {}
 }
+
+// ── Communications tab ──
+
+function fmtBytes(bytes) {
+  if (!bytes) return '0 B';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function fmtRelativeTime(ms) {
+  if (!ms) return 'never';
+  const ago = Date.now() - ms;
+  if (ago < 0) return 'just now';
+  const sec = ago / 1000;
+  if (sec < 60) return Math.round(sec) + 's ago';
+  const min = sec / 60;
+  if (min < 60) return Math.round(min) + 'm ago';
+  const hr = min / 60;
+  if (hr < 48) return Math.round(hr) + 'h ago';
+  return Math.round(hr / 24) + 'd ago';
+}
+
+async function renderCommsTab() {
+  const el = document.getElementById('comms-content');
+  if (!el) return;
+
+  try {
+    const res = await fetch('/api/comms', { cache: 'no-store' });
+    const data = await res.json();
+    if (!data.ok) { el.innerHTML = '<pre>Error: ' + (data.error || 'unknown') + '</pre>'; return; }
+
+    let html = '';
+
+    // DM cards
+    html += '<h4 style="margin:16px 0 8px">Direct Messages</h4>';
+    if (data.dms.length === 0) {
+      html += '<div class="muted">No contacts found.</div>';
+    } else {
+      html += '<div class="row" style="flex-wrap:wrap; gap:12px;">';
+      for (const dm of data.dms) {
+        const uid = dm.userId || '?';
+        const name = dm.contactName || dm.firstName || dm.username || ('User ' + uid);
+        const subtitle = dm.contactRole || dm.contactRelation || '';
+        const handle = dm.username ? '@' + dm.username : '';
+        const botLabel = dm.botLabel || '';
+        const agentId = dm.agentId || '';
+        const hasSession = !!dm.sessionFile;
+        const fileExists = !!dm.sessionFileExists;
+        const hasPairing = !!dm.pendingPairing && !dm.onAllowlist;
+
+        let statusDot, statusLabel;
+        if (fileExists && dm.messageCount > 0) {
+          statusDot = '#4caf50'; statusLabel = 'active';
+        } else if (hasPairing) {
+          statusDot = '#ff9800'; statusLabel = 'pairing pending';
+        } else if (hasSession && !fileExists) {
+          statusDot = '#f44336'; statusLabel = 'session file missing';
+        } else if (hasSession) {
+          statusDot = '#666'; statusLabel = 'session exists, no messages';
+        } else {
+          statusDot = '#555'; statusLabel = 'never chatted';
+        }
+
+        const botBadge = botLabel
+          ? `<span class="badge ${dm.accountId === 'ceo' ? 'stuck' : 'done'}" style="font-size:11px;">${botLabel}</span>`
+          : '';
+        const agentBadge = agentId
+          ? `<span class="muted" style="font-size:11px; border:1px solid #555; border-radius:4px; padding:1px 5px;">${agentId}</span>`
+          : '';
+
+        html += `<div class="card" style="min-width:240px; max-width:340px; flex:1;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <strong>${name}</strong>${subtitle ? '<span class="muted" style="font-size:12px; margin-left:4px;">' + subtitle + '</span>' : ''}
+            </div>
+            <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${statusDot};" title="${statusLabel}"></span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; margin-top:4px; flex-wrap:wrap;">
+            ${botBadge}${agentBadge}
+            ${handle ? '<span class="muted" style="font-size:12px;">' + handle + '</span>' : ''}
+            <span class="muted" style="font-size:12px;">ID: ${uid}</span>
+            <span class="badge ${dm.onAllowlist ? 'done' : 'blocked'}" style="font-size:10px;">${dm.onAllowlist ? 'allowlist' : 'not on allowlist'}</span>
+          </div>
+          <div style="margin-top:8px; font-size:13px;">
+            ${fileExists ? `<div>Messages: <strong>${dm.messageCount}</strong> · Size: ${fmtBytes(dm.fileSize)}</div>` : ''}
+            ${dm.updatedAt ? `<div>Last active: <strong>${fmtRelativeTime(dm.updatedAt)}</strong></div>` : '<div class="muted">Never chatted</div>'}
+            ${hasSession && !fileExists ? '<div style="color:#f44336;">Session file missing</div>' : ''}
+            ${hasPairing ? '<div>Pairing: <span class="badge stuck">PENDING</span> code=' + dm.pendingPairing.code + '</div>' : ''}
+          </div>
+          ${dm.sessionFile ? '<div class="muted" style="font-size:11px; margin-top:6px; word-break:break-all;">ctx: ' + dm.sessionFile + '</div>' : ''}
+        </div>`;
+      }
+      html += '</div>';
+    }
+
+    // Group cards
+    html += '<h4 style="margin:24px 0 8px">Groups</h4>';
+    if (data.groups.length === 0) {
+      html += '<div class="muted">No group sessions found.</div>';
+    } else {
+      html += '<div class="row" style="flex-wrap:wrap; gap:12px;">';
+      for (const g of data.groups) {
+        const gName = g.displayName || g.groupId;
+        const gType = g.groupType ? ` (${g.groupType})` : '';
+        html += `<div class="card" style="min-width:240px; max-width:340px; flex:1;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>${gName}</strong>
+            <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${g.messageCount > 0 ? '#4caf50' : '#666'};" title="${g.messageCount > 0 ? 'active' : 'idle'}"></span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; margin-top:4px;">
+            <span class="badge done" style="font-size:11px;">${g.botLabel || g.agentId || ''}</span>
+            <span class="muted" style="font-size:12px;">ID: ${g.groupId || '?'}${gType}</span>
+          </div>
+          <div style="margin-top:8px; font-size:13px;">
+            <div>Messages: <strong>${g.messageCount}</strong> · Size: ${fmtBytes(g.fileSize)}</div>
+            <div>Last active: <strong>${fmtRelativeTime(g.updatedAt)}</strong></div>
+          </div>
+          <div class="muted" style="font-size:11px; margin-top:6px; word-break:break-all;">ctx: ${g.sessionFile || 'none'}</div>
+        </div>`;
+      }
+      html += '</div>';
+    }
+
+    // Footer
+    html += `<div class="muted" style="margin-top:24px; padding:12px; border-top:1px solid #333; font-size:12px;">
+      Directory: <code>${data.directoryPath || 'unknown'}</code><br>
+      Isolation: <strong>per-channel-peer</strong> — each DM and group gets its own session file (no cross-chat contamination)
+    </div>`;
+
+    el.innerHTML = html;
+  } catch (e) {
+    el.innerHTML = '<pre>Failed to load comms: ' + e.message + '</pre>';
+  }
+}
+
+renderCommsTab();
+setInterval(renderCommsTab, 30000);
 
 initIncidentFilters();
 loadIncidents();
