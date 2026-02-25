@@ -1,0 +1,19 @@
+# Cloudflare Tunnel config for ops.futarchy.ai
+#
+# After creating the tunnel, replace TUNNEL_UUID below:
+#   cloudflared tunnel create colony-ops
+#
+# The credentials file is auto-generated during tunnel creation.
+
+tunnel: colony-ops
+credentials-file: /home/ubuntu/.cloudflared/colony-ops.json
+
+ingress:
+  # Primary dashboard
+  - hostname: ops.futarchy.ai
+    service: http://100.71.71.17:3000
+    originRequest:
+      noTLSVerify: true
+
+  # Catch-all (required by cloudflared)
+  - service: http_status:404

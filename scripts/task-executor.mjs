@@ -20,6 +20,7 @@
 import { readFileSync, writeFileSync, existsSync, renameSync } from "node:fs";
 import { spawn, execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { appendIncident } from "./incident.mjs";
 
 // --- Config ---
 const WORKSPACE = process.env.OPENCLAW_STATE_DIR || `${process.env.HOME}/.openclaw/workspace`;
@@ -135,6 +136,13 @@ function dispatchAgent(task, runPhase) {
 
   if (!prompt) {
     log(`Skipping task ${task.id}: prompt build failed`);
+    appendIncident({
+      severity: "warning",
+      category: "config-error",
+      summary: `Prompt build failed for T${task.id}`,
+      source: "task-executor",
+      context: { task_id: task.id, agent: agentId, phase: runPhase },
+    });
     return;
   }
 
@@ -225,11 +233,62 @@ function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
     return;
   }
 
+  // Detect specific failure modes from stderr
+  const isRateLimit = /rate.?limit|429|too many requests/i.test(stderr);
+  const isContextOverflow = /context.?(length|window|overflow|limit)|max.?tokens/i.test(stderr);
+
+  // Emit incident for the crash/failure
+  let crashIncId = null;
+  if (isRateLimit) {
+    crashIncId = appendIncident({
+      severity: "warning",
+      category: "rate-limit",
+      summary: `Rate limit detected for T${taskId}`,
+      source: "task-executor",
+      detail: stderr.slice(-500),
+      context: { task_id: taskId, phase: runPhase, exit_code: exitCode },
+    });
+  } else if (isContextOverflow) {
+    crashIncId = appendIncident({
+      severity: "warning",
+      category: "context-overflow",
+      summary: `Context overflow for T${taskId}`,
+      source: "task-executor",
+      detail: stderr.slice(-500),
+      context: { task_id: taskId, phase: runPhase, exit_code: exitCode },
+    });
+  } else if (signal === "SIGKILL" || signal === "SIGTERM") {
+    crashIncId = appendIncident({
+      severity: "error",
+      category: "agent-timeout",
+      summary: `Agent killed (${signal}) for T${taskId}`,
+      source: "task-executor",
+      context: { task_id: taskId, phase: runPhase, signal },
+    });
+  } else if (exitCode !== 0) {
+    crashIncId = appendIncident({
+      severity: "error",
+      category: "agent-crash",
+      summary: `Agent exited ${exitCode} for T${taskId}`,
+      source: "task-executor",
+      detail: stderr.slice(-500),
+      context: { task_id: taskId, phase: runPhase, exit_code: exitCode },
+    });
+  }
+
   // Still in-progress — agent didn't transition, revert
   const retryCount = (task.metadata?.retryCount || 0) + 1;
 
   if (retryCount > MAX_RETRIES) {
     log(`T${taskId} exceeded max retries (${MAX_RETRIES}) \u2014 marking blocked`);
+    appendIncident({
+      severity: "error",
+      category: "retry-exhausted",
+      summary: `T${taskId} exceeded ${MAX_RETRIES} retries \u2014 blocked`,
+      source: "task-executor",
+      parent_id: crashIncId,
+      context: { task_id: taskId, phase: runPhase, retry_count: retryCount, exit_code: exitCode },
+    });
     updateTaskInPlace(taskId, (t) => {
       t.status = "blocked";
       if (!t.metadata) t.metadata = {};

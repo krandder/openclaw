@@ -33,6 +33,7 @@ SAFE_TO_RESTART=(
     housekeeping-instance.timer
     snapshot-link-signer-dashboard.service
     task-dashboard.service
+    cloudflared-tunnel.service
 )
 
 # Services where restart = downtime. Queue these.
@@ -45,6 +46,14 @@ CRITICAL_SERVICES=(
 )
 
 mkdir -p "${STATE_DIR}"
+
+# Source incident emitter
+INCIDENT_SH="${WORKSPACE}/scripts/incident.sh"
+if [ -f "$INCIDENT_SH" ]; then
+    # shellcheck source=../../scripts/incident.sh
+    source "$INCIDENT_SH"
+    export INCIDENT_SOURCE="self-update"
+fi
 
 log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*"; }
 
@@ -72,7 +81,13 @@ process_restart_queue() {
     # Parse JSON array of service names
     for svc in $(echo "$queue" | python3 -c "import sys,json; [print(s) for s in json.load(sys.stdin)]" 2>/dev/null); do
         log "Restarting: ${svc}"
-        systemctl --user restart "${svc}" 2>/dev/null && log "OK: ${svc}" || log "FAIL: ${svc}"
+        if systemctl --user restart "${svc}" 2>/dev/null; then
+            log "OK: ${svc}"
+        else
+            log "FAIL: ${svc}"
+            type report_incident &>/dev/null && report_incident warning deploy-failure \
+                "Failed to restart queued service: ${svc}"
+        fi
     done
 
     rm -f "$RESTART_QUEUE"
@@ -118,6 +133,8 @@ BEFORE=$(git rev-parse HEAD)
 # 2. Pull (fast-forward only — never creates merge commits)
 if ! git pull --ff-only origin main 2>/dev/null; then
     log "FAIL: git pull --ff-only failed. Manual intervention needed."
+    type report_incident &>/dev/null && report_incident error deploy-failure \
+        "git pull --ff-only failed — manual intervention needed"
     exit 1
 fi
 
@@ -179,6 +196,9 @@ print(json.dumps(merged))
 " > "$RESTART_QUEUE"
         log "QUEUED critical restarts: ${NEEDS_CRITICAL_RESTART[*]}"
         log "Will restart when no agent sessions are active."
+        type report_incident &>/dev/null && report_incident info deploy-failure \
+            "Critical service restarts queued: ${NEEDS_CRITICAL_RESTART[*]}" \
+            "Waiting for agent sessions to finish before restarting"
     fi
 fi
 

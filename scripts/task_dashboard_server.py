@@ -15,6 +15,7 @@ import json
 import os
 import re
 import socket
+import sqlite3
 import time
 import subprocess
 import threading
@@ -99,6 +100,84 @@ def save_task_meta(obj: dict[str, Any]) -> None:
     tmp = TASK_META.with_suffix(".tmp")
     tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(TASK_META)
+
+
+INCIDENTS_DB = ROOT / "data" / "incidents" / "incidents.db"
+
+
+def _query_incidents(
+    severity: str | None = None,
+    category: str | None = None,
+    since: str | None = None,
+    resolved: bool | None = None,
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    """Query incidents from SQLite. Returns list of dicts."""
+    if not INCIDENTS_DB.exists():
+        return []
+    try:
+        conn = sqlite3.connect(str(INCIDENTS_DB))
+        conn.row_factory = sqlite3.Row
+        clauses: list[str] = []
+        params: list[Any] = []
+        if severity:
+            clauses.append("severity = ?")
+            params.append(severity)
+        if category:
+            clauses.append("category = ?")
+            params.append(category)
+        if since:
+            clauses.append("ts >= ?")
+            params.append(since)
+        if resolved is not None:
+            clauses.append("resolved = ?")
+            params.append(1 if resolved else 0)
+        where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+        rows = conn.execute(
+            f"SELECT * FROM incidents{where} ORDER BY ts DESC LIMIT ?",
+            params + [limit],
+        ).fetchall()
+        conn.close()
+        results = []
+        for r in rows:
+            d = dict(r)
+            # Parse JSON fields back
+            for field in ("context", "tags"):
+                if d.get(field):
+                    try:
+                        d[field] = json.loads(d[field])
+                    except Exception:
+                        pass
+            d["resolved"] = bool(d.get("resolved"))
+            results.append(d)
+        return results
+    except Exception:
+        return []
+
+
+def _incident_stats(hours: int = 24) -> dict[str, Any]:
+    """Counts by severity and category in the last N hours."""
+    if not INCIDENTS_DB.exists():
+        return {"by_severity": {}, "by_category": {}, "total": 0}
+    try:
+        import sqlite3 as _sq
+        conn = _sq.connect(str(INCIDENTS_DB))
+        since = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        # Compute since timestamp
+        from datetime import timedelta
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
+
+        by_sev = {}
+        for row in conn.execute("SELECT severity, COUNT(*) FROM incidents WHERE ts >= ? GROUP BY severity", (cutoff,)):
+            by_sev[row[0]] = row[1]
+        by_cat = {}
+        for row in conn.execute("SELECT category, COUNT(*) FROM incidents WHERE ts >= ? GROUP BY category", (cutoff,)):
+            by_cat[row[0]] = row[1]
+        total = sum(by_sev.values())
+        conn.close()
+        return {"by_severity": by_sev, "by_category": by_cat, "total": total, "hours": hours}
+    except Exception:
+        return {"by_severity": {}, "by_category": {}, "total": 0}
 
 
 def _release_lane_for_task(task_id: int) -> None:
@@ -3477,6 +3556,13 @@ HTML = """<!doctype html>
     .tab { display:none; }
     .tab.active { display:block; }
 
+    .sev-critical { background:#fef2f2; color:#991b1b; border-color:#fca5a5; font-weight:700; }
+    .sev-error { background:#fff1f2; color:#be123c; border-color:#fecdd3; }
+    .sev-warning { background:#fffbeb; color:#92400e; border-color:#fde68a; }
+    .sev-info { background:#eff6ff; color:#1e40af; border-color:#bfdbfe; }
+    .inc-detail-toggle { cursor:pointer; color:#2563eb; text-decoration:underline; font-size:12px; }
+    .inc-detail-box { display:none; margin-top:6px; background:#fafafa; border:1px solid #eee; border-radius:6px; padding:8px; font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:200px; overflow:auto; }
+
     .memory-meta { margin: 4px 0 8px; color: #6b7280; font-size: 12px; }
     .memory-result-card {
       border: 1px solid #e5e7eb;
@@ -3542,6 +3628,15 @@ HTML = """<!doctype html>
 <body>
   <h2>Taskmaster Dashboard</h2>
 
+  <div id="stagingBanner" style="background:linear-gradient(90deg,#fef3c7,#fde68a); border:1px solid #f59e0b; border-radius:10px; padding:10px 16px; margin-bottom:12px; display:flex; align-items:center; gap:10px;">
+    <span style="font-size:18px">&#9888;</span>
+    <div>
+      <strong style="color:#92400e">Staging Environment</strong>
+      <span style="color:#78350f; font-size:13px"> &mdash; Some features are under active development. Incident tracking, automations, and external access are being rolled out. Data may be incomplete.</span>
+    </div>
+    <button onclick="this.parentElement.style.display='none'" style="margin-left:auto; background:none; border:none; cursor:pointer; font-size:16px; color:#92400e" title="Dismiss">&times;</button>
+  </div>
+
   <div class="tabs">
     <button id="tabbtn-overview" class="tabbtn" onclick="setTab('overview')">Overview</button>
     <button id="tabbtn-workstreams" class="tabbtn" onclick="setTab('workstreams')">Workstreams</button>
@@ -3550,6 +3645,7 @@ HTML = """<!doctype html>
     <button id="tabbtn-automations" class="tabbtn" onclick="setTab('automations')">Automations</button>
     <button id="tabbtn-memory" class="tabbtn" onclick="setTab('memory')">Memory</button>
     <button id="tabbtn-models" class="tabbtn" onclick="setTab('models')">Models</button>
+    <button id="tabbtn-incidents" class="tabbtn" onclick="setTab('incidents')">Incidents</button>
   </div>
 
   <div id="tab-overview" class="tab">
@@ -3871,6 +3967,52 @@ HTML = """<!doctype html>
     <div id="models-content"></div>
   </div> <!-- /tab-models -->
 
+  <div id="tab-incidents" class="tab">
+    <h3>Incidents</h3>
+    <div class="row" style="margin-bottom:10px; align-items:stretch;">
+      <div class="card" id="incidentStats" style="min-width:200px">
+        <div class="k">Last 24h</div>
+        <div id="incStatsContent" style="font-size:14px">Loading...</div>
+      </div>
+      <div class="card" style="min-width:400px; flex:1">
+        <div class="k">Filters</div>
+        <div class="controls" style="margin-top:6px; flex-wrap:wrap;">
+          <select id="inc_severity" style="max-width:120px">
+            <option value="">All severities</option>
+            <option value="critical">critical</option>
+            <option value="error">error</option>
+            <option value="warning">warning</option>
+            <option value="info">info</option>
+          </select>
+          <select id="inc_category" style="max-width:180px">
+            <option value="">All categories</option>
+          </select>
+          <select id="inc_resolved" style="max-width:120px">
+            <option value="">All</option>
+            <option value="false" selected>Open</option>
+            <option value="true">Resolved</option>
+          </select>
+          <button class="primary" onclick="loadIncidents()">Filter</button>
+        </div>
+      </div>
+    </div>
+    <div style="overflow:auto">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:160px">Time</th>
+            <th style="width:70px">Severity</th>
+            <th style="width:140px">Category</th>
+            <th style="width:100px">Source</th>
+            <th>Summary</th>
+            <th style="width:60px">Detail</th>
+          </tr>
+        </thead>
+        <tbody id="incidentTableBody"></tbody>
+      </table>
+    </div>
+  </div> <!-- /tab-incidents -->
+
   <div id=\"toast\" class=\"toast\"></div>
 
 <script src="/app.js"></script>
@@ -4102,6 +4244,23 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, resp)
             except Exception as e:
                 self._json(500, {"error": str(e)[:240]})
+            return
+
+        if path == "/api/incidents":
+            sev = qs.get("severity", [None])[0]
+            cat = qs.get("category", [None])[0]
+            since = qs.get("since", [None])[0]
+            resolved_raw = qs.get("resolved", [None])[0]
+            resolved = {"true": True, "false": False}.get(resolved_raw) if resolved_raw else None
+            lim = min(int(qs.get("limit", ["50"])[0]), 200)
+            rows = _query_incidents(severity=sev, category=cat, since=since, resolved=resolved, limit=lim)
+            self._json(200, {"ok": True, "incidents": rows, "count": len(rows)})
+            return
+
+        if path == "/api/incidents/stats":
+            hours = int(qs.get("hours", ["24"])[0])
+            stats = _incident_stats(hours=hours)
+            self._json(200, {"ok": True, **stats})
             return
 
         if path == "/api/state.json":

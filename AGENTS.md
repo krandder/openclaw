@@ -281,6 +281,39 @@ The goal: Be helpful without being annoying. Check in a few times a day, do usef
 This is a starting point. Add your own conventions, style, and rules as you figure out what works.
 
 
+## Incident Reporting
+
+**ALL agents must proactively report incidents.** Use the `report_incident` MCP tool whenever you encounter:
+
+- Any error, even if recoverable
+- Unexpected data, API responses, or file contents
+- Ambiguous or contradictory task requirements
+- Performance issues or things taking longer than expected
+- Security concerns
+- Anything that deviates from expected behavior
+
+**When in doubt, report as severity=info. Over-reporting is preferred to under-reporting.**
+
+### MCP `report_incident` tool (preferred)
+
+```
+report_incident({
+  severity: "warning",
+  category: "unexpected-behavior",
+  summary: "API returned 500 during T512 file fetch"
+})
+```
+
+Severity levels: `critical`, `error`, `warning`, `info`
+
+### CLI fallback (always works)
+
+```bash
+python3 /home/ubuntu/.openclaw/workspace/scripts/incident.py \
+  --severity warning --category unexpected-behavior \
+  --summary "API returned 500 during T512 file fetch"
+```
+
 ## Delegation
 
 All agents can create tracked tasks for other agents. Two paths — use whichever is available.

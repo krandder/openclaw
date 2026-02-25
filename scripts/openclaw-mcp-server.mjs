@@ -10,6 +10,7 @@
 
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from "node:fs";
 import { createInterface } from "node:readline";
+import { appendIncident } from "./incident.mjs";
 
 // --- Config ---
 const WORKSPACE = process.env.OPENCLAW_STATE_DIR || `${process.env.HOME}/.openclaw/workspace`;
@@ -59,6 +60,50 @@ const TOOLS = [
         },
       },
       required: ["title", "task"],
+    },
+  },
+  {
+    name: "report_incident",
+    description:
+      "Report an incident — any error, unexpected behavior, timeout, or deviation from expected results. Over-reporting is preferred to under-reporting. When in doubt, report as severity=info.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        severity: {
+          type: "string",
+          description: "Incident severity level.",
+          enum: ["critical", "error", "warning", "info"],
+        },
+        category: {
+          type: "string",
+          description: "Incident category.",
+          enum: [
+            "agent-crash", "agent-timeout", "agent-error", "tool-failure",
+            "task-blocked", "retry-exhausted", "rate-limit", "context-overflow",
+            "deploy-failure", "health-check-fail", "connectivity", "pairing-failure",
+            "data-inconsistency", "performance", "security", "config-error",
+            "resource-exhaustion", "delivery-failure", "unexpected-behavior",
+          ],
+        },
+        summary: {
+          type: "string",
+          description: "Short human-readable description of what happened.",
+        },
+        detail: {
+          type: "string",
+          description: "Extended description, error messages, stack traces (up to 4KB).",
+        },
+        tags: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional tags for filtering.",
+        },
+        parent_incident_id: {
+          type: "string",
+          description: "ID of a parent incident if this is a cascading failure.",
+        },
+      },
+      required: ["severity", "category", "summary"],
     },
   },
 ];
@@ -181,14 +226,46 @@ function handleRequest(request) {
   }
 }
 
+function executeReportIncidentTool(args) {
+  const incId = appendIncident({
+    severity: args.severity,
+    category: args.category,
+    summary: args.summary,
+    detail: args.detail || null,
+    tags: args.tags || [],
+    parent_id: args.parent_incident_id || null,
+    source: "mcp-agent",
+    detection: "agent",
+  });
+
+  if (incId) {
+    return { incident_id: incId, status: "recorded", message: `Incident ${incId} recorded.` };
+  }
+  return { status: "deduped", message: "Duplicate incident within 5min window — skipped." };
+}
+
 function handleToolCall(request) {
   const { params, id } = request;
   const toolName = params?.name;
   const toolArgs = params?.arguments || {};
 
   try {
+    if (toolName === "report_incident") {
+      if (!toolArgs.severity || !toolArgs.category || !toolArgs.summary) {
+        throw new Error('"severity", "category", and "summary" are required.');
+      }
+      const result = executeReportIncidentTool(toolArgs);
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+        },
+      };
+    }
+
     if (toolName !== "delegate") {
-      throw new Error(`Unknown tool: ${toolName}. Only "delegate" is available.`);
+      throw new Error(`Unknown tool: ${toolName}. Available: "delegate", "report_incident".`);
     }
 
     if (!toolArgs.title || !toolArgs.task) {
@@ -255,4 +332,4 @@ rl.on("close", () => {
   process.exit(0);
 });
 
-process.stderr.write("[mcp-server] OpenClaw MCP server started (v2 — delegate only)\n");
+process.stderr.write("[mcp-server] OpenClaw MCP server started (v3 — delegate + report_incident)\n");

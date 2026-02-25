@@ -24,6 +24,13 @@ STUCK_THRESHOLD_MIN=15  # tasks in-progress longer than this are stuck
 DRY_RUN=false
 VERBOSE=false
 
+# Source incident emitter
+INCIDENT_SH="${WORKSPACE}/scripts/incident.sh"
+if [ -f "$INCIDENT_SH" ]; then
+    source "$INCIDENT_SH"
+    export INCIDENT_SOURCE="watchdog"
+fi
+
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=true ;;
@@ -78,6 +85,7 @@ else
     else
       log "  Gateway still unhealthy after restart"
       notify "🚨 Watchdog: gateway is DOWN and restart failed. Manual intervention needed."
+      type report_incident &>/dev/null && report_incident error health-check-fail "Gateway down and restart failed"
     fi
   fi
 fi
@@ -104,6 +112,7 @@ else
     else
       log "  Executor failed to start"
       notify "🚨 Watchdog: executor is dead and restart failed"
+      type report_incident &>/dev/null && report_incident error health-check-fail "Executor dead and restart failed"
     fi
   fi
 fi
@@ -230,4 +239,9 @@ fi
 log "Watchdog complete: issues=$issues fixes=$fixes"
 if [[ $issues -eq 0 ]]; then
   log "  All systems nominal"
+fi
+
+# --- Run incident ingestion ---
+if [ -f "${WORKSPACE}/scripts/incident_ingest.py" ]; then
+    python3 "${WORKSPACE}/scripts/incident_ingest.py" 2>/dev/null || true
 fi
