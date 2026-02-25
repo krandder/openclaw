@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 
-TELEGRAM_TARGET = "1129753305"
+TELEGRAM_TARGET = "-5270769777"
 
 STATUS_EMOJI = {
     "pending": "\u23f3",
@@ -85,8 +85,18 @@ REVIEW_CODE_FIELDS = {"testsPass", "noRegressions", "codeQuality"}
 REVIEW_CHECKLIST_REQUIRED_STATUS_TRANSITIONS = {"done", "pending", "changes-requested"}
 
 
+REVIEW_CHECKLIST_REGEX = re.compile(r"```\s*review-checklist\s*([\s\S]*?)```", re.IGNORECASE)
+
+
 def _now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _normalize_status(status: str | None) -> str:
+    if not status:
+        return ""
+    status_str = str(status)
+    return NORMALIZE.get(status_str, status_str)
 
 
 def _append_task_comment(target: dict, comment: str) -> dict:
@@ -129,23 +139,21 @@ def _is_code_task(task: dict) -> bool:
 def _extract_review_checklist(evidence: str) -> dict | None:
     if not isinstance(evidence, str):
         return None
-    match = re.search(r"```\s*review-checklist\s*([\s\S]*?)```", evidence, re.IGNORECASE)
-    if not match:
-        return None
 
-    body = match.group(1).strip()
-    if not body:
-        return None
+    for match in REVIEW_CHECKLIST_REGEX.finditer(evidence):
+        body = match.group(1).strip()
+        if not body:
+            continue
 
-    try:
-        checklist = json.loads(body)
-    except json.JSONDecodeError:
-        return None
+        try:
+            checklist = json.loads(body)
+        except json.JSONDecodeError:
+            continue
 
-    if not isinstance(checklist, dict):
-        return None
+        if isinstance(checklist, dict):
+            return checklist
 
-    return checklist
+    return None
 
 
 def _valid_review_checklist(checklist: dict, is_code_task: bool) -> tuple[bool, str]:
@@ -163,13 +171,17 @@ def _valid_review_checklist(checklist: dict, is_code_task: bool) -> tuple[bool, 
             return False, f"review-checklist item '{key}' must be an object"
 
         verdict = (item.get("verdict") or "").strip().lower()
-        evidence_text = item.get("evidence", "")
+        evidence_text = item.get("evidence")
+        comment = item.get("comment")
 
         if verdict not in VALID_REVIEW_VERDICTS:
             return False, f"review-checklist item '{key}' has invalid verdict '{verdict}'"
 
         if not isinstance(evidence_text, str) or not evidence_text.strip():
             return False, f"review-checklist item '{key}' is missing evidence text"
+
+        if comment is not None and not isinstance(comment, str):
+            return False, f"review-checklist item '{key}' comment must be a string if present"
 
     return True, ""
 
@@ -247,7 +259,8 @@ def main() -> int:
     now = _now_iso()
 
     # Normalize to canonical form
-    canonical = NORMALIZE.get(args.status, args.status)
+    old_status = _normalize_status(old_status)
+    canonical = _normalize_status(args.status)
 
     # Enforce structured review checklist on review outcomes
     if old_status == "review" and canonical in REVIEW_CHECKLIST_REQUIRED_STATUS_TRANSITIONS:

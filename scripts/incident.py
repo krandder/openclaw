@@ -17,6 +17,7 @@ import json
 import os
 import random
 import string
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,6 +36,10 @@ VALID_CATEGORIES = {
 
 DEDUP_WINDOW_SEC = 300  # 5 minutes
 DEDUP_TAIL_LINES = 20
+
+TELEGRAM_STATUS_SEVERITIES = {"warning", "error", "critical"}
+TELEGRAM_OPS_TARGET = os.environ.get("OPENCLAW_TELEGRAM_OPS_TARGET", "-1003747485194")
+TELEGRAM_DM_TARGET = os.environ.get("OPENCLAW_TELEGRAM_DM_TARGET", "1129753305")
 
 
 def _rand5() -> str:
@@ -69,6 +74,37 @@ def _dedup_check(filepath: Path, source: str, category: str, summary: str) -> bo
             except Exception:
                 pass
     return False
+
+
+def _notify_telegram(target: str, message: str) -> None:
+    try:
+        subprocess.run(
+            [
+                "openclaw", "message", "send",
+                "--channel", "telegram",
+                "--target", target,
+                "--message", message,
+            ],
+            check=False,
+            timeout=15,
+            capture_output=True,
+        )
+    except Exception:
+        pass
+
+
+def _format_incident_telegram(record: dict) -> str:
+    severity = str(record.get("severity") or "info").upper()
+    emoji = {
+        "CRITICAL": "🚨",
+        "ERROR": "❌",
+        "WARNING": "⚠️",
+    }.get(severity, "ℹ️")
+    source = record.get("source") or "unknown"
+    summary = record.get("summary") or "Incident"
+    category = record.get("category") or "unexpected-behavior"
+    inc_id = record.get("id") or "unknown"
+    return f"{emoji} {severity} [{source}] {summary}\nCategory: {category}\nID: {inc_id}"
 
 
 def append_incident(
@@ -130,6 +166,12 @@ def append_incident(
         os.write(fd, line.encode("utf-8"))
     finally:
         os.close(fd)
+
+    if os.environ.get("OPENCLAW_DISABLE_INCIDENT_TELEGRAM") != "1" and severity in TELEGRAM_STATUS_SEVERITIES:
+        msg = _format_incident_telegram(record)
+        _notify_telegram(TELEGRAM_OPS_TARGET, msg)
+        if severity == "critical":
+            _notify_telegram(TELEGRAM_DM_TARGET, msg)
 
     return inc_id
 

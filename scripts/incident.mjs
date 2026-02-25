@@ -7,6 +7,7 @@
  */
 
 import { readFileSync, writeFileSync, mkdirSync, openSync, writeSync, closeSync, existsSync, constants } from "node:fs";
+import { spawn } from "node:child_process";
 import { join, dirname } from "node:path";
 
 const WORKSPACE = process.env.OPENCLAW_STATE_DIR || `${process.env.HOME}/.openclaw/workspace`;
@@ -23,6 +24,10 @@ const VALID_CATEGORIES = new Set([
 
 const DEDUP_WINDOW_MS = 300_000; // 5 minutes
 const DEDUP_TAIL_LINES = 20;
+
+const TELEGRAM_STATUS_SEVERITIES = new Set(["warning", "error", "critical"]);
+const TELEGRAM_OPS_TARGET = process.env.OPENCLAW_TELEGRAM_OPS_TARGET || "-1003747485194";
+const TELEGRAM_DM_TARGET = process.env.OPENCLAW_TELEGRAM_DM_TARGET || "1129753305";
 
 function rand5() {
   const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -48,6 +53,31 @@ function dedupCheck(filepath, source, category, summary) {
     }
   } catch {}
   return false;
+}
+
+function notifyTelegram(target, message) {
+  try {
+    spawn("openclaw", [
+      "message", "send",
+      "--channel", "telegram",
+      "--target", target,
+      "--message", message,
+    ], { stdio: "ignore", detached: true }).unref();
+  } catch {}
+}
+
+function formatIncidentTelegram(record) {
+  const severity = String(record.severity || "info").toUpperCase();
+  const emoji = {
+    CRITICAL: "🚨",
+    ERROR: "❌",
+    WARNING: "⚠️",
+  }[severity] || "ℹ️";
+  const source = record.source || "unknown";
+  const summary = record.summary || "Incident";
+  const category = record.category || "unexpected-behavior";
+  const id = record.id || "unknown";
+  return `${emoji} ${severity} [${source}] ${summary}\nCategory: ${category}\nID: ${id}`;
 }
 
 /**
@@ -116,6 +146,14 @@ export function appendIncident({
     writeSync(fd, line);
   } finally {
     closeSync(fd);
+  }
+
+  if (process.env.OPENCLAW_DISABLE_INCIDENT_TELEGRAM !== "1" && TELEGRAM_STATUS_SEVERITIES.has(severity)) {
+    const msg = formatIncidentTelegram(record);
+    notifyTelegram(TELEGRAM_OPS_TARGET, msg);
+    if (severity === "critical") {
+      notifyTelegram(TELEGRAM_DM_TARGET, msg);
+    }
   }
 
   return incId;

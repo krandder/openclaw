@@ -46,18 +46,31 @@ function computeRetryAfter(retryCount, isRateLimit) {
 }
 
 // --- Telegram notifications ---
-const TELEGRAM_TARGET = "1129753305";
+const TELEGRAM_DM_TARGET = "1129753305";
+const TELEGRAM_STATUS_GROUP = "-5270769777";
+const TELEGRAM_OPS_GROUP = "-1003747485194";
 
-function notifyTelegram(msg) {
+function notifyTelegram(target, msg) {
   try {
     spawn("openclaw", [
       "message", "send",
       "--channel", "telegram",
-      "--target", TELEGRAM_TARGET,
+      "--target", target,
       "--message", msg,
     ], { stdio: "ignore", detached: true }).unref();
   } catch (_) {
     // Never block executor on notification failure
+  }
+}
+
+function notifyStatus(msg) {
+  notifyTelegram(TELEGRAM_STATUS_GROUP, msg);
+}
+
+function notifyOps(msg, { critical = false } = {}) {
+  notifyTelegram(TELEGRAM_OPS_GROUP, msg);
+  if (critical) {
+    notifyTelegram(TELEGRAM_DM_TARGET, msg);
   }
 }
 
@@ -130,8 +143,38 @@ function countActiveByAgent(agentId) {
   return count;
 }
 
+function resolveReviewerForReview(task) {
+  const explicitReviewer = task.reviewer ? String(task.reviewer) : null;
+  const hasExplicitReviewAssignment = explicitReviewer && explicitReviewer !== "hermes";
+  const fallbackReviewer = "hermes";
+
+  const assignee = String(task.assignee || "").toLowerCase();
+  const routeMap = {
+    coder: "analyst",
+    analyst: "hermes",
+  };
+
+  // Cross-agent routing applies only to the default/hermes reviewer path.
+  if (!hasExplicitReviewAssignment && routeMap[assignee]) {
+    return {
+      reviewer: routeMap[assignee],
+      source: explicitReviewer || fallbackReviewer,
+      reason: `Cross-agent routing from ${assignee} -> ${routeMap[assignee]}`,
+      applied: true,
+    };
+  }
+
+  return {
+    reviewer: explicitReviewer || fallbackReviewer,
+    source: explicitReviewer || fallbackReviewer,
+    reason: explicitReviewer ? "Explicit reviewer assignment" : "Fallback default reviewer",
+    applied: false,
+  };
+}
+
 function dispatchAgent(task, runPhase) {
-  const agentId = runPhase === "review" ? (task.reviewer || "orchestrator") : (task.assignee || "coder");
+  const resolvedReviewer = runPhase === "review" ? resolveReviewerForReview(task) : null;
+  const agentId = runPhase === "review" ? resolvedReviewer.reviewer : (task.assignee || "coder");
   const prompt = buildPrompt(task.id, runPhase === "review" ? "review" : "work");
 
   if (!prompt) {
@@ -159,12 +202,20 @@ function dispatchAgent(task, runPhase) {
     t.metadata.lastDispatchedAt = new Date().toISOString();
     t.metadata.dispatchedBy = "task-executor";
     t.metadata.sessionId = sessionId;
+    if (runPhase === "review" && resolvedReviewer) {
+      t.metadata.reviewRouting = {
+        applied: resolvedReviewer.applied,
+        sourceReviewer: resolvedReviewer.source,
+        routedTo: resolvedReviewer.reviewer,
+        reason: resolvedReviewer.reason,
+      };
+    }
   });
 
   // Notify Telegram
   const shortTitle = (task.title || "").slice(0, 60);
   const phaseLabel = runPhase === "review" ? "\ud83d\udd0d Review" : "\u2699\ufe0f Start";
-  notifyTelegram(`${phaseLabel} T${task.id} \u2192 ${agentId}\n${shortTitle}`);
+  notifyStatus(`${phaseLabel} T${task.id} \u2192 ${agentId}\n${shortTitle}`);
 
   const proc = spawn("openclaw", [
     "agent",
@@ -229,7 +280,7 @@ function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
     const exitTitle = (task.title || "").slice(0, 60);
     const statusEmoji = { done: "\u2705", review: "\ud83d\udd0d", blocked: "\ud83d\udeab" };
     const emoji = statusEmoji[currentStatus] || "\ud83d\udccc";
-    notifyTelegram(`${emoji} T${taskId}: ${currentStatus}\n${exitTitle}`);
+    notifyStatus(`${emoji} T${taskId}: ${currentStatus}\n${exitTitle}`);
     return;
   }
 
@@ -296,16 +347,16 @@ function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
       t.metadata.blockerReason = `Max retries exceeded (${MAX_RETRIES}). Last exit: code=${exitCode}`;
     });
     const blockedTitle = (task.title || "").slice(0, 60);
-    notifyTelegram(`\ud83d\udeab T${taskId} BLOCKED (${MAX_RETRIES} retries exhausted)\n${blockedTitle}`);
+    notifyStatus(`\ud83d\udeab T${taskId} BLOCKED (${MAX_RETRIES} retries exhausted)\n${blockedTitle}`);
     return;
   }
 
   // Revert to previous phase with exponential backoff
   const revertStatus = runPhase === "review" ? "review" : "pending";
-  const isRateLimit = /rate.?limit|cooldown|throttl|429/i.test(stderr);
-  const retryAfter = computeRetryAfter(retryCount, isRateLimit);
+  const isRateLimitRetry = /rate.?limit|cooldown|throttl|429/i.test(stderr);
+  const retryAfter = computeRetryAfter(retryCount, isRateLimitRetry);
   const delaySec = Math.round((new Date(retryAfter).getTime() - Date.now()) / 1000);
-  log(`T${taskId} reverting to '${revertStatus}' (retry ${retryCount}/${MAX_RETRIES}, backoff ${delaySec}s${isRateLimit ? " [rate-limit]" : ""})`);
+  log(`T${taskId} reverting to '${revertStatus}' (retry ${retryCount}/${MAX_RETRIES}, backoff ${delaySec}s${isRateLimitRetry ? " [rate-limit]" : ""})`);
 
   updateTaskInPlace(taskId, (t) => {
     t.status = revertStatus;
@@ -314,7 +365,7 @@ function handleChildExit(taskId, runPhase, exitCode, signal, stdout, stderr) {
     t.metadata.lastRevertAt = new Date().toISOString();
     t.metadata.lastExitCode = exitCode;
     t.metadata.retryAfter = retryAfter;
-    if (isRateLimit) t.metadata.lastErrorType = "rate_limit";
+    if (isRateLimitRetry) t.metadata.lastErrorType = "rate_limit";
   });
 }
 
@@ -327,7 +378,7 @@ function tick() {
     if (elapsed > MAX_CHILD_RUNTIME_MS) {
       log(`T${taskId} exceeded max runtime (${Math.round(elapsed / 60000)}m) \u2014 killing pid ${run.proc.pid}`);
       run.proc.kill("SIGKILL");
-      notifyTelegram(`\u23f0 T${taskId} killed (>${Math.round(MAX_CHILD_RUNTIME_MS / 60000)}m timeout)\nAgent: ${run.agentId}`);
+      notifyOps(`⏰ T${taskId} killed (>${Math.round(MAX_CHILD_RUNTIME_MS / 60000)}m timeout)\nAgent: ${run.agentId}`);
     }
   }
 
@@ -363,14 +414,13 @@ function tick() {
   // 2. Dispatch review tasks (review queue)
   const pendingReview = tasks.filter((t) =>
     t.status === "review" &&
-    t.reviewer &&
     !activeRuns.has(t.id) &&
     (!t.metadata?.retryAfter || t.metadata.retryAfter <= nowISO)
   );
 
   for (const task of pendingReview) {
     if (activeRuns.size >= MAX_CONCURRENT) break;
-    const reviewerId = task.reviewer;
+    const reviewerId = resolveReviewerForReview(task).reviewer;
     if (countActiveByAgent(reviewerId) >= MAX_PER_AGENT) continue;
     dispatchAgent(task, "review");
   }
