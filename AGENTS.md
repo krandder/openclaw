@@ -361,3 +361,57 @@ Also available via PATH: `delegate --title "..." --task "..." --assignee coder`
 - **Delegate** when the work is outside your specialty or would benefit from a different agent's tools
 - **Do it yourself** when you can complete it faster than the round-trip of creating, dispatching, and reviewing a task
 - When in doubt, delegate — the overhead is low and it keeps the task tracked
+
+## Library — Book Research & Knowledge Extraction
+
+The library system lets any agent search, download, and deeply research books and papers.
+
+### Quick Reference
+
+```bash
+# Search for a book
+python3 scripts/library.py search "prediction markets" --json
+python3 scripts/library.py search "Superforecasting" --type title --save --json
+
+# Download a book (auto-converts to markdown)
+python3 scripts/library.py download <md5> --enrich
+
+# Query local catalog
+python3 scripts/library.py list --downloaded --json
+python3 scripts/library.py list "consensus" --json
+python3 scripts/library.py info <md5> --json
+
+# Prepare a deep reading session (first read)
+python3 scripts/library.py research <md5>
+
+# Prepare a context-primed re-read
+python3 scripts/library.py research <md5> --context "Designing prediction market liquidity"
+
+# Regenerate library mind from all extractions
+python3 scripts/library.py mind
+```
+
+### Deep Reading Workflow
+
+Any agent can conduct a deep reading session:
+
+1. **`library research <md5>`** — creates an extraction directory and writes a self-contained prompt file (`_prompt.md`) with complete instructions, templates, and context
+2. **Read the prompt file** — it tells you exactly what to do, what files to write, and what format to use
+3. **Read the book markdown** — the full book text at the path shown in the prompt
+4. **Write the YAML output files** — book.yaml, principles.yaml, frameworks.yaml, concepts.yaml, connections.yaml, passages.yaml
+5. **`library mind`** — regenerates the library mind document from all book cards
+
+For re-reads with context, the prompt focuses on annotations and "sparks" (intersection insights) rather than re-extracting from scratch.
+
+### Key Files
+
+- `data/library/catalog.db` — SQLite catalog with FTS5 full-text search
+- `data/library/books/` — downloaded books + markdown conversions
+- `data/library/extractions/<md5>/` — per-book extraction YAML files
+- `data/library/atoms.yaml` — shared conceptual atom vocabulary
+- `data/library/library_mind.md` — concatenated mind cards (~150 tokens each)
+- `data/library/reference/` — cloned repos with existing book notes
+
+### Library Mind
+
+Load `data/library/library_mind.md` as context when you need "library awareness" — it contains compressed mind cards for all extracted books (~150 tokens each, fits 100+ books in context). Use it to identify which book to consult for a given problem.

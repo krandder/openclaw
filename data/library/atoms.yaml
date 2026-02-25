@@ -1,0 +1,94 @@
+# Conceptual Atoms — Shared Vocabulary
+# Abstract dynamics and patterns that appear across domains.
+# Each atom is a fundamental force/mechanism/pattern.
+# Grows as more books are read. Add new atoms only when nothing fits.
+
+# --- Structural dynamics ---
+creative_destruction:
+  description: New structures emerge by destroying old ones
+local_vs_global_optima:
+  description: Optimizing locally prevents reaching global optimum
+path_dependence:
+  description: History constrains future options; early choices lock in
+selection_pressure:
+  description: Environmental forces shape what survives and what dies
+phase_transition:
+  description: Gradual quantitative change leads to sudden qualitative shift
+emergence:
+  description: System behavior not predictable from components alone
+positive_feedback:
+  description: Self-reinforcing loop; success breeds success (or failure breeds failure)
+negative_feedback:
+  description: Self-correcting forces that maintain equilibrium
+compounding:
+  description: Small consistent effects accumulate exponentially over time
+diminishing_returns:
+  description: Each additional unit of input yields less additional output
+network_effects:
+  description: Value of system increases with number of participants
+red_queen_effect:
+  description: Must keep running (improving) just to stay in place relative to competitors
+reflexivity:
+  description: Observer/participant affects the system being observed
+
+# --- Information dynamics ---
+asymmetric_information:
+  description: Parties in an interaction have different knowledge
+signal_vs_noise:
+  description: Distinguishing meaningful patterns from randomness
+information_cascade:
+  description: People follow others' actions rather than their own private information
+legibility_trap:
+  description: Making things measurable/legible destroys what made them work
+goodharts_law:
+  description: When a measure becomes a target it ceases to be a good measure
+survivorship_bias:
+  description: Seeing only winners distorts understanding of success/failure
+anchoring:
+  description: First information disproportionately shapes subsequent judgment
+regression_to_mean:
+  description: Extreme outcomes tend to be followed by more average ones
+
+# --- Agency and incentive dynamics ---
+principal_agent:
+  description: Interests diverge between the one who delegates and the one who acts
+moral_hazard:
+  description: Insulation from consequences changes behavior for the worse
+adverse_selection:
+  description: Information asymmetry distorts who chooses to participate
+skin_in_the_game:
+  description: Decision-makers must bear the consequences of their decisions
+coordination_failure:
+  description: Everyone would benefit from cooperating but individually cannot
+tragedy_of_commons:
+  description: Individual rationality degrades shared resources
+free_rider_problem:
+  description: Individuals benefit from collective goods without contributing
+sunk_cost_trap:
+  description: Past investment irrationally influences future decisions
+loss_aversion:
+  description: Losses hurt disproportionately more than equivalent gains feel good
+status_quo_bias:
+  description: Preference for current state even when alternatives are better
+explore_exploit_tradeoff:
+  description: Tension between learning new things and using what you already know
+
+# --- Design and strategy dynamics ---
+optionality:
+  description: Value of keeping future choices open
+antifragility:
+  description: System gains from disorder, stress, and volatility
+convexity:
+  description: Asymmetric payoff — limited downside, unlimited upside
+barbell_strategy:
+  description: Combining extreme safety with extreme risk, nothing in the middle
+via_negativa:
+  description: Improvement through removal rather than addition
+chestertons_fence:
+  description: Don't remove something until you understand why it exists
+second_order_effects:
+  description: The consequences of consequences; indirect/delayed impacts
+leverage_point:
+  description: Small intervention in the right place shifts the whole system
+minimal_viable_structure:
+  description: The least structure needed for the system to function
