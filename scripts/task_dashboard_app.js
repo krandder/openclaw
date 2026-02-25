@@ -1290,7 +1290,7 @@ function renderStatusCountCards(countsMap) {
         const border = isActive ? '2px solid #111827' : '1px solid #ddd';
         const bg = isActive ? '#f9fafb' : '#fff';
         const href = `${location.pathname}?tab=tasks&status=${encodeURIComponent(key)}`;
-        return `<a class="card" href="${href}" onclick="setTaskStatusFilter('${key}'); return false;" style="text-decoration:none; color: inherit; cursor:pointer; text-align:left; min-width:130px; display:block; background:${bg}; border:${border};"><div class="k">${key}</div><div class="v">${value}</div></a>`;
+        return `<a class="card" href="${href}" style="text-decoration:none; color: inherit; cursor:pointer; text-align:left; min-width:130px; display:block; background:${bg}; border:${border};"><div class="k">${key}</div><div class="v">${value}</div></a>`;
       }).join('')}
     </div>`;
 }
