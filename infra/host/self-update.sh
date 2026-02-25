@@ -2,7 +2,7 @@
 # self-update.sh — Pull latest from origin/main and apply changes safely.
 #
 # Safe restart strategy:
-#   1. git pull is always safe (fast-forward only)
+#   1. git pull is safe (fast-forward only) and uses temporary autostash for local changes.
 #   2. systemd unit installs + daemon-reload are always safe (no restart)
 #   3. Non-critical services (watchdogs, timers, dashboard) restart immediately
 #   4. Critical services (gateway, chromium) get a restart QUEUED — a flag file
@@ -130,12 +130,34 @@ fi
 log "Updates found. Pulling..."
 BEFORE=$(git rev-parse HEAD)
 
-# 2. Pull (fast-forward only — never creates merge commits)
+# 2. Pull.
+#    If local changes exist, stash them first (tracked + untracked), then pop after pull.
+WORKTREE_STASHED=false
+if [ -n "$(git status --porcelain)" ]; then
+    STASH_NAME="self-update-$(date -u +%Y%m%dT%H%M%SZ)"
+    if git stash push -u -m "$STASH_NAME" >/tmp/self-update-stash.log 2>&1; then
+        WORKTREE_STASHED=true
+        log "Local changes stashed as '$STASH_NAME' before pull."
+    else
+        log "WARN: git stash failed before pull; continuing may fail if working tree is dirty."
+        type report_incident &>/dev/null && report_incident warning deploy-failure \
+            "git stash failed before self-update pull"
+    fi
+fi
+
 if ! git pull --ff-only origin main 2>/dev/null; then
     log "FAIL: git pull --ff-only failed. Manual intervention needed."
     type report_incident &>/dev/null && report_incident error deploy-failure \
         "git pull --ff-only failed — manual intervention needed"
     exit 1
+fi
+
+if [ "$WORKTREE_STASHED" = true ]; then
+    if ! git stash pop >/tmp/self-update-stash-pop.log 2>&1; then
+        log "WARN: git stash pop failed after successful pull. Local changes remain stashed."
+        type report_incident &>/dev/null && report_incident warning deploy-failure \
+            "Self-update pulled successfully, but stash pop failed and changes were not re-applied"
+    fi
 fi
 
 AFTER=$(git rev-parse HEAD)
