@@ -351,10 +351,10 @@ Also available via PATH: `delegate --title "..." --task "..." --assignee coder`
 |-------|----------|--------|-------------|
 | `title` | yes | any string | Short title (shown on dashboard and in agent prompts) |
 | `task` | yes | any string | Detailed description: objective, file paths, expected output, success criteria |
-| `assignee` | no | `coder`, `analyst`, `coder-lite`, `orchestrator` | Agent to run the task. When set, executor dispatches automatically |
+| `assignee` | no | `coder`, `analyst`, `coder-lite`, `orchestrator`, `ceo` | Agent to run the task. When set, executor dispatches automatically |
 | `priority` | no | `backlog`, `low`, `medium`, `high`, `critical` | Default: `medium`. Backlog tasks are tracked but not auto-dispatched |
-| `reviewer` | no | `orchestrator`, `hermes`, `human` | Who reviews completed work |
-| `consulted` | no | `analyst`, `orchestrator`, `hermes` | Who to ask if you get stuck |
+| `reviewer` | no | `orchestrator`, `hermes`, `human`, `ceo` | Who reviews completed work |
+| `consulted` | no | `analyst`, `orchestrator`, `hermes`, `ceo` | Who to ask if you get stuck |
 
 ### When to delegate vs do it yourself
 

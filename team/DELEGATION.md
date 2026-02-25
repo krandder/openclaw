@@ -25,6 +25,7 @@ That's it. The daemon picks it up within ~10 seconds and spawns the agent.
 | `coder` | Code changes, features, refactoring, bug fixes |
 | `coder-lite` | Simple scripts, formatting, boilerplate, quick edits |
 | `analyst` | Research, analysis, design docs, strategy, web research |
+| `ceo` | Strategic decisions, business planning, book research, priority-setting, OKRs |
 | `orchestrator` | Complex multi-step work requiring planning and sub-delegation |
 
 ## When to Delegate vs Handle It Yourself

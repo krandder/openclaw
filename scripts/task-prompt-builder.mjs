@@ -38,6 +38,26 @@ function loadAgentsMd() {
 }
 
 /**
+ * Load CEO-specific context: library_mind.md and CEO MEMORY.md.
+ * Only included when the task assignee is "ceo".
+ */
+function loadCeoContext() {
+  const sections = [];
+
+  const libraryMind = `${WORKSPACE}/data/library/library_mind.md`;
+  if (existsSync(libraryMind)) {
+    sections.push("## Library Awareness (library_mind.md)\n\n" + readFileSync(libraryMind, "utf-8"));
+  }
+
+  const ceoMemory = `${WORKSPACE}/agents/ceo/MEMORY.md`;
+  if (existsSync(ceoMemory)) {
+    sections.push("## CEO Strategic Context (MEMORY.md)\n\n" + readFileSync(ceoMemory, "utf-8"));
+  }
+
+  return sections.length > 0 ? sections.join("\n\n") : null;
+}
+
+/**
  * Get git diff for a task's changes. Tries two strategies:
  * 1. Commits tagged with T{id} prefix in commit message
  * 2. Time-window diff since lastDispatchedAt
@@ -147,6 +167,15 @@ function buildWorkPrompt(task) {
     lines.push("## Workspace Conventions (from AGENTS.md)");
     lines.push("");
     lines.push(agentsMd);
+  }
+
+  // CEO-specific context (library awareness + strategic memory)
+  if (task.assignee === "ceo") {
+    const ceoContext = loadCeoContext();
+    if (ceoContext) {
+      lines.push("");
+      lines.push(ceoContext);
+    }
   }
 
   // CLI commands for status updates

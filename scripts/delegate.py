@@ -24,10 +24,10 @@ from pathlib import Path
 WORKSPACE = Path(__file__).resolve().parents[1]
 TASKS_JSON = WORKSPACE / ".taskmaster" / "tasks" / "tasks.json"
 
-ASSIGNEES = ("coder", "analyst", "coder-lite", "hermes")
+ASSIGNEES = ("coder", "analyst", "coder-lite", "hermes", "ceo")
 PRIORITIES = ("backlog", "low", "medium", "high", "critical")
-REVIEWERS = ("hermes", "human")
-CONSULTED = ("analyst", "hermes")
+REVIEWERS = ("hermes", "human", "ceo")
+CONSULTED = ("analyst", "hermes", "ceo")
 
 
 def load_tasks() -> tuple[dict | list, list]:

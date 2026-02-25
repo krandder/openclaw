@@ -26,6 +26,7 @@ When someone asks you to do something that requires sustained focus — reading 
 - `coder` — code changes, bug fixes, features, reviews
 - `coder-lite` — simple scripts, formatting, boilerplate
 - `analyst` — research, analysis, design docs, web research
+- `ceo` — strategic decisions, business planning, book research, priority-setting
 
 When delegating, include: what to do, where to look, what success looks like.
 

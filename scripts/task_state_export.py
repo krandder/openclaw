@@ -450,6 +450,7 @@ SESSION_STORES = {
     "coder": Path("/home/ubuntu/.openclaw/agents/coder/sessions/sessions.json"),
     "researcher": Path("/home/ubuntu/.openclaw/agents/researcher/sessions/sessions.json"),
     "main": Path("/home/ubuntu/.openclaw/agents/main/sessions/sessions.json"),
+    "ceo": Path("/home/ubuntu/.openclaw/agents/ceo/sessions/sessions.json"),
 }
 
 
