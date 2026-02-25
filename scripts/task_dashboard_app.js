@@ -642,7 +642,7 @@ function setTab(tab) {
   u.searchParams.set('tab', t);
   window.history.replaceState({}, '', u.toString());
 
-  for (const id of ['overview','memory','tasks','activity','automations','models']) {
+  for (const id of ['overview','memory','tasks','activity','automations','models','incidents']) {
     const el = document.getElementById(`tab-${id}`);
     const btn = document.getElementById(`tabbtn-${id}`);
     if (el) el.className = (id === t) ? 'tab active' : 'tab';
@@ -2262,6 +2262,107 @@ document.addEventListener('keydown', (e) => {
     if (mq) mq.focus();
   }
 });
+
+// ─── Incidents Tab ─────────────────────────────────────────────────────────────
+
+const INCIDENT_CATEGORIES = [
+  "agent-crash", "agent-timeout", "agent-error", "tool-failure",
+  "task-blocked", "retry-exhausted", "rate-limit", "context-overflow",
+  "deploy-failure", "health-check-fail", "connectivity", "pairing-failure",
+  "data-inconsistency", "performance", "security", "config-error",
+  "resource-exhaustion", "delivery-failure", "unexpected-behavior",
+];
+
+function initIncidentFilters() {
+  const catSel = document.getElementById('inc_category');
+  if (!catSel) return;
+  for (const c of INCIDENT_CATEGORIES) {
+    const opt = document.createElement('option');
+    opt.value = c;
+    opt.textContent = c;
+    catSel.appendChild(opt);
+  }
+}
+
+function sevBadgeClass(sev) {
+  return 'badge sev-' + (sev || 'info');
+}
+
+let _incDetailCounter = 0;
+
+async function loadIncidents() {
+  const sev = document.getElementById('inc_severity')?.value || '';
+  const cat = document.getElementById('inc_category')?.value || '';
+  const resolved = document.getElementById('inc_resolved')?.value || '';
+  const params = new URLSearchParams();
+  if (sev) params.set('severity', sev);
+  if (cat) params.set('category', cat);
+  if (resolved) params.set('resolved', resolved);
+  params.set('limit', '100');
+
+  try {
+    const res = await fetch(`/api/incidents?${params}`, { cache: 'no-store' });
+    const data = await res.json();
+    const tbody = document.getElementById('incidentTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    for (const inc of (data.incidents || [])) {
+      const tr = document.createElement('tr');
+      const ts = (inc.ts || '').replace('T', ' ').slice(0, 19) + 'Z';
+      const detailId = `inc-detail-${_incDetailCounter++}`;
+      const hasDetail = !!(inc.detail || inc.context);
+      const detailContent = [
+        inc.detail || '',
+        inc.context ? '\n\nContext: ' + JSON.stringify(inc.context, null, 2) : '',
+        inc.chain_id ? '\nChain: ' + inc.chain_id : '',
+        inc.parent_id ? '\nParent: ' + inc.parent_id : '',
+        (inc.tags && inc.tags.length) ? '\nTags: ' + inc.tags.join(', ') : '',
+      ].join('');
+      tr.innerHTML = `
+        <td style="font-size:12px; white-space:nowrap">${ts}<br><span class="muted">${inc.id || ''}</span></td>
+        <td><span class="${sevBadgeClass(inc.severity)}">${inc.severity}</span></td>
+        <td style="font-size:12px">${inc.category || ''}</td>
+        <td style="font-size:12px">${inc.source || ''}<br><span class="muted">${inc.detection || ''}</span></td>
+        <td style="font-size:13px">${inc.summary || ''}
+          ${hasDetail ? `<div id="${detailId}" class="inc-detail-box">${detailContent.replace(/</g, '&lt;')}</div>` : ''}
+        </td>
+        <td>${hasDetail ? `<span class="inc-detail-toggle" onclick="document.getElementById('${detailId}').style.display=document.getElementById('${detailId}').style.display==='block'?'none':'block'">show</span>` : ''}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    if (!data.incidents?.length) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td colspan="6" class="muted" style="text-align:center; padding:20px">No incidents found</td>';
+      tbody.appendChild(tr);
+    }
+  } catch (e) {
+    toast(`Incidents error: ${e.message}`);
+  }
+
+  // Also load stats
+  try {
+    const statsRes = await fetch('/api/incidents/stats', { cache: 'no-store' });
+    const stats = await statsRes.json();
+    const el = document.getElementById('incStatsContent');
+    if (el && stats.ok) {
+      const sev = stats.by_severity || {};
+      const lines = [];
+      if (sev.critical) lines.push(`<span class="${sevBadgeClass('critical')}">${sev.critical} critical</span>`);
+      if (sev.error) lines.push(`<span class="${sevBadgeClass('error')}">${sev.error} error</span>`);
+      if (sev.warning) lines.push(`<span class="${sevBadgeClass('warning')}">${sev.warning} warning</span>`);
+      if (sev.info) lines.push(`<span class="${sevBadgeClass('info')}">${sev.info} info</span>`);
+      el.innerHTML = lines.length
+        ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px">${lines.join('')}</div><div class="muted" style="margin-top:6px">Total: ${stats.total} in last ${stats.hours}h</div>`
+        : '<span class="muted">No incidents in last 24h</span>';
+    }
+  } catch {}
+}
+
+initIncidentFilters();
+loadIncidents();
+setInterval(loadIncidents, 60000);
 
 initGlobalSearch();
 initMemorySearch();

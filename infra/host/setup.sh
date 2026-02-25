@@ -59,6 +59,7 @@ SERVICES=(
     claude-telegram-bot.service
     whatsapp-personal-listener.service
     snapshot-link-signer-dashboard.service
+    cloudflared-tunnel.service
 )
 for svc in "${SERVICES[@]}"; do
     if [ -f "${SYSTEMD_DIR}/${svc}" ]; then

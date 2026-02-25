@@ -66,6 +66,10 @@ data/host-safety/
 # Self-update runtime state
 data/self-update/
 
+# Incident SQLite DB (derived from JSONL, regenerable)
+data/incidents/incidents.db
+data/incidents/.ingest_bookmarks.json
+
 # All archived data (mixed sensitive content)
 .archive/data/
 .archive/scripts/bootstrap_secrets*
