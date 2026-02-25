@@ -214,11 +214,12 @@ async function clearSessionTag() {
 
 function badgeClass(status) {
   if (status === 'done') return 'badge done';
-  if (status === 'review') return 'badge stuck';
+  if (status === 'review') return 'badge review';
   if (status === 'blocked') return 'badge blocked';
   if (status === 'stuck') return 'badge stuck';
   if (status === 'in-progress') return 'badge inprogress';
-  if (status === 'backlog') return 'badge pending';
+  if (status === 'changes-requested') return 'badge changes-requested';
+  if (status === 'backlog') return 'badge backlog';
   return 'badge pending';
 }
 
@@ -411,21 +412,45 @@ function renderWorkstreamsPanel(payload) {
       ? `<a href="/tasks/${Number(next.id)}?from=${encodeURIComponent(window.location.pathname + window.location.search)}">T${Number(next.id)} · ${escapeHtml(String(next.title || `Task ${next.id}`))}</a> (${escapeHtml(String(next.status || 'pending'))})`
       : '<span class="muted">None</span>';
 
-    const barClass = prog >= 75 ? '#10b981' : (prog >= 50 ? '#3b82f6' : '#f59e0b');
     const ms = Array.isArray(ws.milestones) ? ws.milestones : [];
     const msTxt = ms.length ? `${ms.join(', ')}%` : 'none';
+
+    // Segmented progress bar: each status gets its own color slice.
+    const sc = ws.statusCounts || {};
+    const segmentOrder = [
+      { key: 'done',              color: '#10b981', label: 'Done' },
+      { key: 'review',            color: '#eab308', label: 'Review' },
+      { key: 'in-progress',       color: '#3b82f6', label: 'In progress' },
+      { key: 'changes-requested', color: '#ec4899', label: 'Changes req.' },
+      { key: 'stuck',             color: '#f97316', label: 'Stuck' },
+      { key: 'blocked',           color: '#ef4444', label: 'Blocked' },
+      { key: 'pending',           color: '#9ca3af', label: 'Pending' },
+      { key: 'backlog',           color: '#d4d4d4', label: 'Backlog' },
+    ];
+    const barSegments = total ? segmentOrder
+      .filter(s => (sc[s.key] || 0) > 0)
+      .map(s => {
+        const pct = ((sc[s.key] || 0) / total * 100).toFixed(1);
+        return `<div style="height:100%;width:${pct}%;background:${s.color}" title="${s.label}: ${sc[s.key]}"></div>`;
+      }).join('') : '';
+
+    // Status summary line with colored counts
+    const statusParts = segmentOrder
+      .filter(s => (sc[s.key] || 0) > 0)
+      .map(s => `<span style="color:${s.color};font-weight:600">${sc[s.key]}</span> ${s.label.toLowerCase()}`);
+    const statusLine = statusParts.join(' · ');
 
     progressHtml.push(`
       <div class="card" style="margin-bottom:8px">`
       + `<div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">`
       + `<div><b>${escapeHtml(String(ws.label || ws.key || 'workstream'))}</b></div>`
-      + `<span class="badge ${blocked > 0 ? 'blocked' : 'done'}">${escapeHtml(String(ws.key || ws.label || ''))}</span>`
+      + `<span class="badge ${blocked > 0 ? 'blocked' : (review > 0 ? 'review' : 'done')}">${escapeHtml(String(ws.key || ws.label || ''))}</span>`
       + `</div>`
-      + `<div style="margin:8px 0;">${done}/${total} done · ${blocked} blocked · ${review} review</div>`
+      + `<div style="margin:8px 0; font-size:12px;">${statusLine}</div>`
       + `<div style="display:flex; height:10px; border-radius:8px; overflow:hidden; background:#e5e7eb;">`
-      + `<div style="height:100%; width:${prog.toFixed(1)}%; background:${barClass}; transition:width .2s ease"></div>`
+      + barSegments
       + `</div>`
-      + `<div class="muted" style="margin-top:6px;">Progress ${prog.toFixed(1)}% · Active: ${active} · Blocked: ${blocked} · Next-up: ${nextTxt} · Milestones: ${escapeHtml(msTxt)}</div>`
+      + `<div class="muted" style="margin-top:6px;">Progress ${prog.toFixed(1)}% · Active: ${active} · Next-up: ${nextTxt} · Milestones: ${escapeHtml(msTxt)}</div>`
       + `</div>`);
   }
   progressEl.innerHTML = progressHtml.join('');

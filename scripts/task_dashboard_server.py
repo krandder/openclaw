@@ -3448,20 +3448,16 @@ def _build_workstream_payload(state_obj: dict[str, Any]) -> dict[str, Any]:
         tasks_ws = groups.get(key, []) if isinstance(groups, dict) else []
 
         total = len(tasks_ws)
-        done_count = 0
-        blocked_count = 0
-        review_count = 0
+        status_counts: dict[str, int] = {}
         active_count = 0
         for t in tasks_ws:
             st = _coalesce_status(t)
-            if st == "done":
-                done_count += 1
-            else:
+            status_counts[st] = status_counts.get(st, 0) + 1
+            if st != "done":
                 active_count += 1
-            if st == "blocked":
-                blocked_count += 1
-            if st == "review":
-                review_count += 1
+        done_count = status_counts.get("done", 0)
+        blocked_count = status_counts.get("blocked", 0)
+        review_count = status_counts.get("review", 0)
 
         def _next_candidate(task: dict[str, Any]) -> tuple[int, int, int]:
             task_status = _coalesce_status(task)
@@ -3501,6 +3497,7 @@ def _build_workstream_payload(state_obj: dict[str, Any]) -> dict[str, Any]:
             "active": active_count,
             "blocked": blocked_count,
             "review": review_count,
+            "statusCounts": status_counts,
             "progress": round((done_count * 100.0 / total), 2) if total else 0.0,
             "nextUp": next_up,
             "milestones": milestones,
@@ -3579,6 +3576,9 @@ HTML = """<!doctype html>
     .inprogress { background:#eff6ff; border-color:#bfdbfe; }
     .pending { background:#fafafa; }
     .stuck { background:#fff7ed; border-color:#fdba74; }
+    .review { background:#fefce8; border-color:#fde047; }
+    .changes-requested { background:#fdf2f8; border-color:#f9a8d4; }
+    .backlog { background:#f5f5f5; border-color:#d4d4d4; }
     pre { white-space: pre-wrap; background:#fafafa; border:1px solid #eee; padding:10px; border-radius:10px; }
     input[type=password], input[type=text], textarea, select { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 8px; border:1px solid #ddd; }
     textarea { min-height: 54px; }
