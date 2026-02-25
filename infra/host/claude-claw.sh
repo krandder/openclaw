@@ -36,9 +36,29 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Auto-detect slot from local tmux window index
-if [[ -z "$SLOT" && -n "${TMUX:-}" ]]; then
-    SLOT=$(tmux display-message -p '#{window_index}')
+# Slot registry: remember which pane maps to which slot.
+SLOT_REGISTRY="${HOME}/.config/claude-claw/pane-slots"
+PANE_ID=""
+if [[ -n "${TMUX:-}" ]]; then
+    PANE_ID=$(tmux display-message -p '#{session_name}-w#{window_index}-p#{pane_index}')
+fi
+
+if [[ -n "$SLOT" && -n "$PANE_ID" ]]; then
+    # Explicit --slot given: register this pane → slot mapping
+    mkdir -p "$(dirname "$SLOT_REGISTRY")"
+    # Remove old mapping for this pane, then add new one
+    if [[ -f "$SLOT_REGISTRY" ]]; then
+        grep -v "^${PANE_ID}=" "$SLOT_REGISTRY" > "${SLOT_REGISTRY}.tmp" 2>/dev/null || true
+        mv "${SLOT_REGISTRY}.tmp" "$SLOT_REGISTRY"
+    fi
+    echo "${PANE_ID}=${SLOT}" >> "$SLOT_REGISTRY"
+elif [[ -z "$SLOT" && -n "$PANE_ID" ]]; then
+    # No --slot: look up registered slot for this pane
+    if [[ -f "$SLOT_REGISTRY" ]]; then
+        SLOT=$(grep "^${PANE_ID}=" "$SLOT_REGISTRY" 2>/dev/null | tail -1 | cut -d= -f2) || true
+    fi
+    # Fall back to pane ID if no registration
+    SLOT="${SLOT:-$PANE_ID}"
 fi
 SLOT="${SLOT:-1}"
 SESSION="claw-${SLOT}"
