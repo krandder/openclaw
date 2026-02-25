@@ -442,16 +442,23 @@ KEY_CRONS = {
     "idleWatchdog": "90ecc733-774a-4030-ae73-74d84d2e48c3",
 }
 
-SESSION_STORES = {
-    # These are local OpenClaw agent session indexes (small JSON files)
-    # that point at the per-session JSONL transcripts.
-    "orchestrator": Path("/home/ubuntu/.openclaw/agents/orchestrator/sessions/sessions.json"),
-    "ops": Path("/home/ubuntu/.openclaw/agents/ops/sessions/sessions.json"),
-    "coder": Path("/home/ubuntu/.openclaw/agents/coder/sessions/sessions.json"),
-    "researcher": Path("/home/ubuntu/.openclaw/agents/researcher/sessions/sessions.json"),
-    "main": Path("/home/ubuntu/.openclaw/agents/main/sessions/sessions.json"),
-    "ceo": Path("/home/ubuntu/.openclaw/agents/ceo/sessions/sessions.json"),
-}
+def _build_session_stores() -> dict[str, Path]:
+    """Build SESSION_STORES dynamically from agents/registry.json."""
+    registry_path = ROOT / "agents" / "registry.json"
+    stores: dict[str, Path] = {}
+    try:
+        if registry_path.is_file():
+            reg = json.loads(registry_path.read_text(encoding="utf-8"))
+            for agent in reg.get("agents", []):
+                store = agent.get("sessionStore")
+                if store:
+                    stores[agent["id"]] = Path(store)
+    except Exception:
+        pass
+    return stores
+
+
+SESSION_STORES = _build_session_stores()
 
 
 def utcnow_iso() -> str:

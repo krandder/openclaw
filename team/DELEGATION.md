@@ -20,13 +20,7 @@ That's it. The daemon picks it up within ~10 seconds and spawns the agent.
 
 ## Your Agents
 
-| Agent | Best for |
-|-------|----------|
-| `coder` | Code changes, features, refactoring, bug fixes |
-| `coder-lite` | Simple scripts, formatting, boilerplate, quick edits |
-| `analyst` | Research, analysis, design docs, strategy, web research |
-| `ceo` | Strategic decisions, business planning, book research, priority-setting, OKRs |
-| `orchestrator` | Complex multi-step work requiring planning and sub-delegation |
+The canonical agent list lives in `agents/registry.json`. Each agent has a role description there. Current assignable agents and their roles are loaded dynamically by delegate.py and the MCP server — to add a new agent, update the registry.
 
 ## When to Delegate vs Handle It Yourself
 

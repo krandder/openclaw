@@ -15,6 +15,32 @@ import { appendIncident } from "./incident.mjs";
 // --- Config ---
 const WORKSPACE = process.env.OPENCLAW_STATE_DIR || `${process.env.HOME}/.openclaw/workspace`;
 const TASKS_FILE = `${WORKSPACE}/.taskmaster/tasks/tasks.json`;
+const REGISTRY_FILE = `${WORKSPACE}/agents/registry.json`;
+
+// --- Agent Registry (single source of truth) ---
+function loadRegistry() {
+  try {
+    if (existsSync(REGISTRY_FILE)) {
+      return JSON.parse(readFileSync(REGISTRY_FILE, "utf-8"));
+    }
+  } catch (_) {}
+  return { agents: [], specialRoles: { reviewer: ["human"], consulted: [] } };
+}
+
+function registryChoices(field) {
+  const reg = loadRegistry();
+  const agents = (reg.agents || []).filter(a => a[field]).map(a => a.id);
+  const extras = (reg.specialRoles || {})[field] || [];
+  return [...agents, ...extras];
+}
+
+function buildAssigneeDescription() {
+  const reg = loadRegistry();
+  const parts = (reg.agents || [])
+    .filter(a => a.assignable)
+    .map(a => `"${a.id}" for ${a.role.toLowerCase()}`);
+  return `Agent to assign: ${parts.join(", ")}. When set, the executor daemon dispatches automatically.`;
+}
 
 // --- MCP Tool Definition ---
 const TOOLS = [
@@ -36,9 +62,8 @@ const TOOLS = [
         },
         assignee: {
           type: "string",
-          description:
-            'Agent to assign: "coder" for code changes, "analyst" for research, "coder-lite" for simple tasks, "hermes" for orchestration and complex multi-step work, "ceo" for strategic decisions, business planning, and library research. When set, the executor daemon dispatches automatically.',
-          enum: ["coder", "analyst", "coder-lite", "hermes", "ceo"],
+          description: buildAssigneeDescription(),
+          enum: registryChoices("assignable"),
         },
         priority: {
           type: "string",
@@ -50,13 +75,13 @@ const TOOLS = [
           type: "string",
           description:
             "Agent or role that reviews the completed work. When the assignee marks review, the executor dispatches the reviewer automatically.",
-          enum: ["hermes", "human", "ceo"],
+          enum: registryChoices("reviewer"),
         },
         consulted: {
           type: "string",
           description:
             "Agent to ask if the assignee gets blocked. Shown in the agent's task prompt.",
-          enum: ["analyst", "hermes", "ceo"],
+          enum: registryChoices("consulted"),
         },
       },
       required: ["title", "task"],

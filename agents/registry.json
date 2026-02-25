@@ -1,0 +1,80 @@
+{
+  "agents": [
+    {
+      "id": "coder",
+      "role": "Advanced Coding",
+      "color": "#f59e0b",
+      "assignable": true,
+      "reviewer": false,
+      "consulted": false,
+      "sessionStore": "/home/ubuntu/.openclaw/agents/coder/sessions/sessions.json"
+    },
+    {
+      "id": "analyst",
+      "role": "Research + Synthesis",
+      "color": "#8b5cf6",
+      "assignable": true,
+      "reviewer": false,
+      "consulted": true,
+      "sessionStore": "/home/ubuntu/.openclaw/agents/researcher/sessions/sessions.json"
+    },
+    {
+      "id": "coder-lite",
+      "role": "Simple Coding",
+      "color": "#10b981",
+      "assignable": true,
+      "reviewer": false,
+      "consulted": false,
+      "sessionStore": null
+    },
+    {
+      "id": "hermes",
+      "role": "Conversation + Orchestration",
+      "color": "#6366f1",
+      "assignable": true,
+      "reviewer": true,
+      "consulted": true,
+      "sessionStore": null
+    },
+    {
+      "id": "ceo",
+      "role": "Strategy + Business Planning",
+      "color": "#dc2626",
+      "assignable": true,
+      "reviewer": true,
+      "consulted": true,
+      "sessionStore": "/home/ubuntu/.openclaw/agents/ceo/sessions/sessions.json"
+    },
+    {
+      "id": "orchestrator",
+      "role": "Multi-step Orchestration",
+      "color": "#0ea5e9",
+      "assignable": true,
+      "reviewer": false,
+      "consulted": false,
+      "sessionStore": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/sessions.json"
+    },
+    {
+      "id": "main",
+      "role": "Direct Human Interface",
+      "color": "#64748b",
+      "assignable": false,
+      "reviewer": false,
+      "consulted": false,
+      "sessionStore": "/home/ubuntu/.openclaw/agents/main/sessions/sessions.json"
+    },
+    {
+      "id": "ops",
+      "role": "Infrastructure + Ops",
+      "color": "#ea580c",
+      "assignable": false,
+      "reviewer": false,
+      "consulted": false,
+      "sessionStore": "/home/ubuntu/.openclaw/agents/ops/sessions/sessions.json"
+    }
+  ],
+  "specialRoles": {
+    "reviewer": ["human"],
+    "consulted": []
+  }
+}

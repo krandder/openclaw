@@ -4205,17 +4205,38 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception:
                         pass
 
+                # Load agent registry for roles/colors
+                registry_path = ROOT / "agents" / "registry.json"
+                registry = {}
+                if registry_path.is_file():
+                    registry = _json.loads(registry_path.read_text(encoding="utf-8"))
+                reg_by_id = {a["id"]: a for a in registry.get("agents", [])}
+
                 archetypes = []
+                seen_ids = set()
                 for agent in agents_list:
                     model = agent.get("model", {})
+                    aid = agent.get("id")
+                    reg_agent = reg_by_id.get(aid, {})
+                    seen_ids.add(aid)
                     archetypes.append({
-                        "id": agent.get("id"),
+                        "id": aid,
                         "default": agent.get("default", False),
                         "primary": model.get("primary"),
                         "fallbacks": model.get("fallbacks", []),
                         "subagents": agent.get("subagents"),
                         "thinkingDefault": defaults.get("thinkingDefault", "medium"),
+                        "role": reg_agent.get("role"),
+                        "color": reg_agent.get("color"),
                     })
+                # Add registry agents not in openclaw.json (e.g. CEO before config update)
+                for ra in registry.get("agents", []):
+                    if ra["id"] not in seen_ids and ra.get("assignable"):
+                        archetypes.append({
+                            "id": ra["id"],
+                            "role": ra.get("role"),
+                            "color": ra.get("color"),
+                        })
 
                 provider_info = {}
                 for name, cfg in providers.items():

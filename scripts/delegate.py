@@ -23,11 +23,24 @@ from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[1]
 TASKS_JSON = WORKSPACE / ".taskmaster" / "tasks" / "tasks.json"
+REGISTRY_JSON = WORKSPACE / "agents" / "registry.json"
 
-ASSIGNEES = ("coder", "analyst", "coder-lite", "hermes", "ceo")
 PRIORITIES = ("backlog", "low", "medium", "high", "critical")
-REVIEWERS = ("hermes", "human", "ceo")
-CONSULTED = ("analyst", "hermes", "ceo")
+
+
+def _load_registry() -> dict:
+    """Load agent registry from agents/registry.json."""
+    if REGISTRY_JSON.exists():
+        return json.loads(REGISTRY_JSON.read_text(encoding="utf-8"))
+    return {"agents": [], "specialRoles": {"reviewer": ["human"], "consulted": []}}
+
+
+def _agent_choices(field: str) -> tuple[str, ...]:
+    """Derive valid choices for a field from the registry."""
+    reg = _load_registry()
+    agents = [a["id"] for a in reg.get("agents", []) if a.get(field)]
+    extras = reg.get("specialRoles", {}).get(field, [])
+    return tuple(agents + extras)
 
 
 def load_tasks() -> tuple[dict | list, list]:
@@ -106,23 +119,27 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description="Create a tracked task (CLI equivalent of MCP delegate tool)"
     )
+    assignees = _agent_choices("assignable")
+    reviewers = _agent_choices("reviewer")
+    consulted = _agent_choices("consulted")
+
     ap.add_argument("--title", required=True, help="Short title for the task")
     ap.add_argument("--task", required=True, help="Detailed task description for the agent")
     ap.add_argument(
-        "--assignee", choices=ASSIGNEES, default=None,
-        help="Agent to assign: coder, analyst, coder-lite, hermes",
+        "--assignee", choices=assignees, default=None,
+        help=f"Agent to assign: {', '.join(assignees)}",
     )
     ap.add_argument(
         "--priority", choices=PRIORITIES, default="medium",
         help="Task priority (default: medium)",
     )
     ap.add_argument(
-        "--reviewer", choices=REVIEWERS, default=None,
-        help="Agent that reviews completed work: hermes, human",
+        "--reviewer", choices=reviewers, default=None,
+        help=f"Agent that reviews completed work: {', '.join(reviewers)}",
     )
     ap.add_argument(
-        "--consulted", choices=CONSULTED, default=None,
-        help="Agent to ask if assignee gets blocked: analyst, hermes",
+        "--consulted", choices=consulted, default=None,
+        help=f"Agent to ask if assignee gets blocked: {', '.join(consulted)}",
     )
     args = ap.parse_args()
 

@@ -1845,19 +1845,10 @@ async function load() {
 
 // ─── Models Tab ───────────────────────────────────────────────────────────────
 
-const ARCHETYPE_ROLES = {
-  'hermes': 'Conversation + Orchestration',
-  'coder': 'Advanced Coding',
-  'coder-lite': 'Simple Coding',
-  'analyst': 'Research + Synthesis',
-};
-
-const ARCHETYPE_COLORS = {
-  'hermes': '#6366f1',
-  'coder': '#f59e0b',
-  'coder-lite': '#10b981',
-  'analyst': '#8b5cf6',
-};
+// Agent roles and colors are loaded from registry via /api/models.
+// These are empty fallback maps — populated dynamically from API data.
+let ARCHETYPE_ROLES = {};
+let ARCHETYPE_COLORS = {};
 
 function _parseModelRef(ref) {
   if (!ref) return { provider: '?', model: '?' };
@@ -1967,6 +1958,12 @@ async function renderModelsTab() {
     const modelsStatus = data.modelsStatus || {};
     const aliases = data.aliases || {};
     const thinkingDefault = data.thinkingDefault || 'medium';
+
+    // Populate role/color maps from API data (single source of truth: registry.json)
+    for (const arch of archetypes) {
+      if (arch.role) ARCHETYPE_ROLES[arch.id] = arch.role;
+      if (arch.color) ARCHETYPE_COLORS[arch.id] = arch.color;
+    }
 
     // Build health map from modelsStatus
     const providerHealth = _buildProviderHealth(modelsStatus);
