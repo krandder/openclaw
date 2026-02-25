@@ -49,6 +49,8 @@ CRON_JOBS = Path("/home/ubuntu/.openclaw/cron/jobs.json")
 WORKER_RUNS_DIR = Path("/home/ubuntu/.openclaw/cron/runs")
 LEGACY_WORKER_JOB_ID = "a79546d4-b303-4bf5-938b-b972a6b2ebeb"
 SAFE_MODE_STATE = ROOT / "data/safe_mode.json"
+HEARTBEAT = ROOT / "data/task-dashboard/exporter-heartbeat.json"
+EXPORTER_LOG = ROOT / "logs/exporter-stderr.log"
 WORKER_ENVELOPE_GUARD_STATE = ROOT / "data/lane-runtime/worker_envelope_guard_state.json"
 ORCH_SESSIONS = Path('/home/ubuntu/.openclaw/agents/orchestrator/sessions')
 PAUSE_NEW_TASKS_JSON = ROOT / "data/control/pause_new_tasks.json"
@@ -1460,6 +1462,23 @@ def save_session_tags(obj: dict[str, Any]) -> None:
     tmp.replace(SESS_TAGS)
 
 
+def _write_exporter_heartbeat(*, ok: bool, duration_ms: int, error: str | None = None) -> None:
+    """Write heartbeat on every export attempt (success or failure)."""
+    try:
+        HEARTBEAT.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+            "ok": ok,
+            "durationMs": duration_ms,
+            "error": error or "",
+        }
+        tmp = HEARTBEAT.with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(HEARTBEAT)
+    except Exception:
+        pass
+
+
 def run_export() -> None:
     """Best-effort exporter with timeout/backpressure.
 
@@ -1472,13 +1491,32 @@ def run_export() -> None:
         return
     if not _EXPORT_LOCK.acquire(blocking=False):
         return
+    t0 = time.monotonic()
+    ok = True
+    err: str | None = None
     try:
-        subprocess.run(["python3", str(EXPORTER)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8, check=False)
+        EXPORTER_LOG.parent.mkdir(parents=True, exist_ok=True)
+        with open(EXPORTER_LOG, "a") as logf:
+            p = subprocess.run(
+                ["python3", str(EXPORTER)],
+                stdout=subprocess.DEVNULL,
+                stderr=logf,
+                timeout=45,
+                check=False,
+            )
+            if p.returncode != 0:
+                ok = False
+                err = f"export_rc_{p.returncode}"
         _LAST_EXPORT_TS = time.time()
     except subprocess.TimeoutExpired:
-        # Keep serving last known state instead of blocking.
-        pass
+        ok = False
+        err = "export_timeout_45s"
+    except Exception as e:
+        ok = False
+        err = f"{type(e).__name__}: {e}"[:240]
     finally:
+        duration_ms = int((time.monotonic() - t0) * 1000)
+        _write_exporter_heartbeat(ok=ok, duration_ms=duration_ms, error=err)
         _EXPORT_LOCK.release()
 
 
@@ -3628,15 +3666,6 @@ HTML = """<!doctype html>
 <body>
   <h2>Taskmaster Dashboard</h2>
 
-  <div id="stagingBanner" style="background:linear-gradient(90deg,#fef3c7,#fde68a); border:1px solid #f59e0b; border-radius:10px; padding:10px 16px; margin-bottom:12px; display:flex; align-items:center; gap:10px;">
-    <span style="font-size:18px">&#9888;</span>
-    <div>
-      <strong style="color:#92400e">Staging Environment</strong>
-      <span style="color:#78350f; font-size:13px"> &mdash; Some features are under active development. Incident tracking, automations, and external access are being rolled out. Data may be incomplete.</span>
-    </div>
-    <button onclick="this.parentElement.style.display='none'" style="margin-left:auto; background:none; border:none; cursor:pointer; font-size:16px; color:#92400e" title="Dismiss">&times;</button>
-  </div>
-
   <div class="tabs">
     <button id="tabbtn-overview" class="tabbtn" onclick="setTab('overview')">Overview</button>
     <button id="tabbtn-workstreams" class="tabbtn" onclick="setTab('workstreams')">Workstreams</button>
@@ -4817,10 +4846,19 @@ def validate_startup_or_exit(host: str, port: int) -> None:
 
 def _periodic_export_loop():
     """Background thread: re-export state.json every 30s."""
+    _STALENESS_WARN_SEC = 300  # 5 minutes
     while True:
         time.sleep(30)
         try:
             run_export()
+        except Exception:
+            pass
+        # Staleness alert: warn if state.json hasn't been updated in 5 minutes.
+        try:
+            if STATE.exists():
+                age_sec = time.time() - STATE.stat().st_mtime
+                if age_sec > _STALENESS_WARN_SEC:
+                    print(f"[WARN] state.json is {age_sec:.0f}s stale (threshold {_STALENESS_WARN_SEC}s)", flush=True)
         except Exception:
             pass
 
