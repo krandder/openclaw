@@ -13754,7 +13754,7 @@
           "lastUpdatedAt": "2026-02-26T05:31:16Z",
           "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T05:30:10.195Z",
+        "updatedAt": "2026-02-26T05:31:43.587Z",
         "evidence": "T596 META-1 orchestration completed. Spawned 14 high-priority child tasks in TaskMaster: T621-T634, covering the full shared foundation scope (workspace/monorepo structure, design system library, contract client, wallet connectors, tx state machine, error taxonomy, charts/utilities, data adapters, env/runtime config, feature flags, auth/session model, telemetry hooks, test harness, CI/deploy templates). Added orchestration plan at docs/ops/futarchy-web-redo/meta1/t596-meta1-shared-platform-foundation-plan.md with execution waves (A/B/C), cross-wave guardrails, and completion criteria. Verify by checking tasks T621-T634 and reading the orchestration plan."
       },
       {
@@ -13915,7 +13915,7 @@
         "id": 604,
         "title": "WEBREDO-M0-01: Audit repos + ownership map",
         "description": "Build authoritative inventory of active Futarchy repos and ownership boundaries (frontend/contracts/data/infra).\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/repo-ownership-map.md\n- machine-readable appendix at docs/ops/futarchy-web-redo/meta0/repo-ownership-map.json\n\nMust include: repo purpose, runtime criticality, current maintainer/owner, deployment coupling, and migration relevance.\n\nAcceptance:\n- all repos listed in source plan covered\n- ownership gaps explicitly marked\n- risks from unknown ownership identified with mitigation proposal.",
-        "status": "in-progress",
+        "status": "review",
         "priority": "high",
         "assignee": "analyst",
         "reviewer": "hermes",
@@ -13942,9 +13942,12 @@
             "provider": "openai-codex",
             "model": "gpt-5.3-codex",
             "at": "2026-02-26T05:29:49.905Z"
-          }
+          },
+          "lastUpdatedAt": "2026-02-26T05:33:00Z",
+          "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T05:29:50.047Z"
+        "updatedAt": "2026-02-26T05:33:17.160Z",
+        "evidence": "T604 complete. Produced authoritative repo inventory + ownership boundaries for all repos listed in source plan (/tmp/futarchy-web-redo-epic-meta-tasks.md). Deliverables: docs/ops/futarchy-web-redo/meta0/repo-ownership-map.md and docs/ops/futarchy-web-redo/meta0/repo-ownership-map.json. Included per-repo: purpose, runtime criticality, current maintainer/owner signal, deployment coupling, migration relevance, explicit ownership-gap flag, risks, and mitigations. Verified coverage count = 7 repos and exact plan repo set via jq on JSON appendix. Commit: 6d64cda."
       },
       {
         "id": 605,
@@ -14159,14 +14162,36 @@
         "metadata": {
           "createdAt": "2026-02-26T05:30:38Z",
           "createdBy": "delegate",
-          "label": "T616"
-        }
+          "label": "T616",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:33:20.223Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "69246236-49f0-4cc0-a83d-f774ed359249",
+          "retryAfter": "2026-02-26T05:34:23.067Z",
+          "lastErrorType": "agent_crash",
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:33:20.119Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:33:20.119Z"
+          },
+          "retryCount": 1,
+          "lastRevertAt": "2026-02-26T05:33:53.080Z",
+          "lastExitCode": 1,
+          "lastErrorProvider": "openai-codex",
+          "lastErrorModel": "gpt-5.3-codex"
+        },
+        "updatedAt": "2026-02-26T05:33:53.080Z"
       },
       {
         "id": 617,
         "title": "T593-CHILD-B: Recovery matrix + circuit-breaker policy specification",
         "description": "Parent: T593. Depends on output of T593-CHILD-A.\n\nObjective:\nDefine deterministic self-healing policy that prevents flapping and hidden failure loops.\n\nDeliverables:\n1) docs/ops/recovery/recovery-matrix.md: detector -> action -> cooldown -> retry budget -> escalation -> incident policy.\n2) docs/ops/recovery/circuit-breaker-policy.md with explicit thresholds, open/half-open/closed logic, and safe-mode interaction.\n3) docs/ops/recovery/operator-overrides.md for manual pause/resume/force-recover procedures.\n4) Child implementation backlog (HIGH/CRITICAL only) with acceptance tests.\n\nConstraints:\n- Conservative-first: no aggressive auto-retry behavior.\n- Every auto action must be auditable in TASK_LOG + incident stream.\n- Include rollback criteria per action path.\n\nDone criteria:\n- Spec is executable by coder without ambiguous policy gaps.",
-        "status": "pending",
+        "status": "review",
         "priority": "critical",
         "assignee": "orchestrator",
         "reviewer": "hermes",
@@ -14177,8 +14202,33 @@
         "metadata": {
           "createdAt": "2026-02-26T05:30:38Z",
           "createdBy": "delegate",
-          "label": "T617"
-        }
+          "label": "T617",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:31:45.121Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "c2170f57-be13-4493-ae7b-fd3c2570e642",
+          "retryAfter": "2026-02-26T05:34:23.023Z",
+          "lastErrorType": "agent_crash",
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:31:45.012Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:31:45.012Z"
+          },
+          "retryCount": 1,
+          "lastRevertAt": "2026-02-26T05:33:53.038Z",
+          "lastExitCode": 1,
+          "lastErrorProvider": "openai-codex",
+          "lastErrorModel": "gpt-5.3-codex",
+          "lastUpdatedAt": "2026-02-26T05:33:53Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:33:53.038Z",
+        "evidence": "Completed T617 policy specification set with deterministic anti-flapping controls. Added docs/ops/recovery/recovery-matrix.md (detector->action->cooldown->retry budget->escalation->incident->rollback), docs/ops/recovery/circuit-breaker-policy.md (CLOSED/HALF_OPEN/OPEN thresholds, transitions, safe-mode precedence, audit requirements), and docs/ops/recovery/operator-overrides.md (pause/resume/force-recover procedures, authorization, rollback triggers). Spawned high/critical implementation backlog with acceptance tests: T635 (breaker engine), T636 (audit sink fail-closed), T637 (operator overrides + RBAC), T638 (rollback trigger automation tests). Note: T616 baseline dependency was pending; policy docs include explicit assumption and reconciliation note to merge with T616 outputs before implementation freeze."
       },
       {
         "id": 618,
@@ -14484,6 +14534,78 @@
           "createdAt": "2026-02-26T05:30:59Z",
           "createdBy": "delegate",
           "label": "T634"
+        }
+      },
+      {
+        "id": 635,
+        "title": "T617-IMPL-01: Implement recovery breaker state engine (per action class)",
+        "description": "Implement recovery breaker state engine with per-action-class CLOSED/OPEN/HALF_OPEN logic and safe-mode precedence from docs/ops/recovery/circuit-breaker-policy.md.\n\nParent: T617\nPriority rationale: core safety guardrail for preventing flapping.\n\nAcceptance tests:\n- per-action-class transition tests for threshold-driven OPEN\n- OPEN timeout to HALF_OPEN, single-probe enforcement\n- probe success closes, probe failure re-opens\n- safe mode blocks execution-affecting actions even when CLOSED\n- configurable windows/thresholds validated with deterministic fixtures.",
+        "status": "pending",
+        "priority": "critical",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:33:31Z",
+          "createdBy": "delegate",
+          "label": "T635"
+        }
+      },
+      {
+        "id": 636,
+        "title": "T617-IMPL-02: Enforce recovery audit sink (TASK_LOG + incident) fail-closed",
+        "description": "Implement mandatory recovery audit sink so all automated/manual recovery actions write TASK_LOG + incident record; if either write fails, action must abort (fail-closed).\n\nParent: T617\n\nAcceptance tests:\n- successful action writes both audit sinks\n- simulated TASK_LOG failure aborts action and emits error path\n- simulated incident failure aborts action and emits fallback diagnostics\n- no unaudited recovery action can complete.",
+        "status": "pending",
+        "priority": "critical",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:33:32Z",
+          "createdBy": "delegate",
+          "label": "T636"
+        }
+      },
+      {
+        "id": 637,
+        "title": "T617-IMPL-03: Operator override command surface + authorization checks",
+        "description": "Implement operator override controls (pause/resume/force-recover) with mandatory operator identity + reason, and authorization guardrails per docs/ops/recovery/operator-overrides.md.\n\nParent: T617\n\nAcceptance tests:\n- pause/resume/force-recover commands function with valid authorized operator\n- unauthorized or missing-reason overrides rejected\n- override actions are fully audited\n- force-recover executes exactly one action and returns to controlled state.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:33:32Z",
+          "createdBy": "delegate",
+          "label": "T637"
+        }
+      },
+      {
+        "id": 638,
+        "title": "T617-IMPL-04: Rollback-trigger automation + integration tests",
+        "description": "Implement rollback trigger evaluator and integration tests for post-override and post-recovery instability conditions per docs/ops/recovery/recovery-matrix.md and operator-overrides.md.\n\nParent: T617\n\nAcceptance tests:\n- retrigger/new-detector/double-open conditions trigger rollback deterministically\n- rollback is idempotent\n- no hidden auto-retry continues after rollback\n- integration tests verify paused state and escalation path.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:33:33Z",
+          "createdBy": "delegate",
+          "label": "T638"
         }
       }
     ]
