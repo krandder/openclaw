@@ -13796,14 +13796,14 @@
           "lastUpdatedAt": "2026-02-26T05:37:40Z",
           "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T05:34:18.896Z",
+        "updatedAt": "2026-02-26T05:38:04.175Z",
         "evidence": "Auto-reset to pending: task was in-progress with unmet dependencies [(596, 'review'), (599, 'pending')]. Scheduler now enforces dependency gating before dispatch.\n---\nT597 META-2 orchestration completed. Spawned 18 high-priority child tasks in TaskMaster: T639-T656, covering the full Townhall governance lifecycle scope (IA/nav, proposal creation, draft/publish role checks, snapshot verification, listing/detail/timeline, bond/bid UX simulation, evaluation and oracle panels, outcomes and exposure, notifications, admin/backoffice controls, cross-linking to Markets/FAO, mobile hardening, and E2E lifecycle suite). Added orchestration plan doc at docs/ops/futarchy-web-redo/meta2/t597-meta2-townhall-governance-lifecycle-plan.md with wave sequencing (A-D), dependency notes, guardrails, and completion criteria. Verify by checking tasks T639-T656 and reading the orchestration plan."
       },
       {
         "id": 598,
         "title": "META-3: FAO Product (`fao.futarchy.ai`)",
         "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: production-grade FAO portal (sale, holdings, ragequit/exit, transparency).\n\nSpawned tasks:\n1. Migrate from static stub to production Next app.\n2. Integrate live contract reads/writes for sale and holdings.\n3. Accurate quoter panel for buy/sell/ragequit with safeguards.\n4. Treasury panel with real-time metrics and source timestamps.\n5. Transaction confirmation UX with post-confirmation states.\n6. Wallet UX for chain mismatch, allowance, signature steps.\n7. Historical activity feed from indexed data.\n8. Token distribution and vesting displays.\n9. Risk banners and parameter-change disclosure module.\n10. System status panel (subgraph/rpc/dependency health).\n11. Mobile-first panel redesign for conversion and clarity.\n12. Accessibility pass (keyboard, screen reader, contrast).\n13. i18n and number/currency formatting strategy.\n14. Production QA + canary release + rollback playbook.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
-        "status": "pending",
+        "status": "review",
         "priority": "high",
         "assignee": "orchestrator",
         "reviewer": "hermes",
@@ -13817,8 +13817,28 @@
           "createdAt": "2026-02-26T05:27:11Z",
           "createdBy": "codex",
           "label": "T598",
-          "program": "futarchy-web-redo"
-        }
+          "program": "futarchy-web-redo",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:38:04.331Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "d214619d-64ab-43f2-8b32-02527a10228a",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:38:04.234Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:38:04.234Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:39:06Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:38:04.331Z",
+        "evidence": "T598 META-3 orchestration completed. Spawned 14 high-priority child tasks in TaskMaster: T657-T670, covering full FAO scope (Next app migration, contract reads/writes, quoter safeguards, treasury metrics/provenance, tx confirmation states, wallet UX edge cases, historical feed, vesting/distribution, risk disclosures, dependency health panel, mobile-first redesign, accessibility pass, i18n/formatting, and production QA+canary+rollback). Added orchestration plan at docs/ops/futarchy-web-redo/meta3/t598-meta3-fao-product-plan.md with execution waves (A-C), guardrails, and completion criteria. Verify by checking tasks T657-T670 and reading the plan doc."
       },
       {
         "id": 599,
@@ -14970,6 +14990,258 @@
           "createdAt": "2026-02-26T05:37:20Z",
           "createdBy": "delegate",
           "label": "T656"
+        }
+      },
+      {
+        "id": 657,
+        "title": "WEBREDO-M3-01: Migrate FAO from static stub to production Next app",
+        "description": "Plan and specify migration from FAO static stub to production-grade Next.js app architecture for fao.futarchy.ai.\n\nParent: T598 META-3\nSource: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-nextapp-migration-spec.md\n\nAcceptance:\n- explicit app structure and route map\n- migration/cutover sequence with rollback\n- compatibility with shared platform foundations (META-1).",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:44Z",
+          "createdBy": "delegate",
+          "label": "T657"
+        }
+      },
+      {
+        "id": 658,
+        "title": "WEBREDO-M3-02: Live contract reads/writes for sale and holdings",
+        "description": "Specify and implement-ready contract integration plan for FAO sale + holdings reads/writes with chain-aware safety guards.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-contract-integration-spec.md\n\nAcceptance:\n- read/write method matrix with preconditions\n- failure/retry/confirmation handling\n- event reconciliation requirements.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:45Z",
+          "createdBy": "delegate",
+          "label": "T658"
+        }
+      },
+      {
+        "id": 659,
+        "title": "WEBREDO-M3-03: Accurate quoter panel (buy/sell/ragequit) with safeguards",
+        "description": "Define FAO quoter panel behavior for buy/sell/ragequit with deterministic quoting and risk safeguards.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-quoter-panel-spec.md\n\nAcceptance:\n- quote precision, slippage and min-received semantics\n- invalid-quote/fallback handling\n- anti-misleading UX copy and warnings.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:45Z",
+          "createdBy": "delegate",
+          "label": "T659"
+        }
+      },
+      {
+        "id": 660,
+        "title": "WEBREDO-M3-04: Treasury panel with real-time metrics + source timestamps",
+        "description": "Specify treasury panel with real-time metrics, source provenance, and freshness timestamps.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-treasury-panel-spec.md\n\nAcceptance:\n- metric definitions and data-source mapping\n- freshness/staleness signaling\n- discrepancy escalation behavior.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:45Z",
+          "createdBy": "delegate",
+          "label": "T660"
+        }
+      },
+      {
+        "id": 661,
+        "title": "WEBREDO-M3-05: Tx confirmation UX and post-confirmation states",
+        "description": "Design transaction confirmation UX with deterministic post-confirmation/reconciliation states.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-transaction-confirmation-ux-spec.md\n\nAcceptance:\n- pre-submit/submit/mined/finalized state model\n- failure and stuck-tx handling\n- clear user next-actions per state.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:46Z",
+          "createdBy": "delegate",
+          "label": "T661"
+        }
+      },
+      {
+        "id": 662,
+        "title": "WEBREDO-M3-06: Wallet UX for chain mismatch/allowance/signature flows",
+        "description": "Specify wallet UX for chain mismatch, allowance, signature, and connection edge-cases.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-wallet-ux-spec.md\n\nAcceptance:\n- deterministic state machine for wallet prerequisites\n- chain mismatch remediation flow\n- allowance and signature messaging standards.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:46Z",
+          "createdBy": "delegate",
+          "label": "T662"
+        }
+      },
+      {
+        "id": 663,
+        "title": "WEBREDO-M3-07: Historical activity feed from indexed data",
+        "description": "Define historical activity feed using indexed data with ordering, attribution, and completeness rules.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-activity-feed-spec.md\n\nAcceptance:\n- event taxonomy and ordering guarantees\n- pagination/fetch strategy\n- stale/index-gap user signaling.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:46Z",
+          "createdBy": "delegate",
+          "label": "T663"
+        }
+      },
+      {
+        "id": 664,
+        "title": "WEBREDO-M3-08: Token distribution and vesting displays",
+        "description": "Specify token distribution + vesting visualization with correctness and transparency constraints.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-token-distribution-vesting-spec.md\n\nAcceptance:\n- data model and calculation rules\n- cliff/vesting edge-case handling\n- explanatory UX for non-technical users.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:46Z",
+          "createdBy": "delegate",
+          "label": "T664"
+        }
+      },
+      {
+        "id": 665,
+        "title": "WEBREDO-M3-09: Risk banners + parameter-change disclosure module",
+        "description": "Design risk/disclosure module for parameter changes and governance risk communication.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-risk-disclosure-spec.md\n\nAcceptance:\n- trigger conditions for banners/disclosures\n- severity taxonomy and copy framework\n- auditable change-log linkage.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:46Z",
+          "createdBy": "delegate",
+          "label": "T665"
+        }
+      },
+      {
+        "id": 666,
+        "title": "WEBREDO-M3-10: System status panel (subgraph/rpc/dependency health)",
+        "description": "Specify system status panel for core dependency health and user-facing degraded-mode behavior.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-system-status-panel-spec.md\n\nAcceptance:\n- health indicator contract and thresholds\n- degraded mode UX behavior\n- escalation paths for operators.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:47Z",
+          "createdBy": "delegate",
+          "label": "T666"
+        }
+      },
+      {
+        "id": 667,
+        "title": "WEBREDO-M3-11: Mobile-first redesign for conversion and clarity",
+        "description": "Define mobile-first redesign requirements for FAO panels and transaction flows.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-mobile-first-redesign-spec.md\n\nAcceptance:\n- breakpoint-specific layout behavior\n- conversion-critical flow optimization criteria\n- interaction constraints and performance targets.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:47Z",
+          "createdBy": "delegate",
+          "label": "T667"
+        }
+      },
+      {
+        "id": 668,
+        "title": "WEBREDO-M3-12: Accessibility pass (keyboard/screen reader/contrast)",
+        "description": "Specify accessibility requirements and test gates for keyboard navigation, screen readers, and contrast compliance.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-accessibility-pass-spec.md\n\nAcceptance:\n- WCAG-aligned criteria and test checklist\n- component-level a11y responsibilities\n- release-blocking accessibility gates.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:47Z",
+          "createdBy": "delegate",
+          "label": "T668"
+        }
+      },
+      {
+        "id": 669,
+        "title": "WEBREDO-M3-13: i18n + number/currency formatting strategy",
+        "description": "Define i18n and locale-aware number/currency formatting strategy for FAO portal surfaces.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-i18n-formatting-strategy.md\n\nAcceptance:\n- locale model + fallback behavior\n- currency/precision and compact notation rules\n- translation governance and key naming conventions.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:47Z",
+          "createdBy": "delegate",
+          "label": "T669"
+        }
+      },
+      {
+        "id": 670,
+        "title": "WEBREDO-M3-14: Production QA + canary release + rollback playbook",
+        "description": "Create production QA, canary rollout, and rollback playbook for FAO launch.\n\nParent: T598 META-3\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta3/fao-prod-qa-canary-rollback-playbook.md\n\nAcceptance:\n- launch gate checklist + pass/fail criteria\n- canary traffic strategy and monitoring gates\n- explicit rollback procedure and owner matrix.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:38:48Z",
+          "createdBy": "delegate",
+          "label": "T670"
         }
       }
     ]
