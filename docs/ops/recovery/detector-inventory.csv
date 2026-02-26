@@ -1,0 +1,17 @@
+detector,signal_source,false_positive_risk,current_owner,evidence
+watchdog.gateway.health,http://127.0.0.1:18789 curl probe,low,unknown (no declared owner),scripts/watchdog.sh lines 86-109
+watchdog.executor.systemd,systemctl --user is-active task-executor.service,low,unknown (no declared owner),scripts/watchdog.sh lines 111-135
+watchdog.dashboard.systemd,systemctl --user is-active task-dashboard.service,low,unknown (no declared owner),scripts/watchdog.sh lines 137-160
+watchdog.pairing.repair_pending,openclaw devices list --json filtered for repair flags,medium,unknown (no declared owner),scripts/watchdog.sh lines 163-237
+watchdog.tasks.stuck_in_progress,.taskmaster/tasks/tasks.json in-progress older than 15m,medium,unknown (no declared owner),scripts/watchdog.sh lines 240-280
+watchdog.dashboard.api.availability,/api/state.json + /api/models + /api/slo fetch sequence,medium,unknown (no declared owner),scripts/watchdog.sh lines 282-413
+watchdog.allocation.decision_not_allow,/api/models allocation health decision != allow,medium,unknown (no declared owner),scripts/watchdog.sh lines 451-459
+watchdog.slo.transition_tracking,/api/slo failed key transitions persisted in data/watchdog-slo-alert-state.json,medium,unknown (no declared owner),scripts/watchdog.sh lines 474-545
+watchdog.model_fallback_mode,/api/models allocation fallback.active == true,low,unknown (no declared owner),scripts/watchdog.sh lines 563-566
+watchdog.human_review_overdue,/api/state.json humanReview overdueCount and maxOverdueSec,medium,unknown (no declared owner),scripts/watchdog.sh lines 567-570
+task_executor.allocation_gate_deny,data/task-dashboard/model_health.json allocationHealth decisions,medium,unknown (no declared owner),scripts/task-executor.mjs lines 432-465
+task_executor.human_review_reminder,task metadata humanReview timestamps + 60m reminder window,medium,unknown (no declared owner),scripts/task-executor.mjs lines 511-579
+task_executor.orphan_reconciliation,task metadata lastDispatchedAt stale >20m with no active child,medium,unknown (no declared owner),scripts/task-executor.mjs lines 581-618
+task_executor.rate_limit_auto_recovery,blocked tasks with metadata.lastErrorType=rate_limit and healthy windows >=2,medium,unknown (no declared owner),scripts/task-executor.mjs lines 620-657
+task_executor.child_timeout_reaper,active child runtime >10m (SIGKILL),low,unknown (no declared owner),scripts/task-executor.mjs lines 48 and 960-964
+task_executor.retry_exhaustion,retryCount > MAX_RETRIES marks task blocked,low,unknown (no declared owner),scripts/task-executor.mjs lines 868-891

@@ -1,0 +1,74 @@
+{
+  "generatedAt": "2026-02-26T05:35:17.155803+00:00",
+  "windowStart": "2026-02-19T05:35:17.155803+00:00",
+  "windowEnd": "2026-02-26T05:35:17.155803+00:00",
+  "incidentCount": 282,
+  "outageProxy": {
+    "definitionCategories": [
+      "agent-crash",
+      "agent-timeout",
+      "deploy-failure",
+      "health-check-fail",
+      "retry-exhausted"
+    ],
+    "count": 72,
+    "perDay": {
+      "2026-02-24": 1,
+      "2026-02-25": 34,
+      "2026-02-26": 37
+    }
+  },
+  "restartCountsFromWatchdogLog": {
+    "gateway_restart_success": 0,
+    "gateway_restart_failed": 0,
+    "executor_restart_success": 0,
+    "executor_restart_failed": 0,
+    "dashboard_restart_success": 0,
+    "dashboard_restart_failed": 0
+  },
+  "staleExporterCronIncidents": {
+    "count": 1,
+    "examples": [
+      {
+        "ts": "2026-02-25T17:09:44.596+00:00",
+        "source": "task-audit",
+        "category": "config-error",
+        "summary": "T515 found missing script paths in active cron/systemd config"
+      }
+    ]
+  },
+  "mttrEstimate": {
+    "method": "delta between rate-limit failure incident and subsequent auto-recovered incident for same task_id",
+    "pairCount": 14,
+    "medianSeconds": 34835.147,
+    "meanSeconds": 32516.279714285716
+  },
+  "topCategories": {
+    "rate-limit": 101,
+    "unexpected-behavior": 69,
+    "performance": 29,
+    "health-check-fail": 24,
+    "retry-exhausted": 22,
+    "agent-crash": 13,
+    "deploy-failure": 10,
+    "data-inconsistency": 8,
+    "agent-timeout": 3,
+    "config-error": 2,
+    "security": 1
+  },
+  "topSources": {
+    "task-executor": 143,
+    "unknown": 64,
+    "watchdog": 53,
+    "self-update": 10,
+    "task-521": 3,
+    "mcp-agent": 2,
+    "session-delivery-guard": 1,
+    "task-audit": 1,
+    "codex-maintenance": 1,
+    "review-t505": 1,
+    "review-t516": 1,
+    "review-t510": 1,
+    "task-536": 1
+  }
+}
