@@ -22,6 +22,7 @@ EXECUTOR_SERVICE="${OPENCLAW_EXECUTOR_SERVICE:-task-executor.service}"
 DASHBOARD_SERVICE="${OPENCLAW_DASHBOARD_SERVICE:-task-dashboard.service}"
 STUCK_THRESHOLD_MIN=15  # tasks in-progress longer than this are stuck
 HUMAN_REVIEW_SLO_SEC=$((4 * 60 * 60))
+SLO_ALERT_STATE_FILE="$WORKSPACE/data/watchdog-slo-alert-state.json"
 
 DRY_RUN=false
 VERBOSE=false
@@ -315,44 +316,81 @@ resp = {
     "base": used,
     "error": err,
     "sloFailCount": 0,
+    "sloFailedKeys": [],
+    "sloFailedLongKeys": [],
+    "sloFailedTransientKeys": [],
     "allocationDecision": None,
     "fallbackActive": False,
     "humanReviewOverdue": 0,
     "humanReviewMaxAgeSec": 0,
 }
 
-if state and isinstance(state, dict):
-    q = state.get("humanReviewQueue")
-    if not isinstance(q, list):
-        q = []
-    overdue = 0
-    max_age = 0
-    for row in q:
-        if not isinstance(row, dict):
-            continue
-        age = int(row.get("ageSec") or 0)
-        if age > max_age:
-            max_age = age
-        if age > 4 * 60 * 60:
-            overdue += 1
-    resp["humanReviewOverdue"] = overdue
-    resp["humanReviewMaxAgeSec"] = max_age
-
-if models and isinstance(models, dict):
-    alloc = models.get("allocationHealth")
-    if isinstance(alloc, dict):
-        resp["allocationDecision"] = str(alloc.get("defaultDecision") or alloc.get("decision") or "").lower() or None
-    mh = models.get("modelHealth")
-    if isinstance(mh, dict):
-        resp["fallbackActive"] = bool(mh.get("fallbackActive"))
-
 if slo and isinstance(slo, dict):
     reg = slo.get("slos")
+
+    def push_failed(key, row):
+        k = str(key)
+        resp["sloFailedKeys"].append(k)
+        win = str((row or {}).get("window") or (row or {}).get("windowLabel") or "")
+        win_hours = (row or {}).get("windowHours")
+        label = f"{k} {win}".lower()
+        is_long = (
+            "7d" in label
+            or "168h" in label
+            or (isinstance(win_hours, (int, float)) and float(win_hours) >= 72.0)
+        )
+        if is_long:
+            resp["sloFailedLongKeys"].append(k)
+        else:
+            resp["sloFailedTransientKeys"].append(k)
+
     if isinstance(reg, dict):
         summary = reg.get("summary")
         if isinstance(summary, dict):
             resp["sloFailCount"] = int(summary.get("fail") or 0)
 
+        for key, row in reg.items():
+            if key == "summary" or not isinstance(row, dict):
+                continue
+            if row.get("ok") is False:
+                push_failed(key, row)
+
+    elif isinstance(reg, list):
+        for idx, row in enumerate(reg):
+            if not isinstance(row, dict):
+                continue
+            if row.get("ok") is False:
+                key = row.get("key") or row.get("id") or row.get("name") or f"slo_{idx+1}"
+                push_failed(key, row)
+
+    if resp["sloFailCount"] <= 0 and resp["sloFailedKeys"]:
+        resp["sloFailCount"] = len(resp["sloFailedKeys"])
+    if resp["sloFailCount"] > 0 and not resp["sloFailedKeys"]:
+        # Fallback when API only exposes aggregate fail count.
+        resp["sloFailedKeys"] = [f"slo_fail_{i+1}" for i in range(resp["sloFailCount"])]
+        resp["sloFailedTransientKeys"] = list(resp["sloFailedKeys"])
+
+if models and isinstance(models, dict):
+    alloc = models.get("allocation")
+    if isinstance(alloc, dict):
+        health = alloc.get("health")
+        if isinstance(health, dict):
+            decision = health.get("decision")
+            if decision:
+                resp["allocationDecision"] = str(decision)
+        fb = alloc.get("fallback")
+        if isinstance(fb, dict):
+            resp["fallbackActive"] = bool(fb.get("active"))
+
+if state and isinstance(state, dict):
+    hm = state.get("humanReview")
+    if isinstance(hm, dict):
+        overdue = hm.get("overdueCount")
+        if isinstance(overdue, (int, float)):
+            resp["humanReviewOverdue"] = int(overdue)
+        max_age = hm.get("maxOverdueSec")
+        if isinstance(max_age, (int, float)):
+            resp["humanReviewMaxAgeSec"] = int(max_age)
 print(json.dumps(resp))
 PY
 )
@@ -394,6 +432,21 @@ import json, sys
 print(int(json.loads(sys.argv[1]).get("humanReviewMaxAgeSec") or 0))
 PY
 )
+  slo_failed_keys_csv=$(python3 - "$dashboard_check_json" <<'PY'
+import json, sys
+print(",".join(json.loads(sys.argv[1]).get("sloFailedKeys") or []))
+PY
+)
+  slo_failed_long_csv=$(python3 - "$dashboard_check_json" <<'PY'
+import json, sys
+print(",".join(json.loads(sys.argv[1]).get("sloFailedLongKeys") or []))
+PY
+)
+  slo_failed_transient_csv=$(python3 - "$dashboard_check_json" <<'PY'
+import json, sys
+print(",".join(json.loads(sys.argv[1]).get("sloFailedTransientKeys") or []))
+PY
+)
 
   log "  Dashboard checks: alloc=${alloc_decision} slo_fail=${slo_fail_count} fallback_active=${fallback_active} human_overdue=${human_overdue}"
 
@@ -404,9 +457,109 @@ PY
   fi
   if [[ "$slo_fail_count" -gt 0 ]]; then
     ((issues+=slo_fail_count))
-    notify_status_updates "⚠️ Watchdog: ${slo_fail_count} SLOs are failing (/api/slo)"
-    type report_incident &>/dev/null && report_incident warning performance "SLO failures detected: count=${slo_fail_count}"
   fi
+
+  slo_transition_json=$(python3 - "$SLO_ALERT_STATE_FILE" "$slo_failed_keys_csv" "$slo_failed_long_csv" "$slo_failed_transient_csv" <<'PY'
+import json, os, sys
+from datetime import datetime, timezone
+
+state_path = sys.argv[1]
+failed = [x for x in (sys.argv[2] or "").split(",") if x]
+failed_long = [x for x in (sys.argv[3] or "").split(",") if x]
+failed_transient = [x for x in (sys.argv[4] or "").split(",") if x]
+
+now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+state = {"openFailures": {}}
+if os.path.exists(state_path):
+    try:
+        with open(state_path, "r", encoding="utf-8") as f:
+            loaded = json.load(f)
+            if isinstance(loaded, dict) and isinstance(loaded.get("openFailures"), dict):
+                state = loaded
+    except Exception:
+        pass
+
+prev_open = state.get("openFailures", {})
+prev_keys = set(prev_open.keys())
+cur_keys = set(failed)
+new_keys = sorted(cur_keys - prev_keys)
+resolved_keys = sorted(prev_keys - cur_keys)
+
+new_open = {}
+for key in sorted(cur_keys):
+    prev = prev_open.get(key, {}) if isinstance(prev_open.get(key), dict) else {}
+    cls = "long-term" if key in failed_long else "transient"
+    new_open[key] = {
+        "class": cls,
+        "firstSeenAt": prev.get("firstSeenAt") or now,
+        "lastSeenAt": now,
+    }
+
+state = {
+    "updatedAt": now,
+    "openFailures": new_open,
+}
+
+os.makedirs(os.path.dirname(state_path), exist_ok=True)
+with open(state_path, "w", encoding="utf-8") as f:
+    json.dump(state, f, indent=2)
+
+
+def classify(keys):
+    long_keys = sorted([k for k in keys if k in failed_long])
+    trans_keys = sorted([k for k in keys if k in failed_transient or k not in failed_long])
+    return long_keys, trans_keys
+
+new_long, new_trans = classify(new_keys)
+res_long, res_trans = classify(resolved_keys)
+
+msg_parts = []
+if new_long:
+    msg_parts.append(f"⚠️ SLO breach (long-term): {', '.join(new_long)}")
+if new_trans:
+    msg_parts.append(f"⚠️ SLO breach (transient): {', '.join(new_trans)}")
+if res_long:
+    msg_parts.append(f"✅ SLO recovered (long-term): {', '.join(res_long)}")
+if res_trans:
+    msg_parts.append(f"✅ SLO recovered (transient): {', '.join(res_trans)}")
+
+print(json.dumps({
+    "notify": "\n".join(msg_parts),
+    "newCount": len(new_keys),
+    "resolvedCount": len(resolved_keys),
+    "activeCount": len(cur_keys),
+}))
+PY
+)
+
+slo_notify_msg=$(python3 - "$slo_transition_json" <<'PY'
+import json, sys
+print((json.loads(sys.argv[1]).get("notify") or "").strip())
+PY
+)
+slo_new_count=$(python3 - "$slo_transition_json" <<'PY'
+import json, sys
+print(int(json.loads(sys.argv[1]).get("newCount") or 0))
+PY
+)
+slo_resolved_count=$(python3 - "$slo_transition_json" <<'PY'
+import json, sys
+print(int(json.loads(sys.argv[1]).get("resolvedCount") or 0))
+PY
+)
+
+if [[ -n "$slo_notify_msg" ]]; then
+  notify_status_updates "$slo_notify_msg"
+fi
+
+if [[ "$slo_fail_count" -gt 0 ]]; then
+  log "  SLO active failures: ${slo_failed_keys_csv} (new=${slo_new_count} resolved=${slo_resolved_count})"
+  type report_incident &>/dev/null && report_incident warning performance "SLO failures active" "count=${slo_fail_count} keys=${slo_failed_keys_csv}"
+fi
+if [[ "$slo_resolved_count" -gt 0 ]]; then
+  type report_incident &>/dev/null && report_incident info health-check-fail "SLO recovery observed" "resolved_count=${slo_resolved_count}"
+fi
   if [[ "$fallback_active" == "1" ]]; then
     ((issues++))
     type report_incident &>/dev/null && report_incident info health-check-fail "Model health is running in local fallback mode (centralized source unavailable)"
