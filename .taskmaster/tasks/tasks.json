@@ -13761,7 +13761,7 @@
         "id": 597,
         "title": "META-2: Townhall Product (Governance Lifecycle)",
         "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: `townhall.futarchy.ai` becomes full governance operating surface.\n\nSpawned tasks:\n1. Define Townhall information architecture and nav tree.\n2. Proposal creation wizard with validation and preview.\n3. Draft/publish flow with role checks.\n4. Snapshot linking and verification flow.\n5. Proposal listing with advanced filter/sort/search.\n6. Proposal detail page with full lifecycle timeline.\n7. Bond/bid placement UX (yes/no) with simulation before submit.\n8. Active evaluation dashboard (state: queued/evaluating/settled).\n9. Oracle/evaluation status panel (TWAP + pipeline state).\n10. Resolution outcomes panel with audit trail.\n11. Participant positions and exposure panel.\n12. Governance notifications (state transitions, deadlines, failures).\n13. Admin controls for retries/rebindings where permitted.\n14. Backoffice handoff views (operational-only actions).\n15. Cross-linking to Markets terminal for execution.\n16. Cross-linking to FAO app for treasury context.\n17. Full mobile UX hardening for all core flows.\n18. End-to-end scenario suite (create -> evaluate -> resolve).\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
-        "status": "pending",
+        "status": "review",
         "priority": "high",
         "assignee": "orchestrator",
         "reviewer": "hermes",
@@ -13776,8 +13776,28 @@
           "createdAt": "2026-02-26T05:27:11Z",
           "createdBy": "codex",
           "label": "T597",
-          "program": "futarchy-web-redo"
-        }
+          "program": "futarchy-web-redo",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:34:18.896Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "7c3d54b7-9656-449b-accc-c349e6e2004a",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:34:18.483Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:34:18.483Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:37:40Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:34:18.896Z",
+        "evidence": "Auto-reset to pending: task was in-progress with unmet dependencies [(596, 'review'), (599, 'pending')]. Scheduler now enforces dependency gating before dispatch.\n---\nT597 META-2 orchestration completed. Spawned 18 high-priority child tasks in TaskMaster: T639-T656, covering the full Townhall governance lifecycle scope (IA/nav, proposal creation, draft/publish role checks, snapshot verification, listing/detail/timeline, bond/bid UX simulation, evaluation and oracle panels, outcomes and exposure, notifications, admin/backoffice controls, cross-linking to Markets/FAO, mobile hardening, and E2E lifecycle suite). Added orchestration plan doc at docs/ops/futarchy-web-redo/meta2/t597-meta2-townhall-governance-lifecycle-plan.md with wave sequencing (A-D), dependency notes, guardrails, and completion criteria. Verify by checking tasks T639-T656 and reading the orchestration plan."
       },
       {
         "id": 598,
@@ -14151,7 +14171,7 @@
         "id": 616,
         "title": "T593-CHILD-A: Recovery failure taxonomy + detector inventory baseline",
         "description": "Parent: T593 (META: Automatic recovery cronjobs).\n\nObjective:\nBuild the authoritative baseline before automation changes.\n\nDeliverables:\n1) docs/ops/recovery/failure-taxonomy.md covering recoverable vs non-recoverable classes and existing detector coverage.\n2) docs/ops/recovery/detector-inventory.csv mapping detector -> signal source -> false positive risk -> current owner.\n3) Measured baseline metrics from last 7 days: outage frequency, mttr estimate, restart counts, stale exporter/cron incidents.\n4) Gap list ranked by impact and confidence.\n\nConstraints:\n- Evidence-first: every claim must include command/artifact references.\n- Avoid speculative architecture; describe current-state truth.\n- If additional subtasks are needed, spawn only HIGH or CRITICAL tasks (no medium/low).\n\nDone criteria:\n- Baseline is sufficient for implementation decisions without re-discovery.",
-        "status": "pending",
+        "status": "review",
         "priority": "critical",
         "assignee": "analyst",
         "reviewer": "hermes",
@@ -14183,9 +14203,12 @@
           "lastRevertAt": "2026-02-26T05:33:53.080Z",
           "lastExitCode": 1,
           "lastErrorProvider": "openai-codex",
-          "lastErrorModel": "gpt-5.3-codex"
+          "lastErrorModel": "gpt-5.3-codex",
+          "lastUpdatedAt": "2026-02-26T05:36:30Z",
+          "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T05:33:53.080Z"
+        "updatedAt": "2026-02-26T05:33:53.080Z",
+        "evidence": "T616 complete. Created baseline artifacts: (1) docs/ops/recovery/failure-taxonomy.md with recoverable vs non-recoverable classes, detector coverage, measured 7-day baseline metrics, and ranked impact/confidence gap list; (2) docs/ops/recovery/detector-inventory.csv mapping detector->signal source->false positive risk->current owner; (3) supporting measured metrics artifact docs/ops/recovery/t616-baseline-metrics.json. Evidence-first command references are embedded in failure-taxonomy.md (rg on watchdog/task-executor detectors, incident/log extraction commands, runtime snapshots). 7-day measured baseline: incidentCount=282, outage-proxy count=72, MTTR estimate median=34835.147s from 14 rate-limit recovery pairs, restart counts (gateway/executor/dashboard restart success/fail)=0/0/0/0/0/0, stale exporter/cron incidents=1 (cron/systemd config path drift incident). Commit: 3037630."
       },
       {
         "id": 617,
@@ -14234,7 +14257,7 @@
         "id": 618,
         "title": "T593-CHILD-C: Implement guarded auto-recovery runner + cooldown controls",
         "description": "Parent: T593. Implementation follows approved policy from T593-CHILD-B.\n\nObjective:\nImplement core recovery automation with anti-flapping controls and audit trails.\n\nExpected change areas:\n- scripts/watchdog.sh\n- scripts/task-executor.mjs (only if required by approved policy)\n- related recovery state files under data/\n\nRequired outputs:\n1) Deterministic guard implementation (cooldown windows, retry budgets, circuit-breaker states).\n2) Structured logging and incident hooks for each automatic action.\n3) Tests or reproducible verification scripts for allow/reject/recover scenarios.\n4) Rollback patch plan documented.\n\nConstraints:\n- No destructive commands or unsafe resets.\n- No policy invention beyond approved spec.\n- If new subtasks are needed, spawn only HIGH/CRITICAL tasks.\n\nDone criteria:\n- Verified behavior under simulated failure and flapping sequences.",
-        "status": "pending",
+        "status": "in-progress",
         "priority": "critical",
         "assignee": "coder",
         "reviewer": "hermes",
@@ -14245,8 +14268,25 @@
         "metadata": {
           "createdAt": "2026-02-26T05:30:38Z",
           "createdBy": "delegate",
-          "label": "T618"
-        }
+          "label": "T618",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:34:18.442Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "d1a9c7f5-b097-4bde-ac9a-dec017bb9194",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:34:18.187Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:34:18.187Z"
+          }
+        },
+        "updatedAt": "2026-02-26T05:34:18.442Z"
       },
       {
         "id": 619,
@@ -14606,6 +14646,330 @@
           "createdAt": "2026-02-26T05:33:33Z",
           "createdBy": "delegate",
           "label": "T638"
+        }
+      },
+      {
+        "id": 639,
+        "title": "WEBREDO-M2-01: Townhall IA + navigation tree",
+        "description": "Define Townhall information architecture and navigation tree for townhall.futarchy.ai governance lifecycle surface.\n\nParent: T597 META-2\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/townhall-ia-nav-tree.md\n\nAcceptance:\n- covers all lifecycle states (draft/published/queued/evaluating/settled)\n- includes user personas and entry points\n- cross-links to markets/fao destinations where relevant.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:18Z",
+          "createdBy": "delegate",
+          "label": "T639"
+        }
+      },
+      {
+        "id": 640,
+        "title": "WEBREDO-M2-02: Proposal creation wizard (validation + preview)",
+        "description": "Design and specify proposal creation wizard with validation and preview for townhall workflows.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/proposal-creation-wizard-spec.md\n\nAcceptance:\n- field-level validations and guardrails\n- draft autosave and preview states\n- failure/recovery UX for invalid/partial submissions.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:18Z",
+          "createdBy": "delegate",
+          "label": "T640"
+        }
+      },
+      {
+        "id": 641,
+        "title": "WEBREDO-M2-03: Draft/publish flow with role checks",
+        "description": "Specify draft/publish lifecycle with role-based checks and transition auditability.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/draft-publish-role-flow.md\n\nAcceptance:\n- explicit role/capability matrix\n- transition guards and rejection reasons\n- full action audit trail requirements.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:18Z",
+          "createdBy": "delegate",
+          "label": "T641"
+        }
+      },
+      {
+        "id": 642,
+        "title": "WEBREDO-M2-04: Snapshot linking + verification flow",
+        "description": "Define snapshot linking and verification flow, including integrity checks and stale-link handling.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/snapshot-linking-verification-flow.md\n\nAcceptance:\n- link validation rules + fallback handling\n- verification UI states\n- operator escalation path for mismatches.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:18Z",
+          "createdBy": "delegate",
+          "label": "T642"
+        }
+      },
+      {
+        "id": 643,
+        "title": "WEBREDO-M2-05: Proposal listing (filter/sort/search)",
+        "description": "Specify proposal listing surface with advanced filtering/sorting/search and performance targets.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/proposal-listing-spec.md\n\nAcceptance:\n- deterministic sort/filter semantics\n- empty/error/loading states\n- pagination and responsiveness constraints.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:18Z",
+          "createdBy": "delegate",
+          "label": "T643"
+        }
+      },
+      {
+        "id": 644,
+        "title": "WEBREDO-M2-06: Proposal detail lifecycle timeline",
+        "description": "Design proposal detail page with full lifecycle timeline and state transition evidence rendering.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/proposal-detail-lifecycle-spec.md\n\nAcceptance:\n- timeline model for all lifecycle states\n- evidence/audit-trail panel requirements\n- edge cases for rebind/retry/resolution disputes.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T644"
+        }
+      },
+      {
+        "id": 645,
+        "title": "WEBREDO-M2-07: Bond/bid placement UX with simulation",
+        "description": "Specify bond/bid placement UX (yes/no) including pre-submit simulation and risk warnings.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/bond-bid-placement-ux-spec.md\n\nAcceptance:\n- simulation data requirements\n- slippage/impact/risk communication\n- post-submit reconciliation states.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T645"
+        }
+      },
+      {
+        "id": 646,
+        "title": "WEBREDO-M2-08: Active evaluation dashboard spec",
+        "description": "Define active evaluation dashboard for queued/evaluating/settled states with operational clarity.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/active-evaluation-dashboard-spec.md\n\nAcceptance:\n- state segmentation and drill-down flows\n- stale-data indicators\n- operator-facing diagnostics visibility.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T646"
+        }
+      },
+      {
+        "id": 647,
+        "title": "WEBREDO-M2-09: Oracle/evaluation status panel (TWAP + pipeline)",
+        "description": "Specify oracle/evaluation status panel including TWAP and pipeline state integrity signals.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/oracle-evaluation-status-panel-spec.md\n\nAcceptance:\n- canonical status indicators and thresholds\n- degraded-state UX and escalation hints\n- dependency health disclosures.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T647"
+        }
+      },
+      {
+        "id": 648,
+        "title": "WEBREDO-M2-10: Resolution outcomes panel + audit trail",
+        "description": "Define resolution outcomes panel with deterministic result rendering and audit trail linkage.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/resolution-outcomes-panel-spec.md\n\nAcceptance:\n- payout/outcome display correctness rules\n- full audit trail linkage\n- discrepancy handling workflow.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T648"
+        }
+      },
+      {
+        "id": 649,
+        "title": "WEBREDO-M2-11: Participant positions and exposure panel",
+        "description": "Specify participant positions/exposure panel with risk and PnL communication standards.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/participant-positions-exposure-spec.md\n\nAcceptance:\n- position model + aggregation rules\n- scenario/exposure summaries\n- privacy boundary and data freshness indications.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T649"
+        }
+      },
+      {
+        "id": 650,
+        "title": "WEBREDO-M2-12: Governance notifications system spec",
+        "description": "Define governance notification model for state transitions, deadlines, and failures.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/governance-notifications-spec.md\n\nAcceptance:\n- event taxonomy and channel policy\n- dedupe/rate limits and escalation rules\n- user preference/opt-out considerations.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T650"
+        }
+      },
+      {
+        "id": 651,
+        "title": "WEBREDO-M2-13: Admin controls (retries/rebindings)",
+        "description": "Specify admin controls for retries/rebindings where permitted, including guardrails and audit obligations.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/admin-controls-retry-rebind-spec.md\n\nAcceptance:\n- permission gates and safe defaults\n- rollback and confirmation requirements\n- full administrative action logging contract.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T651"
+        }
+      },
+      {
+        "id": 652,
+        "title": "WEBREDO-M2-14: Backoffice handoff views",
+        "description": "Design backoffice handoff views for operational-only actions and escalation workflows.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/backoffice-handoff-views-spec.md\n\nAcceptance:\n- clear operator/user boundary\n- handoff checklist and owner assignment\n- stuck-state resolution workflow.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T652"
+        }
+      },
+      {
+        "id": 653,
+        "title": "WEBREDO-M2-15: Cross-linking to Markets terminal",
+        "description": "Specify deterministic cross-linking from Townhall to markets.futarchy.ai execution context.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/crosslink-markets-spec.md\n\nAcceptance:\n- route contracts and context payload schema\n- fallback when destination unavailable\n- attribution + telemetry requirements.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T653"
+        }
+      },
+      {
+        "id": 654,
+        "title": "WEBREDO-M2-16: Cross-linking to FAO treasury context",
+        "description": "Specify cross-linking from Townhall to fao.futarchy.ai treasury context with correct intent preservation.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/crosslink-fao-spec.md\n\nAcceptance:\n- route contracts and context mapping\n- permission-aware link behavior\n- error/fallback handling.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:19Z",
+          "createdBy": "delegate",
+          "label": "T654"
+        }
+      },
+      {
+        "id": 655,
+        "title": "WEBREDO-M2-17: Mobile UX hardening for core governance flows",
+        "description": "Define mobile UX hardening requirements for all core Townhall governance flows.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/mobile-ux-hardening-spec.md\n\nAcceptance:\n- breakpoint behavior and interaction constraints\n- critical-path usability criteria\n- touch/keyboard/accessibility requirements.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:20Z",
+          "createdBy": "delegate",
+          "label": "T655"
+        }
+      },
+      {
+        "id": 656,
+        "title": "WEBREDO-M2-18: E2E scenario suite (create->evaluate->resolve)",
+        "description": "Specify end-to-end scenario suite for Townhall lifecycle (create -> evaluate -> resolve), including failure-mode cases.\n\nParent: T597 META-2\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta2/e2e-governance-scenarios-spec.md\n\nAcceptance:\n- happy-path and failure-path scenario matrix\n- deterministic fixtures + expected outcomes\n- launch-gate pass/fail criteria.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:37:20Z",
+          "createdBy": "delegate",
+          "label": "T656"
         }
       }
     ]
