@@ -12488,7 +12488,7 @@
         "id": 545,
         "title": "BAYES-08: Define deterministic replay hash strategy",
         "description": "Specify canonical hashing strategy and replay verification contract.",
-        "status": "pending",
+        "status": "review",
         "priority": "low",
         "assignee": "coder",
         "reviewer": "orchestrator",
@@ -12504,14 +12504,19 @@
           "createdBySession": null,
           "label": "T545",
           "followupOf": 537,
-          "triageWave": "bayes"
-        }
+          "triageWave": "bayes",
+          "lastUpdatedAt": "2026-02-26T05:28:33Z",
+          "lastUpdatedBy": "task_update",
+          "retryAfter": null
+        },
+        "evidence": "T545 revalidated as implemented (no additional code edits required). Canonical replay verification schema exists at apps/bayes-market/backend/schemas/bayes-replay-verification.schema.json with schemaVersion const bayes-replay-verification/v1 and profile const bayes-replay-hash/v1. Schema includes deterministic replay verification result fields (eventChainOk, stateHashOk, computed/expected hash fields), sequence range metadata, mismatch taxonomy, and verification timestamp contract. Normative deterministic hashing/replay profile is documented in apps/bayes-market/docs/t545-deterministic-replay-hash-strategy.md, including canonical JSON serialization rules, event/state hash inputs, chain verification steps, mismatch kinds, and versioning policy. Verification executed via local schema assertions returned t545_schema_contract_checks_ok.",
+        "updatedAt": "2026-02-26T05:28:42.898Z"
       },
       {
         "id": 546,
         "title": "BAYES-09: Define ProbabilityEdit command schema (unconditional + conditional)",
         "description": "Define API/domain schema and validation for unconditional and conditional probability edits.",
-        "status": "pending",
+        "status": "review",
         "priority": "low",
         "assignee": "coder",
         "reviewer": "orchestrator",
@@ -12527,8 +12532,28 @@
           "createdBySession": null,
           "label": "T546",
           "followupOf": 537,
-          "triageWave": "bayes"
-        }
+          "triageWave": "bayes",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:28:59.795Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "0e5c6982-6a90-4551-a415-9281286e7247",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:28:59.681Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:28:59.681Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:29:29Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:29:45.721Z",
+        "evidence": "T546 revalidated as implemented (no additional edits required). Canonical ProbabilityEdit schema exists at apps/bayes-market/backend/schemas/bn-probability-edit-command.schema.json with schemaVersion bayes-probability-edit/v1 and commandType ProbabilityEdit; payload supports editType enum unconditional|conditional with structural validation for context presence/absence by mode. Target contract enforces outcomeId and probability in (0,1). Normative domain-validation guidance and reject codes are documented in apps/bayes-market/docs/t546-probability-edit-schema.md, including unconditional and conditional command examples. Verification executed via local schema assertions (schemaVersion const, commandType const, editType enum, and conditional/unconditional allOf guards) returned t546_schema_contract_checks_ok."
       },
       {
         "id": 547,
@@ -13658,7 +13683,7 @@
         "id": 595,
         "title": "META-0: Discovery, Baseline, and Scope Freeze",
         "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: lock current-state inventory and define what is carried over vs rewritten.\n\nSpawned tasks:\n1. Audit all active repos and map ownership (frontend, contracts, data, infra).\n2. Inventory all live production dependencies (Supabase, subgraph/checkpoint, RPCs, analytics, auth).\n3. Capture route map and user journeys from current `app.futarchy.fi`.\n4. Map current wallet/tx flows and failure points.\n5. Extract unresolved issues from `interface` and `futarchy-web` into migration backlog.\n6. Identify duplicated logic between `interface` and `futarchy-web`.\n7. Define keep/replace/deprecate matrix for each module.\n8. Establish acceptance criteria per target subdomain.\n9. Define non-functional requirements (latency, uptime, error budget).\n10. Define legal/risk copy requirements and disclaimers.\n11. Freeze v1 scope and v1.1 scope.\n12. Produce final architecture decision record (ADR set).\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
-        "status": "pending",
+        "status": "review",
         "priority": "high",
         "assignee": "orchestrator",
         "reviewer": "hermes",
@@ -13670,8 +13695,11 @@
           "createdAt": "2026-02-26T05:27:11Z",
           "createdBy": "codex",
           "label": "T595",
-          "program": "futarchy-web-redo"
-        }
+          "program": "futarchy-web-redo",
+          "lastUpdatedAt": "2026-02-26T05:29:31Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "evidence": "T595 META-0 orchestration completed. Spawned 12 high-priority child tasks in TaskMaster: T604-T615, covering the full requested Discovery/Baseline/Scope-Freeze checklist (repo ownership, dependency inventory, route/user journeys, wallet+tx failure mapping, unresolved issue migration, duplicate logic mapping, keep/replace/deprecate matrix, subdomain acceptance criteria, NFRs, legal/risk copy requirements, v1/v1.1 scope freeze, ADR set). Added orchestration plan doc at docs/ops/futarchy-web-redo/meta0/t595-meta0-discovery-baseline-scope-freeze-plan.md with wave sequencing (A/B/C), guardrails, and T595 completion criteria. Verify by checking tasks T604-T615 and reading the orchestration doc."
       },
       {
         "id": 596,
@@ -13846,6 +13874,222 @@
           "createdBy": "codex",
           "label": "T603",
           "program": "futarchy-web-redo"
+        }
+      },
+      {
+        "id": 604,
+        "title": "WEBREDO-M0-01: Audit repos + ownership map",
+        "description": "Build authoritative inventory of active Futarchy repos and ownership boundaries (frontend/contracts/data/infra).\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/repo-ownership-map.md\n- machine-readable appendix at docs/ops/futarchy-web-redo/meta0/repo-ownership-map.json\n\nMust include: repo purpose, runtime criticality, current maintainer/owner, deployment coupling, and migration relevance.\n\nAcceptance:\n- all repos listed in source plan covered\n- ownership gaps explicitly marked\n- risks from unknown ownership identified with mitigation proposal.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:08Z",
+          "createdBy": "delegate",
+          "label": "T604"
+        }
+      },
+      {
+        "id": 605,
+        "title": "WEBREDO-M0-02: Inventory live production dependencies",
+        "description": "Inventory all production dependencies currently required by futarchy surfaces (Supabase, checkpoint/subgraph, RPC providers, analytics, auth, infra services).\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/prod-dependency-inventory.md\n\nAcceptance:\n- each dependency includes owner, SLA expectations, failure blast radius, fallback path, credential location class (not secrets), and monitoring source\n- red/yellow/green health confidence for each dependency.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:09Z",
+          "createdBy": "delegate",
+          "label": "T605"
+        }
+      },
+      {
+        "id": 606,
+        "title": "WEBREDO-M0-03: Route map + user journeys from app.futarchy.fi",
+        "description": "Capture current route inventory and primary user journeys from app.futarchy.fi (anonymous + connected wallet states).\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/current-route-map-and-journeys.md\n\nAcceptance:\n- route catalog with stateful variants\n- top journeys with entry/exit points and dead-ends\n- known UX friction points clearly labeled.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:09Z",
+          "createdBy": "delegate",
+          "label": "T606"
+        }
+      },
+      {
+        "id": 607,
+        "title": "WEBREDO-M0-04: Wallet/transaction flow map + failure points",
+        "description": "Map wallet connection and transaction flows end-to-end across current apps, including approval flows, signing, submission, confirmation, and post-trade reconciliation.\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/wallet-tx-flows-and-failure-modes.md\n\nAcceptance:\n- sequence diagrams or equivalent for core tx paths\n- explicit failure taxonomy (user, RPC, chain, indexing, UI state)\n- ranked failure hotspots with suggested quick wins.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:09Z",
+          "createdBy": "delegate",
+          "label": "T607"
+        }
+      },
+      {
+        "id": 608,
+        "title": "WEBREDO-M0-05: Import unresolved issue backlog for migration",
+        "description": "Extract unresolved/open issues from futarchy-fi/interface and futarchy-fi/futarchy-web and normalize into migration backlog themes.\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md\n\nAcceptance:\n- includes explicit carry-over set from source plan section 4\n- deduped issue clusters with severity + impacted user flow\n- clear mapping recommendation to META-2/META-4 tracks.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:10Z",
+          "createdBy": "delegate",
+          "label": "T608"
+        }
+      },
+      {
+        "id": 609,
+        "title": "WEBREDO-M0-06: Duplicate logic map (interface vs futarchy-web)",
+        "description": "Identify duplicated or diverged logic between interface and futarchy-web (pricing, formatting, tx orchestration, data adapters, status computation, etc.) and quantify migration risk.\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/duplicate-logic-map.md\n\nAcceptance:\n- per-logic-domain comparison with file references\n- classify true duplicates vs intentional divergence\n- recommend single-source-of-truth target per domain.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:10Z",
+          "createdBy": "delegate",
+          "label": "T609"
+        }
+      },
+      {
+        "id": 610,
+        "title": "WEBREDO-M0-07: Keep/replace/deprecate matrix by module",
+        "description": "Define keep/replace/deprecate disposition for each major module across current stack with rationale tied to reliability and migration cost.\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/module-disposition-matrix.md\n\nAcceptance:\n- matrix spans frontend/contracts/data/infra modules\n- each decision includes risk, effort, and dependency blockers\n- unresolved decisions explicitly listed for reviewer arbitration.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:10Z",
+          "createdBy": "delegate",
+          "label": "T610"
+        }
+      },
+      {
+        "id": 611,
+        "title": "WEBREDO-M0-08: Acceptance criteria per subdomain",
+        "description": "Define concrete acceptance criteria for each target surface: futarchy.ai, townhall.futarchy.ai, fao.futarchy.ai, markets.futarchy.ai.\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/subdomain-acceptance-criteria.md\n\nAcceptance:\n- functional + non-functional + observability + rollback criteria\n- each criterion testable and unambiguous\n- explicit MVP gate vs post-MVP items.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:11Z",
+          "createdBy": "delegate",
+          "label": "T611"
+        }
+      },
+      {
+        "id": 612,
+        "title": "WEBREDO-M0-09: Non-functional requirements baseline",
+        "description": "Define NFR baseline for latency, uptime, error budget, index freshness, tx confirmation UX, and operational SLOs.\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/non-functional-requirements.md\n\nAcceptance:\n- numeric targets with measurement method\n- per-surface SLO/SLI proposal\n- risk of target miss + mitigation.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:11Z",
+          "createdBy": "delegate",
+          "label": "T612"
+        }
+      },
+      {
+        "id": 613,
+        "title": "WEBREDO-M0-10: Legal/risk copy and disclaimer requirements",
+        "description": "Define legal/risk communication requirements and disclaimer placements across all target surfaces without drafting final legal text.\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/legal-risk-copy-requirements.md\n\nAcceptance:\n- required disclaimer contexts mapped to flows\n- jurisdiction/eligibility warning touchpoints listed\n- open legal-policy questions captured for counsel follow-up.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:12Z",
+          "createdBy": "delegate",
+          "label": "T613"
+        }
+      },
+      {
+        "id": 614,
+        "title": "WEBREDO-M0-11: Scope freeze for v1 and v1.1",
+        "description": "Produce explicit scope freeze boundaries for v1 vs v1.1 for Futarchy Web Redo program.\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/v1-v1_1-scope-freeze.md\n\nAcceptance:\n- includes must-have / should-have / deferred buckets\n- dependency-aware sequencing notes\n- signed-off assumptions and explicit out-of-scope list.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:12Z",
+          "createdBy": "delegate",
+          "label": "T614"
+        }
+      },
+      {
+        "id": 615,
+        "title": "WEBREDO-M0-12: ADR set for discovery and scope freeze",
+        "description": "Produce architecture decision records (ADR set) for key foundational decisions surfaced in META-0 (ownership boundaries, canonical data contracts, module disposition strategy, rollout assumptions).\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/adr/ADR-*.md\n- docs/ops/futarchy-web-redo/meta0/adr/index.md\n\nAcceptance:\n- each ADR has context, decision, alternatives, consequences, rollback/exit criteria\n- ADR index links to impacted subdomain(s)\n- unresolved ADRs explicitly marked proposed/pending.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:29:13Z",
+          "createdBy": "delegate",
+          "label": "T615"
         }
       }
     ]
