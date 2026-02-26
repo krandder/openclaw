@@ -15,11 +15,13 @@ set -euo pipefail
 WORKSPACE="${OPENCLAW_STATE_DIR:-$HOME/.openclaw/workspace}"
 TASKS_FILE="$WORKSPACE/.taskmaster/tasks/tasks.json"
 LOG_FILE="$WORKSPACE/logs/watchdog.log"
-TELEGRAM_TARGET="1129753305"
+KAS_DM_TARGET="1129753305"
+STATUS_UPDATES_TARGET="-5270769777"
 HEALTH_URL="http://127.0.0.1:18789"
-EXECUTOR_SCRIPT="$WORKSPACE/scripts/task-executor.mjs"
-EXECUTOR_LOG="$WORKSPACE/logs/task-executor.log"
+EXECUTOR_SERVICE="${OPENCLAW_EXECUTOR_SERVICE:-task-executor.service}"
+DASHBOARD_SERVICE="${OPENCLAW_DASHBOARD_SERVICE:-task-dashboard.service}"
 STUCK_THRESHOLD_MIN=15  # tasks in-progress longer than this are stuck
+HUMAN_REVIEW_SLO_SEC=$((4 * 60 * 60))
 
 DRY_RUN=false
 VERBOSE=false
@@ -49,15 +51,29 @@ log() {
   fi
 }
 
-notify() {
+notify_group() {
   if $DRY_RUN; then
-    log "DRY-RUN notify: $1"
+    log "DRY-RUN notify-group ($1): $2"
     return
   fi
   openclaw message send \
     --channel telegram \
-    --target "$TELEGRAM_TARGET" \
-    --message "$1" >/dev/null 2>&1 || true
+    --target "$1" \
+    --message "$2" >/dev/null 2>&1 || true
+}
+
+notify_status_updates() {
+  notify_group "$STATUS_UPDATES_TARGET" "$1"
+}
+
+notify_kas_dm() {
+  notify_group "$KAS_DM_TARGET" "$1"
+}
+
+# Urgent alerts: notify both status-updates group and Kas DM.
+notify_urgent_restart() {
+  notify_status_updates "$1"
+  notify_kas_dm "$1"
 }
 
 # --- Checks ---
@@ -80,39 +96,63 @@ else
 
     if curl -sf -o /dev/null "$HEALTH_URL" 2>/dev/null; then
       log "  Gateway recovered after restart"
-      notify "🔧 Watchdog: gateway was down, restarted successfully"
+      notify_urgent_restart "🔧 Watchdog: gateway was down, restarted successfully"
       ((fixes++))
     else
       log "  Gateway still unhealthy after restart"
-      notify "🚨 Watchdog: gateway is DOWN and restart failed. Manual intervention needed."
+      notify_urgent_restart "🚨 Watchdog: gateway is DOWN and restart failed. Manual intervention needed."
       type report_incident &>/dev/null && report_incident error health-check-fail "Gateway down and restart failed"
     fi
   fi
 fi
 
 # 2. Executor process
-log "Checking executor process..."
-executor_pid=$(pgrep -f "node.*task-executor.mjs" 2>/dev/null || true)
-if [[ -n "$executor_pid" ]]; then
-  log "  Executor: running (pid $executor_pid)"
+log "Checking executor service..."
+executor_state=$(systemctl --user is-active "$EXECUTOR_SERVICE" 2>/dev/null || true)
+if [[ "$executor_state" == "active" ]]; then
+  log "  Executor: active ($EXECUTOR_SERVICE)"
 else
-  log "  Executor: NOT RUNNING"
+  log "  Executor: NOT ACTIVE ($EXECUTOR_SERVICE state=$executor_state)"
   ((issues++))
 
   if ! $DRY_RUN; then
-    log "  Starting executor..."
-    nohup node "$EXECUTOR_SCRIPT" >> "$EXECUTOR_LOG" 2>&1 &
-    disown
+    log "  Restarting executor via systemd..."
+    systemctl --user restart "$EXECUTOR_SERVICE" 2>/dev/null || true
     sleep 2
-    executor_pid=$(pgrep -f "node.*task-executor.mjs" 2>/dev/null || true)
-    if [[ -n "$executor_pid" ]]; then
-      log "  Executor started (pid $executor_pid)"
-      notify "🔧 Watchdog: executor was dead, restarted (pid $executor_pid)"
+    executor_state=$(systemctl --user is-active "$EXECUTOR_SERVICE" 2>/dev/null || true)
+    if [[ "$executor_state" == "active" ]]; then
+      log "  Executor recovered via systemd"
+      notify_urgent_restart "🔧 Watchdog: executor service was down, restarted successfully"
       ((fixes++))
     else
-      log "  Executor failed to start"
-      notify "🚨 Watchdog: executor is dead and restart failed"
-      type report_incident &>/dev/null && report_incident error health-check-fail "Executor dead and restart failed"
+      log "  Executor still inactive after restart attempt"
+      notify_urgent_restart "🚨 Watchdog: executor service is down and restart failed"
+      type report_incident &>/dev/null && report_incident error health-check-fail "Executor service down and restart failed"
+    fi
+  fi
+fi
+
+# 2b. Dashboard service ownership check (avoid split ownership with ad-hoc starts)
+log "Checking dashboard service..."
+dashboard_state=$(systemctl --user is-active "$DASHBOARD_SERVICE" 2>/dev/null || true)
+if [[ "$dashboard_state" == "active" ]]; then
+  log "  Dashboard: active ($DASHBOARD_SERVICE)"
+else
+  log "  Dashboard: NOT ACTIVE ($DASHBOARD_SERVICE state=$dashboard_state)"
+  ((issues++))
+  if ! $DRY_RUN; then
+    log "  Restarting dashboard via systemd..."
+    systemctl --user restart "$DASHBOARD_SERVICE" 2>/dev/null || true
+    sleep 2
+    dashboard_state=$(systemctl --user is-active "$DASHBOARD_SERVICE" 2>/dev/null || true)
+    if [[ "$dashboard_state" == "active" ]]; then
+      log "  Dashboard recovered via systemd"
+      notify_status_updates "🔧 Watchdog: dashboard service was down, restarted successfully"
+      ((fixes++))
+    else
+      log "  Dashboard still inactive after restart attempt"
+      notify_status_updates "🚨 Watchdog: dashboard service is down and restart failed"
+      type report_incident &>/dev/null && report_incident error health-check-fail "Dashboard service down and restart failed"
     fi
   fi
 fi
@@ -188,7 +228,7 @@ except: pass
         openclaw devices approve "$rid" >/dev/null 2>&1 || true
         ((fixes++))
       done <<< "$repair_ids"
-      notify "🔧 Watchdog: auto-approved repair pairing request"
+      notify_status_updates "🔧 Watchdog: auto-approved repair pairing request"
     fi
   else
     log "  Pairing: ok (no pending repairs)"
@@ -224,10 +264,12 @@ for tid in stuck:
   if [[ "$stuck_count" -gt 0 ]]; then
     stuck_list=$(cat /tmp/watchdog-stuck.txt)
     log "  Stuck tasks ($stuck_count): $stuck_list"
+    issues=$((issues + stuck_count))
+    type report_incident &>/dev/null && report_incident warning performance "Stuck tasks detected: count=$stuck_count threshold=${STUCK_THRESHOLD_MIN}m ids=$stuck_list"
     # Don't auto-fix stuck tasks -- they might have running processes.
     # Just alert. The executor's runtime kill handles actual hangs.
     if [[ "$stuck_count" -gt 2 ]]; then
-      notify "⚠️ Watchdog: $stuck_count tasks stuck in-progress for >${STUCK_THRESHOLD_MIN}m: $stuck_list"
+      notify_status_updates "⚠️ Watchdog: $stuck_count tasks stuck in-progress for >${STUCK_THRESHOLD_MIN}m: $stuck_list"
     fi
   else
     log "  No stuck tasks"
@@ -235,7 +277,148 @@ for tid in stuck:
   rm -f /tmp/watchdog-stuck.txt
 fi
 
-# 5. Summary
+# 5. Dashboard SLO/allocation/human-review alert checks
+log "Checking dashboard SLO + allocation health..."
+dashboard_check_json=$(python3 - <<'PY'
+import json
+import os
+import urllib.request
+from datetime import datetime, timezone
+
+candidates = []
+raw = (os.environ.get("OPENCLAW_DASHBOARD_URL") or "").strip()
+if raw:
+    candidates.extend([x.strip() for x in raw.split(",") if x.strip()])
+candidates.extend(["http://127.0.0.1:3000", "http://100.71.71.17:3000"])
+
+def fetch(base, path):
+    with urllib.request.urlopen(base.rstrip("/") + path, timeout=5) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+state = None
+models = None
+slo = None
+used = None
+err = None
+for base in candidates:
+    try:
+        state = fetch(base, "/api/state.json")
+        models = fetch(base, "/api/models")
+        slo = fetch(base, "/api/slo")
+        used = base
+        break
+    except Exception as e:
+        err = str(e)
+
+resp = {
+    "ok": bool(state and models and slo),
+    "base": used,
+    "error": err,
+    "sloFailCount": 0,
+    "allocationDecision": None,
+    "fallbackActive": False,
+    "humanReviewOverdue": 0,
+    "humanReviewMaxAgeSec": 0,
+}
+
+if state and isinstance(state, dict):
+    q = state.get("humanReviewQueue")
+    if not isinstance(q, list):
+        q = []
+    overdue = 0
+    max_age = 0
+    for row in q:
+        if not isinstance(row, dict):
+            continue
+        age = int(row.get("ageSec") or 0)
+        if age > max_age:
+            max_age = age
+        if age > 4 * 60 * 60:
+            overdue += 1
+    resp["humanReviewOverdue"] = overdue
+    resp["humanReviewMaxAgeSec"] = max_age
+
+if models and isinstance(models, dict):
+    alloc = models.get("allocationHealth")
+    if isinstance(alloc, dict):
+        resp["allocationDecision"] = str(alloc.get("defaultDecision") or alloc.get("decision") or "").lower() or None
+    mh = models.get("modelHealth")
+    if isinstance(mh, dict):
+        resp["fallbackActive"] = bool(mh.get("fallbackActive"))
+
+if slo and isinstance(slo, dict):
+    reg = slo.get("slos")
+    if isinstance(reg, dict):
+        summary = reg.get("summary")
+        if isinstance(summary, dict):
+            resp["sloFailCount"] = int(summary.get("fail") or 0)
+
+print(json.dumps(resp))
+PY
+)
+
+dashboard_ok=$(python3 - "$dashboard_check_json" <<'PY'
+import json, sys
+obj=json.loads(sys.argv[1])
+print("1" if obj.get("ok") else "0")
+PY
+)
+
+if [[ "$dashboard_ok" != "1" ]]; then
+  log "  Dashboard checks: unavailable (${dashboard_check_json})"
+  ((issues++))
+  type report_incident &>/dev/null && report_incident warning health-check-fail "Dashboard API unavailable for SLO/health checks"
+else
+  slo_fail_count=$(python3 - "$dashboard_check_json" <<'PY'
+import json, sys
+print(int(json.loads(sys.argv[1]).get("sloFailCount") or 0))
+PY
+)
+  alloc_decision=$(python3 - "$dashboard_check_json" <<'PY'
+import json, sys
+print((json.loads(sys.argv[1]).get("allocationDecision") or "unknown"))
+PY
+)
+  fallback_active=$(python3 - "$dashboard_check_json" <<'PY'
+import json, sys
+print("1" if bool(json.loads(sys.argv[1]).get("fallbackActive")) else "0")
+PY
+)
+  human_overdue=$(python3 - "$dashboard_check_json" <<'PY'
+import json, sys
+print(int(json.loads(sys.argv[1]).get("humanReviewOverdue") or 0))
+PY
+)
+  human_max_age=$(python3 - "$dashboard_check_json" <<'PY'
+import json, sys
+print(int(json.loads(sys.argv[1]).get("humanReviewMaxAgeSec") or 0))
+PY
+)
+
+  log "  Dashboard checks: alloc=${alloc_decision} slo_fail=${slo_fail_count} fallback_active=${fallback_active} human_overdue=${human_overdue}"
+
+  if [[ "$alloc_decision" != "allow" ]]; then
+    ((issues++))
+    notify_status_updates "⚠️ Watchdog: allocation health decision is ${alloc_decision} (dispatch gate not fully open)"
+    type report_incident &>/dev/null && report_incident warning health-check-fail "Allocation health decision=${alloc_decision}"
+  fi
+  if [[ "$slo_fail_count" -gt 0 ]]; then
+    ((issues+=slo_fail_count))
+    notify_status_updates "⚠️ Watchdog: ${slo_fail_count} SLOs are failing (/api/slo)"
+    type report_incident &>/dev/null && report_incident warning performance "SLO failures detected: count=${slo_fail_count}"
+  fi
+  if [[ "$fallback_active" == "1" ]]; then
+    ((issues++))
+    type report_incident &>/dev/null && report_incident info health-check-fail "Model health is running in local fallback mode (centralized source unavailable)"
+  fi
+  if [[ "$human_overdue" -gt 0 ]]; then
+    ((issues+=human_overdue))
+    notify_status_updates "⚠️ Watchdog: ${human_overdue} human-review tasks exceed 4h (max age ${human_max_age}s)"
+    type report_incident &>/dev/null && report_incident warning performance "Human review queue overdue: count=${human_overdue} max_age_sec=${human_max_age}"
+  fi
+fi
+
+# 6. Summary
 log "Watchdog complete: issues=$issues fixes=$fixes"
 if [[ $issues -eq 0 ]]; then
   log "  All systems nominal"
