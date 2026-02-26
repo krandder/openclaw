@@ -89,6 +89,14 @@ def main() -> int:
             print(f"  Assignee: {target.get('assignee') or '-'}")
             print(f"  Reviewer: {target.get('reviewer') or '-'}")
             print(f"  Consulted: {target.get('consulted') or '-'}")
+            informed = target.get("informed")
+            if isinstance(informed, list):
+                informed_display = ", ".join(str(x) for x in informed if str(x).strip()) or "-"
+            elif informed is None:
+                informed_display = "-"
+            else:
+                informed_display = str(informed)
+            print(f"  Informed: {informed_display}")
             if target.get("description"):
                 desc = target["description"]
                 if len(desc) > 500:
@@ -136,6 +144,7 @@ def main() -> int:
                 "priority": t.get("priority"),
                 "assignee": t.get("assignee"),
                 "reviewer": t.get("reviewer"),
+                "informed": t.get("informed"),
             }
             for t in filtered
         ]

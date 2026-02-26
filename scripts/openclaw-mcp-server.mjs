@@ -42,6 +42,72 @@ function buildAssigneeDescription() {
   return `Agent to assign: ${parts.join(", ")}. When set, the executor daemon dispatches automatically.`;
 }
 
+function parseTelegramInformedFromSessionKey(sessionKey) {
+  if (!sessionKey || typeof sessionKey !== "string") return null;
+  const parts = sessionKey.trim().split(":");
+  const telegramIdx = parts.findIndex((p) => p.toLowerCase() === "telegram");
+  if (telegramIdx < 0) return null;
+
+  const scope = (parts[telegramIdx + 1] || "").toLowerCase();
+  if (scope === "direct" || scope === "group") {
+    const target = parts.slice(telegramIdx + 2).join(":").trim();
+    return target ? `telegram:${target}` : null;
+  }
+
+  const accountId = parts[telegramIdx + 1] || "";
+  const nestedScope = (parts[telegramIdx + 2] || "").toLowerCase();
+  if (accountId && (nestedScope === "direct" || nestedScope === "group")) {
+    const target = parts.slice(telegramIdx + 3).join(":").trim();
+    if (target) {
+      return `telegram:${accountId}:${target}`;
+    }
+  }
+  return null;
+}
+
+function defaultInformedFromEnv() {
+  const out = [];
+  const raw = process.env.OPENCLAW_DELEGATE_INFORMED || process.env.OPENCLAW_INFORMED || "";
+  if (raw) {
+    for (const chunk of raw.split(",")) {
+      const trimmed = chunk.trim();
+      if (trimmed) out.push(trimmed);
+    }
+  }
+
+  const inferredFromSession = parseTelegramInformedFromSessionKey(
+    process.env.OPENCLAW_SESSION_KEY || process.env.SESSION_KEY || "",
+  );
+  if (inferredFromSession) {
+    out.push(inferredFromSession);
+  }
+  return [...new Set(out)];
+}
+
+function normalizeInformed(raw) {
+  const out = [];
+  const pushValue = (value) => {
+    if (typeof value !== "string") return;
+    for (const chunk of value.split(",")) {
+      const trimmed = chunk.trim();
+      if (trimmed) out.push(trimmed);
+    }
+  };
+
+  if (Array.isArray(raw)) {
+    for (const entry of raw) {
+      pushValue(entry);
+    }
+  } else {
+    pushValue(raw);
+  }
+
+  if (out.length === 0) {
+    return defaultInformedFromEnv();
+  }
+  return [...new Set(out)];
+}
+
 // --- MCP Tool Definition ---
 const TOOLS = [
   {
@@ -82,6 +148,12 @@ const TOOLS = [
           description:
             "Agent to ask if the assignee gets blocked. Shown in the agent's task prompt.",
           enum: registryChoices("consulted"),
+        },
+        informed: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Notification targets to inform on review/blocked/done transitions. Format: telegram:<chatId> or telegram:<accountId>:<chatId>.",
         },
       },
       required: ["title", "task"],
@@ -177,6 +249,7 @@ function executeDelegateTool(args) {
     assignee: args.assignee || null,
     reviewer: args.reviewer || null,
     consulted: args.consulted || null,
+    informed: normalizeInformed(args.informed),
     dependencies: [],
     subtasks: [],
     metadata: {
@@ -201,6 +274,7 @@ function executeDelegateTool(args) {
     status: "pending",
     assignee: newTask.assignee,
     priority: newTask.priority,
+    informed: newTask.informed,
     message: newTask.assignee
       ? `Task T${newTask.id} created. The executor will dispatch ${newTask.assignee} automatically.`
       : `Task T${newTask.id} created (unassigned). Assign an agent to dispatch.`,
@@ -357,4 +431,4 @@ rl.on("close", () => {
   process.exit(0);
 });
 
-process.stderr.write("[mcp-server] OpenClaw MCP server started (v3 — delegate + report_incident)\n");
+process.stderr.write("[mcp-server] OpenClaw MCP server started (v4 — delegate+informed + report_incident)\n");

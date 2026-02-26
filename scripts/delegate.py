@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -63,6 +64,78 @@ def _save_atomic(data: dict | list) -> None:
     tmp.rename(TASKS_JSON)
 
 
+def _parse_telegram_informed_from_session_key(session_key: str | None) -> str | None:
+    if not session_key:
+        return None
+    parts = [p.strip() for p in str(session_key).split(":")]
+    lowered = [p.lower() for p in parts]
+    if "telegram" not in lowered:
+        return None
+
+    idx = lowered.index("telegram")
+    scope = lowered[idx + 1] if idx + 1 < len(lowered) else ""
+    if scope in {"direct", "group"}:
+        target = ":".join(parts[idx + 2:]).strip()
+        return f"telegram:{target}" if target else None
+
+    account_id = parts[idx + 1] if idx + 1 < len(parts) else ""
+    nested_scope = lowered[idx + 2] if idx + 2 < len(lowered) else ""
+    if account_id and nested_scope in {"direct", "group"}:
+        target = ":".join(parts[idx + 3:]).strip()
+        return f"telegram:{account_id}:{target}" if target else None
+
+    return None
+
+
+def _default_informed_targets() -> list[str]:
+    out: list[str] = []
+    raw = os.getenv("OPENCLAW_DELEGATE_INFORMED", "") or os.getenv("OPENCLAW_INFORMED", "")
+    if raw:
+        for chunk in raw.split(","):
+            token = chunk.strip()
+            if token:
+                out.append(token)
+
+    inferred = _parse_telegram_informed_from_session_key(
+        os.getenv("OPENCLAW_SESSION_KEY", "") or os.getenv("SESSION_KEY", "")
+    )
+    if inferred:
+        out.append(inferred)
+
+    seen: set[str] = set()
+    deduped: list[str] = []
+    for item in out:
+        if item in seen:
+            continue
+        seen.add(item)
+        deduped.append(item)
+    return deduped
+
+
+def _normalize_informed(values: list[str] | None) -> list[str]:
+    raw_values = values or []
+    out: list[str] = []
+    for value in raw_values:
+        if not isinstance(value, str):
+            continue
+        for chunk in value.split(","):
+            token = chunk.strip()
+            if token:
+                out.append(token)
+
+    if not out:
+        out = _default_informed_targets()
+
+    seen: set[str] = set()
+    deduped: list[str] = []
+    for item in out:
+        if item in seen:
+            continue
+        seen.add(item)
+        deduped.append(item)
+    return deduped
+
+
 def delegate(
     title: str,
     task: str,
@@ -70,6 +143,7 @@ def delegate(
     priority: str = "medium",
     reviewer: str | None = None,
     consulted: str | None = None,
+    informed: list[str] | None = None,
 ) -> dict:
     data, tasks = load_tasks()
     max_id = max((int(t.get("id", 0)) for t in tasks), default=0)
@@ -84,6 +158,7 @@ def delegate(
         "assignee": assignee,
         "reviewer": reviewer,
         "consulted": consulted,
+        "informed": _normalize_informed(informed),
         "dependencies": [],
         "subtasks": [],
         "metadata": {
@@ -111,6 +186,7 @@ def delegate(
         "status": "pending",
         "assignee": assignee,
         "priority": priority,
+        "informed": new_task["informed"],
         "message": msg,
     }
 
@@ -141,6 +217,16 @@ def main() -> int:
         "--consulted", choices=consulted, default=None,
         help=f"Agent to ask if assignee gets blocked: {', '.join(consulted)}",
     )
+    ap.add_argument(
+        "--informed",
+        action="append",
+        default=[],
+        help=(
+            "Notification target(s) to inform on review/blocked/done. "
+            "Repeat or use comma-separated values. "
+            "Examples: telegram:1129753305, telegram:ceo:-1003747485194"
+        ),
+    )
     args = ap.parse_args()
 
     result = delegate(
@@ -150,6 +236,7 @@ def main() -> int:
         priority=args.priority,
         reviewer=args.reviewer,
         consulted=args.consulted,
+        informed=args.informed,
     )
     print(json.dumps(result, indent=2))
     return 0

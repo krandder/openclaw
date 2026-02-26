@@ -145,6 +145,9 @@ function buildWorkPrompt(task) {
   if (task.assignee) lines.push(`**Assignee:** ${task.assignee} (you)`);
   if (task.reviewer) lines.push(`**Reviewer:** ${task.reviewer}`);
   if (task.consulted) lines.push(`**Consulted:** ${task.consulted} (ask if blocked)`);
+  if (Array.isArray(task.informed) && task.informed.length > 0) {
+    lines.push(`**Informed:** ${task.informed.join(", ")}`);
+  }
 
   lines.push("");
   lines.push("## Task Description");
