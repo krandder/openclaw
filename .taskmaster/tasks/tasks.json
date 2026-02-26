@@ -13922,14 +13922,14 @@
           "lastUpdatedAt": "2026-02-26T05:42:00Z",
           "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T05:41:13.778Z",
+        "updatedAt": "2026-02-26T05:42:19.702Z",
         "evidence": "T600 META-5 orchestration completed. Spawned 10 high-priority child tasks in TaskMaster: T691-T700, covering full Landing Hub scope (narrative/conversion goals, product cards/status badges, dynamic network/system indicators, deep-linking to live destinations, how-it-works lifecycle visual, trust layer disclosures, SEO/structured metadata, funnel analytics, localization hooks, and content-ops process). Added orchestration plan at docs/ops/futarchy-web-redo/meta5/t600-meta5-landing-hub-plan.md with execution waves (A-C), guardrails, and completion criteria. Verify by checking tasks T691-T700 and reading the plan doc."
       },
       {
         "id": 601,
         "title": "META-6: Data Plane & Indexing Reliability",
         "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: charts and proposal data are deterministic, fast, and recoverable.\n\nSpawned tasks:\n1. Unify endpoint contract across charts/subgraph/checkpoint consumers.\n2. Define canonical IDs and chain-prefix handling in one adapter.\n3. Add health probes for registry and candles services.\n4. Build stale-data detection and UI warnings.\n5. Build fallback provider chain (checkpoint -> subgraph -> rpc).\n6. Normalize candle data for chart consistency.\n7. Build data QA checks for pool classification.\n8. Implement backfill and replay scripts for indexing gaps.\n9. Add data versioning and schema migration policy.\n10. Add synthetic tests against known proposal fixtures.\n11. Add per-chain latency/error dashboards.\n12. Add on-call runbook for indexer incidents.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
-        "status": "pending",
+        "status": "review",
         "priority": "high",
         "assignee": "orchestrator",
         "reviewer": "hermes",
@@ -13943,8 +13943,28 @@
           "createdAt": "2026-02-26T05:27:11Z",
           "createdBy": "codex",
           "label": "T601",
-          "program": "futarchy-web-redo"
-        }
+          "program": "futarchy-web-redo",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:42:38.920Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "2922542d-c6c8-482f-8533-b8b36a03fa92",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:42:38.810Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:42:38.810Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:43:37Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:42:38.920Z",
+        "evidence": "T601 META-6 orchestration completed. Spawned 12 high-priority child tasks in TaskMaster: T701-T712, covering full Data Plane & Indexing Reliability scope (unified endpoint contract, canonical IDs/chain prefixes, registry+candles health probes, stale-data detection/UI warnings, fallback provider chain, candle normalization, pool classification QA, indexing backfill/replay scripts, data versioning/schema policy, synthetic fixture tests, per-chain latency/error dashboards, and on-call runbook). Added orchestration plan at docs/ops/futarchy-web-redo/meta6/t601-meta6-data-plane-indexing-reliability-plan.md with execution waves (A-C), guardrails, and completion criteria. Verify by checking tasks T701-T712 and reading the plan doc."
       },
       {
         "id": 602,
@@ -14643,7 +14663,7 @@
         "id": 635,
         "title": "T617-IMPL-01: Implement recovery breaker state engine (per action class)",
         "description": "Implement recovery breaker state engine with per-action-class CLOSED/OPEN/HALF_OPEN logic and safe-mode precedence from docs/ops/recovery/circuit-breaker-policy.md.\n\nParent: T617\nPriority rationale: core safety guardrail for preventing flapping.\n\nAcceptance tests:\n- per-action-class transition tests for threshold-driven OPEN\n- OPEN timeout to HALF_OPEN, single-probe enforcement\n- probe success closes, probe failure re-opens\n- safe mode blocks execution-affecting actions even when CLOSED\n- configurable windows/thresholds validated with deterministic fixtures.",
-        "status": "in-progress",
+        "status": "review",
         "priority": "critical",
         "assignee": "coder",
         "reviewer": "hermes",
@@ -14670,15 +14690,18 @@
             "provider": "openai-codex",
             "model": "gpt-5.3-codex",
             "at": "2026-02-26T05:39:59.370Z"
-          }
+          },
+          "lastUpdatedAt": "2026-02-26T05:42:40Z",
+          "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T05:39:59.573Z"
+        "updatedAt": "2026-02-26T05:43:01.766Z",
+        "evidence": "Implemented T635 recovery breaker engine in scripts/recovery_guard.py with per-action-class CLOSED/OPEN/HALF_OPEN state machine and safe-mode precedence per docs/ops/recovery/circuit-breaker-policy.md. Added deterministic configurable controls: cooldown-sec, retry-budget, open-sec, failure-threshold/failure-window-sec, attempt-threshold/attempt-window-sec, min-success-rate, and execution-affecting class mode. Added global safe mode controls via new CLI command set-safe-mode and enforced blocking for execution-affecting classes even when class breaker is CLOSED. Implemented threshold-driven OPEN transitions, OPEN timeout to HALF_OPEN, single half-open probe enforcement, probe success -> CLOSED, probe failure -> OPEN. Updated deterministic acceptance fixtures in scripts/tests/test_recovery_guard.py (6 tests): threshold OPEN, OPEN->HALF_OPEN probe gate, success close/failure reopen, safe-mode precedence, and configurable threshold/window fixtures. Added implementation doc docs/ops/recovery/t635-breaker-engine.md. Verification: python3 -m py_compile scripts/recovery_guard.py; python3 -m unittest -q scripts/tests/test_recovery_guard.py (Ran 6 tests, OK); safe-mode CLI fixture produced safe_mode_gateway_allow=False reason=safe_mode_active and safe_mode_exporter_allow=True."
       },
       {
         "id": 636,
         "title": "T617-IMPL-02: Enforce recovery audit sink (TASK_LOG + incident) fail-closed",
         "description": "Implement mandatory recovery audit sink so all automated/manual recovery actions write TASK_LOG + incident record; if either write fails, action must abort (fail-closed).\n\nParent: T617\n\nAcceptance tests:\n- successful action writes both audit sinks\n- simulated TASK_LOG failure aborts action and emits error path\n- simulated incident failure aborts action and emits fallback diagnostics\n- no unaudited recovery action can complete.",
-        "status": "pending",
+        "status": "in-progress",
         "priority": "critical",
         "assignee": "coder",
         "reviewer": "hermes",
@@ -14689,8 +14712,25 @@
         "metadata": {
           "createdAt": "2026-02-26T05:33:32Z",
           "createdBy": "delegate",
-          "label": "T636"
-        }
+          "label": "T636",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:43:09.151Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "cecd4657-eede-4577-bb3d-a848e58949e7",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:43:09.025Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:43:09.025Z"
+          }
+        },
+        "updatedAt": "2026-02-26T05:43:09.151Z"
       },
       {
         "id": 637,
@@ -15842,6 +15882,222 @@
           "createdAt": "2026-02-26T05:41:45Z",
           "createdBy": "delegate",
           "label": "T700"
+        }
+      },
+      {
+        "id": 701,
+        "title": "WEBREDO-M6-01: Unify endpoint contract across charts/subgraph/checkpoint",
+        "description": "Define unified endpoint contract consumed by charts/subgraph/checkpoint clients with deterministic response semantics.\n\nParent: T601 META-6\nSource: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/unified-endpoint-contract-spec.md\n\nAcceptance:\n- canonical request/response schema\n- version compatibility strategy\n- explicit error/staleness signaling fields.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:15Z",
+          "createdBy": "delegate",
+          "label": "T701"
+        }
+      },
+      {
+        "id": 702,
+        "title": "WEBREDO-M6-02: Canonical IDs + chain-prefix adapter",
+        "description": "Define canonical ID model and chain-prefix handling in shared adapter.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/canonical-ids-chain-prefix-adapter-spec.md\n\nAcceptance:\n- normalized ID schema across data sources\n- collision prevention rules\n- migration mapping from legacy IDs.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:15Z",
+          "createdBy": "delegate",
+          "label": "T702"
+        }
+      },
+      {
+        "id": 703,
+        "title": "WEBREDO-M6-03: Health probes for registry and candles services",
+        "description": "Specify health probes and SLO checks for registry and candles services.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/registry-candles-health-probes-spec.md\n\nAcceptance:\n- probe endpoints and thresholds\n- degraded-state policy\n- alerting/escalation hooks.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:16Z",
+          "createdBy": "delegate",
+          "label": "T703"
+        }
+      },
+      {
+        "id": 704,
+        "title": "WEBREDO-M6-04: Stale-data detection + UI warnings",
+        "description": "Define stale-data detection logic and user-facing warning behavior across affected surfaces.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/stale-data-detection-ui-warning-spec.md\n\nAcceptance:\n- staleness thresholds by data type\n- warning UX states and severity levels\n- suppression/acknowledgement policy.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:16Z",
+          "createdBy": "delegate",
+          "label": "T704"
+        }
+      },
+      {
+        "id": 705,
+        "title": "WEBREDO-M6-05: Fallback provider chain (checkpoint->subgraph->rpc)",
+        "description": "Specify fallback provider chain and switch policy from checkpoint to subgraph to rpc.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/fallback-provider-chain-spec.md\n\nAcceptance:\n- deterministic failover order + conditions\n- retry/cooldown policy\n- rollback criteria when fallback quality degrades.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:17Z",
+          "createdBy": "delegate",
+          "label": "T705"
+        }
+      },
+      {
+        "id": 706,
+        "title": "WEBREDO-M6-06: Candle normalization for chart consistency",
+        "description": "Define candle normalization rules ensuring chart consistency across providers/timeframes.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/candle-normalization-spec.md\n\nAcceptance:\n- canonical candle schema and timezone handling\n- gap/duplicate correction policy\n- validation fixtures for axis stability.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:17Z",
+          "createdBy": "delegate",
+          "label": "T706"
+        }
+      },
+      {
+        "id": 707,
+        "title": "WEBREDO-M6-07: Data QA checks for pool classification",
+        "description": "Specify data QA checks for pool classification correctness and anomaly detection.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/pool-classification-qa-spec.md\n\nAcceptance:\n- classification rules and edge-case tests\n- anomaly score criteria\n- triage workflow for mismatches.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:17Z",
+          "createdBy": "delegate",
+          "label": "T707"
+        }
+      },
+      {
+        "id": 708,
+        "title": "WEBREDO-M6-08: Backfill and replay scripts for indexing gaps",
+        "description": "Define backfill/replay script requirements for recovering indexing gaps deterministically.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/backfill-replay-scripts-spec.md\n\nAcceptance:\n- replay window controls and idempotency rules\n- integrity verification after replay\n- operator safety checks and rollback.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:18Z",
+          "createdBy": "delegate",
+          "label": "T708"
+        }
+      },
+      {
+        "id": 709,
+        "title": "WEBREDO-M6-09: Data versioning + schema migration policy",
+        "description": "Define versioning and schema migration policy for data-plane contracts.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/data-versioning-schema-migration-policy.md\n\nAcceptance:\n- schema evolution rules and compatibility windows\n- migration rollout strategy\n- deprecation governance and communication.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:18Z",
+          "createdBy": "delegate",
+          "label": "T709"
+        }
+      },
+      {
+        "id": 710,
+        "title": "WEBREDO-M6-10: Synthetic tests with known proposal fixtures",
+        "description": "Specify synthetic test suite against known proposal fixtures for deterministic regression detection.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/synthetic-fixture-tests-spec.md\n\nAcceptance:\n- fixture catalog and expected outputs\n- deterministic pass/fail criteria\n- CI gating recommendations.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:18Z",
+          "createdBy": "delegate",
+          "label": "T710"
+        }
+      },
+      {
+        "id": 711,
+        "title": "WEBREDO-M6-11: Per-chain latency/error dashboards",
+        "description": "Define per-chain latency and error dashboard requirements for data-plane observability.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/per-chain-latency-error-dashboard-spec.md\n\nAcceptance:\n- core metrics and cardinality limits\n- alert thresholds and burn-rate signals\n- operator drill-down paths.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:19Z",
+          "createdBy": "delegate",
+          "label": "T711"
+        }
+      },
+      {
+        "id": 712,
+        "title": "WEBREDO-M6-12: On-call runbook for indexer incidents",
+        "description": "Produce on-call runbook specification for indexer/data-plane incidents and recoveries.\n\nParent: T601 META-6\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta6/indexer-incident-runbook-spec.md\n\nAcceptance:\n- incident classification and response playbooks\n- escalation ownership matrix\n- post-incident verification and closure checklist.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:43:19Z",
+          "createdBy": "delegate",
+          "label": "T712"
         }
       }
     ]
