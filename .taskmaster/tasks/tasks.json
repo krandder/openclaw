@@ -13879,14 +13879,14 @@
           "lastUpdatedAt": "2026-02-26T05:40:43Z",
           "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T05:39:29.514Z",
+        "updatedAt": "2026-02-26T05:41:05.417Z",
         "evidence": "T599 META-4 orchestration completed. Spawned 20 high-priority child tasks in TaskMaster: T671-T690, covering full markets redo scope (lean IA, list/detail surfaces, chart stack, deterministic quote engine, slippage/min-received, simulation/reconciliation, non-custodial tx flow, approvals state machine, Safe compatibility, chain/RPC failover, market status correctness, closed-market redesign, history/PnL, liquidity guardrails, advanced helpers, latency/loading strategy, chart correctness fixes, mobile/tablet adaptation, and production hardening + kill-switches). Added orchestration plan at docs/ops/futarchy-web-redo/meta4/t599-meta4-markets-lean-terminal-plan.md with execution waves (A-D), guardrails, and completion criteria. Verify by checking tasks T671-T690 and reading the plan doc."
       },
       {
         "id": 600,
         "title": "META-5: Landing Hub (`futarchy.ai`)",
         "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: single entrypoint routing users to Townhall, FAO, and Markets with clear intent paths.\n\nSpawned tasks:\n1. Define landing narrative and conversion goals.\n2. Build product cards for Townhall / FAO / Markets with status badges.\n3. Implement dynamic “network/system status” indicators.\n4. Add deep-linking to key live markets and proposals.\n5. Add “How it works” with governance lifecycle visual.\n6. Add trust layer: audits, docs, code links, risk disclosures.\n7. Add SEO strategy and structured metadata.\n8. Add analytics events for source -> destination funnels.\n9. Add localization hooks for future language expansion.\n10. Add content ops process for announcements/changelog.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
-        "status": "pending",
+        "status": "review",
         "priority": "high",
         "assignee": "orchestrator",
         "reviewer": "hermes",
@@ -13902,8 +13902,28 @@
           "createdAt": "2026-02-26T05:27:11Z",
           "createdBy": "codex",
           "label": "T600",
-          "program": "futarchy-web-redo"
-        }
+          "program": "futarchy-web-redo",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:41:13.778Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "fe3a5438-1516-4ce1-b114-d20161769b20",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:41:13.698Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:41:13.698Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:42:00Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:41:13.778Z",
+        "evidence": "T600 META-5 orchestration completed. Spawned 10 high-priority child tasks in TaskMaster: T691-T700, covering full Landing Hub scope (narrative/conversion goals, product cards/status badges, dynamic network/system indicators, deep-linking to live destinations, how-it-works lifecycle visual, trust layer disclosures, SEO/structured metadata, funnel analytics, localization hooks, and content-ops process). Added orchestration plan at docs/ops/futarchy-web-redo/meta5/t600-meta5-landing-hub-plan.md with execution waves (A-C), guardrails, and completion criteria. Verify by checking tasks T691-T700 and reading the plan doc."
       },
       {
         "id": 601,
@@ -15642,6 +15662,186 @@
           "createdAt": "2026-02-26T05:40:23Z",
           "createdBy": "delegate",
           "label": "T690"
+        }
+      },
+      {
+        "id": 691,
+        "title": "WEBREDO-M5-01: Landing narrative + conversion goals",
+        "description": "Define futarchy.ai landing narrative and conversion goals for routing users to Townhall, FAO, and Markets.\n\nParent: T600 META-5\nSource: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta5/landing-narrative-conversion-goals.md\n\nAcceptance:\n- target personas and intents mapped\n- primary/secondary conversion funnels defined\n- measurable KPI proposals included.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:41:44Z",
+          "createdBy": "delegate",
+          "label": "T691"
+        }
+      },
+      {
+        "id": 692,
+        "title": "WEBREDO-M5-02: Product cards + status badges",
+        "description": "Specify product cards for Townhall/FAO/Markets with consistent status badge semantics.\n\nParent: T600 META-5\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta5/product-cards-status-badges-spec.md\n\nAcceptance:\n- card data contract and badge taxonomy\n- loading/error/degraded states\n- accessibility + mobile requirements.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:41:44Z",
+          "createdBy": "delegate",
+          "label": "T692"
+        }
+      },
+      {
+        "id": 693,
+        "title": "WEBREDO-M5-03: Dynamic network/system status indicators",
+        "description": "Define dynamic network/system status indicators for landing hub with reliable source precedence.\n\nParent: T600 META-5\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta5/network-system-status-indicators-spec.md\n\nAcceptance:\n- status source hierarchy and refresh intervals\n- stale/failure behavior and user messaging\n- incident escalation hooks.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:41:45Z",
+          "createdBy": "delegate",
+          "label": "T693"
+        }
+      },
+      {
+        "id": 694,
+        "title": "WEBREDO-M5-04: Deep-linking to live markets and proposals",
+        "description": "Specify deep-linking strategy from landing to key live markets/proposals with intent-preserving context.\n\nParent: T600 META-5\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta5/deep-linking-live-destinations-spec.md\n\nAcceptance:\n- route contract + context payload schema\n- fallback behavior for unavailable targets\n- telemetry attribution requirements.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:41:45Z",
+          "createdBy": "delegate",
+          "label": "T694"
+        }
+      },
+      {
+        "id": 695,
+        "title": "WEBREDO-M5-05: How-it-works governance lifecycle visual",
+        "description": "Define “How it works” section and governance lifecycle visual model.\n\nParent: T600 META-5\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta5/how-it-works-lifecycle-visual-spec.md\n\nAcceptance:\n- lifecycle steps align with Townhall states\n- copy + visual constraints for clarity\n- update process when governance mechanics change.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:41:45Z",
+          "createdBy": "delegate",
+          "label": "T695"
+        }
+      },
+      {
+        "id": 696,
+        "title": "WEBREDO-M5-06: Trust layer (audits/docs/code/risk disclosures)",
+        "description": "Specify trust layer modules linking audits/docs/code and risk disclosures on landing hub.\n\nParent: T600 META-5\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta5/trust-layer-spec.md\n\nAcceptance:\n- trust artifact categories and display rules\n- stale/missing artifact handling\n- legal/risk disclosure placement policy.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:41:45Z",
+          "createdBy": "delegate",
+          "label": "T696"
+        }
+      },
+      {
+        "id": 697,
+        "title": "WEBREDO-M5-07: SEO strategy + structured metadata",
+        "description": "Define SEO strategy and structured metadata schema for futarchy.ai landing hub.\n\nParent: T600 META-5\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta5/seo-structured-metadata-strategy.md\n\nAcceptance:\n- canonical URL/indexing policy\n- metadata schema and validation plan\n- performance + SEO monitoring metrics.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:41:45Z",
+          "createdBy": "delegate",
+          "label": "T697"
+        }
+      },
+      {
+        "id": 698,
+        "title": "WEBREDO-M5-08: Analytics source->destination funnels",
+        "description": "Specify analytics event model for source-to-destination funnels from landing to product surfaces.\n\nParent: T600 META-5\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta5/analytics-funnel-events-spec.md\n\nAcceptance:\n- event taxonomy and naming conventions\n- privacy/redaction constraints\n- KPI dashboards and attribution logic.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:41:45Z",
+          "createdBy": "delegate",
+          "label": "T698"
+        }
+      },
+      {
+        "id": 699,
+        "title": "WEBREDO-M5-09: Localization hooks for future language expansion",
+        "description": "Define localization hooks and content architecture for future language support on landing hub.\n\nParent: T600 META-5\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta5/localization-hooks-strategy.md\n\nAcceptance:\n- translation key strategy and fallback locale behavior\n- plural/number/date formatting hooks\n- governance workflow for copy updates.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:41:45Z",
+          "createdBy": "delegate",
+          "label": "T699"
+        }
+      },
+      {
+        "id": 700,
+        "title": "WEBREDO-M5-10: Content ops process for announcements/changelog",
+        "description": "Define content operations process for announcements/changelog updates on landing hub.\n\nParent: T600 META-5\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta5/content-ops-announcements-changelog.md\n\nAcceptance:\n- ownership and approval workflow\n- publish cadence + rollback/edit policy\n- template/checklist for release communications.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:41:45Z",
+          "createdBy": "delegate",
+          "label": "T700"
         }
       }
     ]
