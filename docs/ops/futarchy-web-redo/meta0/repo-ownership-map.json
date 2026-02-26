@@ -1,0 +1,255 @@
+{
+  "meta": {
+    "taskId": "T604",
+    "generatedAtUtc": "2026-02-26T05:29:00Z",
+    "sourcePlan": "/tmp/futarchy-web-redo-epic-meta-tasks.md",
+    "scope": [
+      "futarchy-fi/FAO",
+      "futarchy-fi/interface",
+      "futarchy-fi/futarchy-web",
+      "futarchy-fi/fao_interface",
+      "futarchy-fi/futarchy-charts",
+      "futarchy-fi/futarchy-subgraphs",
+      "futarchy-fi/futarchy-orchestrator"
+    ]
+  },
+  "repos": [
+    {
+      "repo": "futarchy-fi/FAO",
+      "boundary": ["contracts"],
+      "purpose": "Core FAO smart contracts: token, sale/treasury/ragequit, liquidity manager, proposal source, adapters.",
+      "runtimeCriticality": "high",
+      "currentOwner": {
+        "org": "futarchy-fi",
+        "maintainer": "Kelvin Santos",
+        "ownershipConfidence": "medium"
+      },
+      "deploymentCoupling": {
+        "coupledTo": ["fao.futarchy.ai", "townhall.futarchy.ai", "markets.futarchy.ai", "futarchy-fi/futarchy-orchestrator"],
+        "notes": "On-chain contracts are upstream dependency for all trading/governance surfaces."
+      },
+      "migrationRelevance": "critical",
+      "ownershipGap": true,
+      "ownershipGapReason": "No CODEOWNERS/MAINTAINERS file; maintainer inferred from latest commit activity only.",
+      "keyRisks": [
+        "Contract-level changes without explicit ownership gate can break all downstream apps.",
+        "Upgrade/deploy sequencing risk if contract and frontend owners are not synchronized."
+      ],
+      "mitigations": [
+        "Create CODEOWNERS + release-approver policy for contracts.",
+        "Require orchestrator-driven preflight + post-deploy verification checklist."
+      ],
+      "evidence": {
+        "remote": "https://github.com/futarchy-fi/FAO.git",
+        "lastCommit": "ee0c30df6d2e8a56de67da35f7862a15974316ed",
+        "lastCommitAuthor": "Kelvin Santos"
+      }
+    },
+    {
+      "repo": "futarchy-fi/interface",
+      "boundary": ["frontend"],
+      "purpose": "Legacy/public market frontend currently tied to app.futarchy.fi lineage.",
+      "runtimeCriticality": "high",
+      "currentOwner": {
+        "org": "futarchy-fi",
+        "maintainer": "yohan",
+        "ownershipConfidence": "low"
+      },
+      "deploymentCoupling": {
+        "coupledTo": ["app.futarchy.fi", "futarchy-fi/futarchy-charts", "futarchy-fi/futarchy-subgraphs", "futarchy-fi/FAO"],
+        "notes": "User-facing runtime depends on market data/indexers and contract addresses."
+      },
+      "migrationRelevance": "high",
+      "ownershipGap": true,
+      "ownershipGapReason": "No explicit owner assignment; active maintainer inferred from commit history.",
+      "keyRisks": [
+        "Unclear ownership can stall deprecation/cutover decisions to new markets surface.",
+        "Bug backlog may remain unresolved if migration responsibilities are split informally."
+      ],
+      "mitigations": [
+        "Name a single migration DRI for interface retirement path.",
+        "Mirror unresolved issue backlog into META-4 board with explicit assignees."
+      ],
+      "evidence": {
+        "remote": "https://github.com/futarchy-fi/interface.git",
+        "lastCommit": "46b45d4a0659e63cfc0a1f68dcfca90d131dfa10",
+        "lastCommitAuthor": "yohan"
+      }
+    },
+    {
+      "repo": "futarchy-fi/futarchy-web",
+      "boundary": ["frontend"],
+      "purpose": "Primary app lineage for current Futarchy web flows and unresolved product backlog.",
+      "runtimeCriticality": "high",
+      "currentOwner": {
+        "org": "futarchy-fi",
+        "maintainer": "nicscl",
+        "ownershipConfidence": "medium"
+      },
+      "deploymentCoupling": {
+        "coupledTo": ["app.futarchy.fi", "futarchy-fi/futarchy-charts", "futarchy-fi/futarchy-subgraphs", "futarchy-fi/FAO"],
+        "notes": "Directly coupled to production market UI behavior and data plane dependencies."
+      },
+      "migrationRelevance": "critical",
+      "ownershipGap": true,
+      "ownershipGapReason": "No formal ownership file; current maintainer inferred from recent commits/issues activity.",
+      "keyRisks": [
+        "Ambiguous overlap with interface repo can duplicate fixes during migration.",
+        "Critical UI behavior may diverge without a canonical owner per feature area."
+      ],
+      "mitigations": [
+        "Declare futarchy-web as canonical source during redo transition window.",
+        "Tag per-module owner matrix (routing, trade flow, charts, wallet) in repo docs."
+      ],
+      "evidence": {
+        "remote": "https://github.com/futarchy-fi/futarchy-web.git",
+        "lastCommit": "1b6844b0d019a819889decd53516729fdf1147ba",
+        "lastCommitAuthor": "nicscl"
+      }
+    },
+    {
+      "repo": "futarchy-fi/fao_interface",
+      "boundary": ["frontend"],
+      "purpose": "FAO-specific Next.js app candidate for fao.futarchy.ai surface.",
+      "runtimeCriticality": "medium",
+      "currentOwner": {
+        "org": "futarchy-fi",
+        "maintainer": "Yohan Farias",
+        "ownershipConfidence": "low"
+      },
+      "deploymentCoupling": {
+        "coupledTo": ["fao.futarchy.ai", "futarchy-fi/FAO", "futarchy-fi/futarchy-subgraphs"],
+        "notes": "Likely FAO portal surface; currently appears scaffolded with limited explicit ops docs."
+      },
+      "migrationRelevance": "high",
+      "ownershipGap": true,
+      "ownershipGapReason": "No explicit ownership policy + minimal operational documentation in repo root.",
+      "keyRisks": [
+        "Potentially incomplete readiness criteria for production cutover.",
+        "Ownership ambiguity between FAO contracts team and frontend team."
+      ],
+      "mitigations": [
+        "Define FAO frontend owner and backup owner before launch plan lock.",
+        "Add runbook/README sections for env, deployment, rollback."
+      ],
+      "evidence": {
+        "remote": "https://github.com/futarchy-fi/fao_interface.git",
+        "lastCommit": "7e79e83ddf8a518966a1a9af8dee1ba2faa2b949",
+        "lastCommitAuthor": "Yohan Farias"
+      }
+    },
+    {
+      "repo": "futarchy-fi/futarchy-charts",
+      "boundary": ["data", "infra"],
+      "purpose": "Market data API + library layer (registry/candles adapters, cache/warmer, checkpoint integration).",
+      "runtimeCriticality": "high",
+      "currentOwner": {
+        "org": "futarchy-fi",
+        "maintainer": "nicscl",
+        "ownershipConfidence": "medium"
+      },
+      "deploymentCoupling": {
+        "coupledTo": ["markets.futarchy.ai", "townhall.futarchy.ai", "futarchy-fi/futarchy-subgraphs"],
+        "notes": "Provides low-latency data to frontends; tightly coupled to checkpoint/subgraph endpoint health."
+      },
+      "migrationRelevance": "critical",
+      "ownershipGap": true,
+      "ownershipGapReason": "No formal on-call/owner metadata despite runtime-critical data role.",
+      "keyRisks": [
+        "Data outages or stale candles can block market UX and trust.",
+        "Endpoint/auth coupling may break at cutover without owner-run migration checklist."
+      ],
+      "mitigations": [
+        "Assign data-plane DRI and secondary on-call for charts API.",
+        "Add SLOs + failover runbook linked to META-6 tasks."
+      ],
+      "evidence": {
+        "remote": "https://github.com/futarchy-fi/futarchy-charts.git",
+        "lastCommit": "d20865b65b9f1de42d5e731743f47bce70603190",
+        "lastCommitAuthor": "nicscl"
+      }
+    },
+    {
+      "repo": "futarchy-fi/futarchy-subgraphs",
+      "boundary": ["data", "infra"],
+      "purpose": "Checkpoint/subgraph indexing stack for proposals, pools, swaps, OHLCV candles, metadata.",
+      "runtimeCriticality": "high",
+      "currentOwner": {
+        "org": "futarchy-fi",
+        "maintainer": "arthy-lima-developer",
+        "ownershipConfidence": "low"
+      },
+      "deploymentCoupling": {
+        "coupledTo": ["futarchy-fi/futarchy-charts", "markets.futarchy.ai", "townhall.futarchy.ai", "fao.futarchy.ai"],
+        "notes": "Primary indexing backbone consumed by charts and frontends for live state/timeline data."
+      },
+      "migrationRelevance": "critical",
+      "ownershipGap": true,
+      "ownershipGapReason": "No maintainer manifest despite operating production data services and Dockerized indexers.",
+      "keyRisks": [
+        "Indexer lag or schema drift can silently corrupt downstream UX/state.",
+        "No explicit owner increases MTTR for chain/RPC/index failures."
+      ],
+      "mitigations": [
+        "Establish data-indexing owner rotation with escalation contacts.",
+        "Version schema contracts and add smoke checks gating releases."
+      ],
+      "evidence": {
+        "remote": "https://github.com/futarchy-fi/futarchy-subgraphs.git",
+        "lastCommit": "deb439476123910da407c90ecfb531b9266e4d7c",
+        "lastCommitAuthor": "arthy-lima-developer"
+      }
+    },
+    {
+      "repo": "futarchy-fi/futarchy-orchestrator",
+      "boundary": ["contracts", "infra"],
+      "purpose": "Deployment/orchestration tooling for Futarchy factory/aggregator stack and canonical address lifecycle.",
+      "runtimeCriticality": "medium",
+      "currentOwner": {
+        "org": "futarchy-fi",
+        "maintainer": "krandder",
+        "ownershipConfidence": "low"
+      },
+      "deploymentCoupling": {
+        "coupledTo": ["futarchy-fi/FAO", "markets.futarchy.ai", "townhall.futarchy.ai", "fao.futarchy.ai"],
+        "notes": "Release/deploy control plane; errors can misconfigure all downstream environments."
+      },
+      "migrationRelevance": "high",
+      "ownershipGap": true,
+      "ownershipGapReason": "No release-owner declaration for deployment scripts and canonical address updates.",
+      "keyRisks": [
+        "Misconfigured deployments or stale env addresses across apps.",
+        "No clear approver for production deploys increases change risk."
+      ],
+      "mitigations": [
+        "Define deploy approver matrix and signed release checklist.",
+        "Centralize canonical addresses in one versioned registry consumed by apps."
+      ],
+      "evidence": {
+        "remote": "https://github.com/futarchy-fi/futarchy-orchestrator.git",
+        "lastCommit": "73188cd7e105f5fa1a91d0582a9aeb88bb6de98c",
+        "lastCommitAuthor": "krandder"
+      }
+    }
+  ],
+  "programRisks": [
+    {
+      "id": "OWN-001",
+      "risk": "All seven repos lack explicit ownership metadata (CODEOWNERS/MAINTAINERS).",
+      "impact": "Accountability gaps during migration and incident response.",
+      "mitigation": "Adopt org-wide owner manifest standard before META-0 scope freeze exit."
+    },
+    {
+      "id": "OWN-002",
+      "risk": "Dual-frontend overlap (interface + futarchy-web + fao_interface) risks duplicated or conflicting migration work.",
+      "impact": "Schedule slips and regression risk at cutover.",
+      "mitigation": "Freeze canonical frontend per target subdomain and map deprecation timeline."
+    },
+    {
+      "id": "OWN-003",
+      "risk": "Data-plane repos are runtime critical but have no named on-call owner.",
+      "impact": "Higher MTTR for indexer/data outages.",
+      "mitigation": "Assign data-plane DRI + backup and publish on-call/runbook links in repo docs."
+    }
+  ]
+}
