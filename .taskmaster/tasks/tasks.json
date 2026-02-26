@@ -13963,14 +13963,14 @@
           "lastUpdatedAt": "2026-02-26T05:43:37Z",
           "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T05:42:38.920Z",
+        "updatedAt": "2026-02-26T05:43:52.938Z",
         "evidence": "T601 META-6 orchestration completed. Spawned 12 high-priority child tasks in TaskMaster: T701-T712, covering full Data Plane & Indexing Reliability scope (unified endpoint contract, canonical IDs/chain prefixes, registry+candles health probes, stale-data detection/UI warnings, fallback provider chain, candle normalization, pool classification QA, indexing backfill/replay scripts, data versioning/schema policy, synthetic fixture tests, per-chain latency/error dashboards, and on-call runbook). Added orchestration plan at docs/ops/futarchy-web-redo/meta6/t601-meta6-data-plane-indexing-reliability-plan.md with execution waves (A-C), guardrails, and completion criteria. Verify by checking tasks T701-T712 and reading the plan doc."
       },
       {
         "id": 602,
         "title": "META-7: Security, Compliance, and Guardrails",
         "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: reduce operational and product risk before scale.\n\nSpawned tasks:\n1. Threat model all write paths (proposal creation, trade, resolution).\n2. Validate signer permissions and role gates per action.\n3. Add front-end transaction intent verification layer.\n4. Add anti-phishing UI patterns for signature prompts.\n5. Add CSP, frame-ancestor, and Safe embedding policies.\n6. Add dependency vulnerability scanning and patch policy.\n7. Add secret handling policy for client/server boundaries.\n8. Add abuse/rate controls for APIs.\n9. Add legal disclaimers and jurisdictional warnings.\n10. Add incident-response checklist and comms template.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
-        "status": "pending",
+        "status": "review",
         "priority": "high",
         "assignee": "orchestrator",
         "reviewer": "hermes",
@@ -13986,8 +13986,28 @@
           "createdAt": "2026-02-26T05:27:11Z",
           "createdBy": "codex",
           "label": "T602",
-          "program": "futarchy-web-redo"
-        }
+          "program": "futarchy-web-redo",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:43:59.146Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "a3acecba-bbe1-4edc-b841-244e334d14e9",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:43:59.044Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:43:59.044Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:44:51Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:43:59.146Z",
+        "evidence": "T602 META-7 orchestration completed. Spawned 10 high-priority child tasks in TaskMaster: T713-T722, covering full Security/Compliance/Guardrails scope (write-path threat modeling, signer/role gate validation, tx intent verification, anti-phishing UX patterns, CSP/frame/Safe embedding policy, dependency vuln scanning+patch policy, secret boundary handling, API abuse/rate controls, legal/jurisdiction disclaimers, and incident-response checklist/comms templates). Added orchestration plan at docs/ops/futarchy-web-redo/meta7/t602-meta7-security-compliance-guardrails-plan.md with execution waves (A-C), guardrails, and completion criteria. Verify by checking tasks T713-T722 and reading the plan doc."
       },
       {
         "id": 603,
@@ -16098,6 +16118,186 @@
           "createdAt": "2026-02-26T05:43:19Z",
           "createdBy": "delegate",
           "label": "T712"
+        }
+      },
+      {
+        "id": 713,
+        "title": "WEBREDO-M7-01: Threat model all write paths",
+        "description": "Produce threat model for all write paths (proposal creation, trade, resolution) across target surfaces.\n\nParent: T602 META-7\nSource: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta7/write-path-threat-model.md\n\nAcceptance:\n- threat matrix by asset/actor/vector\n- severity + likelihood scoring\n- mitigation backlog with owners.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:44:32Z",
+          "createdBy": "delegate",
+          "label": "T713"
+        }
+      },
+      {
+        "id": 714,
+        "title": "WEBREDO-M7-02: Signer permissions + role gate validation",
+        "description": "Define signer permission model and role-gate validation per action path.\n\nParent: T602 META-7\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta7/signer-permissions-role-gates-spec.md\n\nAcceptance:\n- action->role->signer mapping\n- least-privilege policy\n- escalation for role/signer mismatches.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:44:33Z",
+          "createdBy": "delegate",
+          "label": "T714"
+        }
+      },
+      {
+        "id": 715,
+        "title": "WEBREDO-M7-03: Front-end transaction intent verification layer",
+        "description": "Specify front-end transaction intent verification layer for human-readable tx confirmation and mismatch blocking.\n\nParent: T602 META-7\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta7/tx-intent-verification-layer-spec.md\n\nAcceptance:\n- intent schema and comparison rules\n- mismatch severity actions (warn/block)\n- audit logging requirements.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:44:33Z",
+          "createdBy": "delegate",
+          "label": "T715"
+        }
+      },
+      {
+        "id": 716,
+        "title": "WEBREDO-M7-04: Anti-phishing UI patterns for signature prompts",
+        "description": "Define anti-phishing UX patterns around signature prompts and wallet interactions.\n\nParent: T602 META-7\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta7/anti-phishing-ui-patterns-spec.md\n\nAcceptance:\n- trusted/untrusted prompt differentiation\n- spoofing-resistance patterns\n- usability constraints and fallback behavior.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:44:33Z",
+          "createdBy": "delegate",
+          "label": "T716"
+        }
+      },
+      {
+        "id": 717,
+        "title": "WEBREDO-M7-05: CSP/frame-ancestor/Safe embedding policies",
+        "description": "Specify CSP, frame-ancestor, and Safe embedding policies across apps.\n\nParent: T602 META-7\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta7/csp-frame-safe-embedding-policy.md\n\nAcceptance:\n- per-surface header policy matrix\n- compatibility notes (Safe embedding)\n- report-only -> enforce rollout path.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:44:33Z",
+          "createdBy": "delegate",
+          "label": "T717"
+        }
+      },
+      {
+        "id": 718,
+        "title": "WEBREDO-M7-06: Dependency vulnerability scanning + patch policy",
+        "description": "Define dependency vulnerability scanning workflow and patch governance policy.\n\nParent: T602 META-7\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta7/dependency-vuln-scan-patch-policy.md\n\nAcceptance:\n- scan cadence and severity SLAs\n- exception handling and risk acceptance process\n- patch verification + rollback requirements.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:44:33Z",
+          "createdBy": "delegate",
+          "label": "T718"
+        }
+      },
+      {
+        "id": 719,
+        "title": "WEBREDO-M7-07: Secret handling policy (client/server boundary)",
+        "description": "Define secret handling policy at client/server boundaries with storage and rotation rules.\n\nParent: T602 META-7\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta7/secret-handling-boundary-policy.md\n\nAcceptance:\n- secret classification taxonomy\n- allowed storage/transit patterns\n- leak response and rotation runbook pointers.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:44:33Z",
+          "createdBy": "delegate",
+          "label": "T719"
+        }
+      },
+      {
+        "id": 720,
+        "title": "WEBREDO-M7-08: Abuse and rate controls for APIs",
+        "description": "Specify abuse prevention and rate limiting controls for critical APIs.\n\nParent: T602 META-7\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta7/api-abuse-rate-control-spec.md\n\nAcceptance:\n- endpoint-level quotas and burst limits\n- abuse detection heuristics\n- blocked/limited response policy and escalation.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:44:33Z",
+          "createdBy": "delegate",
+          "label": "T720"
+        }
+      },
+      {
+        "id": 721,
+        "title": "WEBREDO-M7-09: Legal disclaimers + jurisdiction warnings",
+        "description": "Define legal disclaimers and jurisdictional warning requirements by user flow.\n\nParent: T602 META-7\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta7/legal-disclaimer-jurisdiction-spec.md\n\nAcceptance:\n- disclaimer placement map by surface\n- required warning triggers\n- unresolved legal questions tracked for counsel.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:44:33Z",
+          "createdBy": "delegate",
+          "label": "T721"
+        }
+      },
+      {
+        "id": 722,
+        "title": "WEBREDO-M7-10: Incident-response checklist + comms template",
+        "description": "Create incident response checklist and communication template for security/compliance incidents.\n\nParent: T602 META-7\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta7/incident-response-checklist-comms-template.md\n\nAcceptance:\n- severity-based response workflow\n- internal/external comms templates\n- post-incident review and closure requirements.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:44:34Z",
+          "createdBy": "delegate",
+          "label": "T722"
         }
       }
     ]
