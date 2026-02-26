@@ -327,7 +327,7 @@ delegate({
   title: "Review T500 changes",
   task: "Review the auth refactor in src/auth/...",
   assignee: "coder",
-  reviewer: "orchestrator"
+  reviewer: "hermes"
 })
 ```
 
@@ -340,7 +340,7 @@ python3 /home/ubuntu/.openclaw/workspace/scripts/delegate.py \
   --title "Review T500 changes" \
   --task "Review the auth refactor in src/auth/..." \
   --assignee coder \
-  --reviewer orchestrator
+  --reviewer hermes
 ```
 
 Also available via PATH: `delegate --title "..." --task "..." --assignee coder`

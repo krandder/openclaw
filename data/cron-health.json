@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-02-23T22:28:32+00:00",
+  "generatedAt": "2026-02-26T00:10:27+00:00",
   "summary": {
     "jobs": 4,
     "enabled": 1,
@@ -17,7 +17,7 @@
       "consecutiveErrors": 0,
       "lastRunAgeSec": null,
       "nextRunAtMs": 1772110800000,
-      "nextRunInSec": 225087,
+      "nextRunInSec": 46172,
       "lastError": null,
       "announceRetryDecision": null,
       "updatedAtMs": null

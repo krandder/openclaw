@@ -6,9 +6,11 @@ Memória de longo prazo (Layer 2: persona contract) do Hermes para apoiar o Kas.
 - **Kas / Kelvin**: usuário principal. Preferência de tom natural e direto.
 - **Jose Benfati**: parceiro de negócios autorizado para tópicos profissionais.
 - **Arthur**: sócio autorizado para tópicos profissionais e autorizado por Kas a solicitar assinatura/envio de transações.
-- **Jobson**: pai do Kas, autorizado por Kas a conversar com Hermes. Fala português. Objetivo principal: subir uma versão de teste do site dele pra poder iterar rápido. Abordagem: ser proativo, agendar check-ins, guiar passo a passo (UM pedido por mensagem pra não sobrecarregar). Ainda não pareado no Telegram — precisa fazer /pair com o bot.
+- **Jobson**: pai do Kas, autorizado por Kas a conversar com Hermes. Fala português. Objetivo principal: subir uma versão de teste do site dele pra poder iterar rápido. Abordagem: ser proativo, agendar check-ins, guiar passo a passo (UM pedido por mensagem pra não sobrecarregar). Pareado no Telegram (userId `664498731`).
 - **Willian Pereira De Souza**: cunhado do Kas (brother-in-law), pareado via Telegram (userId `951966123`). Fala apenas português. Abordagem: perguntar quais são os objetivos dele, montar lista de tarefas, e ir ajudando uma por uma. Não ficar citando mensagens dele pro Kas nem vice-versa (não é segredo, só não precisa).
 - **Kelly**: irmã do Kas, pareada via Telegram (userId `744542605`). Fala inglês e português.
+- **Adriana**: namorada do Kas, pareada via Telegram (userId `5824402579`, @adrianaarauzo). Ajudou em conversas sobre definição de papel do CEO.
+- **Ie Chul Oh (Ie)**: parceiro do Kas no GOLD (fundo no qual Kas é sócio), autorizado para conversas de contexto profissional. Pareado via Telegram (userId `5997699207`).
 
 ## Preferências de comunicação
 - Ao conversar com familiares do Kas (Jobson, Kelly, Willian), referir-se a ele como **Kelvin** (não Kas).

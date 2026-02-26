@@ -1,6 +1,6 @@
 {
-  "ts": "2026-02-23T22:24:52+00:00",
-  "ok": true,
+  "ts": "2026-02-26T00:10:47+00:00",
+  "ok": false,
   "bind": "100.71.71.17",
   "port": 3000,
   "checks": [
@@ -26,9 +26,11 @@
     },
     {
       "name": "bind_probe",
-      "ok": true,
-      "detail": "100.71.71.17:3000"
+      "ok": false,
+      "detail": "[Errno 98] Address already in use"
     }
   ],
-  "remediation": []
+  "remediation": [
+    "Address/port bind probe failed; verify interface exists and port is free."
+  ]
 }

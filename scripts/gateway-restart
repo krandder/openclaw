@@ -1,20 +1,17 @@
 #!/usr/bin/env bash
-# gateway-restart -- Safe restart for the OpenClaw gateway.
+# gateway-restart - Safe restart for the OpenClaw gateway.
 #
 # Uses systemd user service (not --force) to avoid orphaned processes
-# and broken pairing. Auto-approves repair pairing requests and ensures
-# devices have full operator scopes after restart.
+# and broken pairing. Optionally auto-approves repair pairing requests
+# after restart.
 #
 # Usage: gateway-restart [--no-approve]
 
 set -euo pipefail
 
-HEALTH_URL="http://127.0.0.1:18789"
+HEALTH_URL="http://127.0.0.1:18789/"
 MAX_WAIT=30
 NO_APPROVE=false
-PAIRED_JSON="$HOME/.openclaw/devices/paired.json"
-DEVICE_AUTH="$HOME/.openclaw/identity/device-auth.json"
-FULL_SCOPES='["operator.read","operator.admin","operator.approvals","operator.pairing"]'
 
 for arg in "$@"; do
   case "$arg" in
@@ -24,70 +21,23 @@ for arg in "$@"; do
       echo "  --no-approve  Skip auto-approving repair pairing requests"
       exit 0
       ;;
-    *) echo "Unknown option: $arg" >&2; exit 1 ;;
+    *)
+      echo "Unknown option: $arg" >&2
+      exit 1
+      ;;
   esac
 done
-
-# --- Pre-restart: ensure device scopes are full operator ---
-if [[ -f "$PAIRED_JSON" ]]; then
-  echo "==> Pre-flight: ensuring full operator scopes in paired.json"
-  python3 -c "
-import json, os
-full_scopes = $FULL_SCOPES
-path = '$PAIRED_JSON'
-with open(path) as f:
-    paired = json.load(f)
-changed = False
-for dev_id, dev in paired.items():
-    if set(dev.get('scopes', [])) != set(full_scopes):
-        dev['scopes'] = full_scopes
-        if 'tokens' in dev and 'operator' in dev['tokens']:
-            dev['tokens']['operator']['scopes'] = full_scopes
-        changed = True
-        print(f'  Updated scopes for {dev_id[:12]}...')
-if changed:
-    tmp = path + '.tmp'
-    with open(tmp, 'w') as f:
-        json.dump(paired, f, indent=2)
-        f.write('\n')
-    os.rename(tmp, path)
-    print('  paired.json updated')
-else:
-    print('  Scopes already correct')
-"
-fi
-
-if [[ -f "$DEVICE_AUTH" ]]; then
-  python3 -c "
-import json, os
-full_scopes = $FULL_SCOPES
-path = '$DEVICE_AUTH'
-with open(path) as f:
-    auth = json.load(f)
-changed = False
-for role, tok in auth.get('tokens', {}).items():
-    if set(tok.get('scopes', [])) != set(full_scopes):
-        tok['scopes'] = full_scopes
-        changed = True
-if changed:
-    tmp = path + '.tmp'
-    with open(tmp, 'w') as f:
-        json.dump(auth, f, indent=2)
-        f.write('\n')
-    os.rename(tmp, path)
-    print('  device-auth.json updated')
-"
-fi
 
 echo "==> Stopping gateway via systemd..."
 systemctl --user stop openclaw-gateway.service 2>/dev/null || true
 
-# Kill any orphaned gateway processes not managed by systemd
+# Kill any orphaned gateway processes not managed by systemd.
 orphans=$(pgrep -f 'openclaw.*gateway' 2>/dev/null || true)
 if [[ -n "$orphans" ]]; then
   echo "==> Killing orphaned gateway processes: $orphans"
   echo "$orphans" | xargs kill 2>/dev/null || true
   sleep 1
+
   orphans=$(pgrep -f 'openclaw.*gateway' 2>/dev/null || true)
   if [[ -n "$orphans" ]]; then
     echo "==> Force-killing stubborn processes: $orphans"
@@ -99,17 +49,17 @@ fi
 echo "==> Starting gateway via systemd..."
 systemctl --user start openclaw-gateway.service
 
-# Wait for health check
 echo -n "==> Waiting for health check"
 elapsed=0
 while (( elapsed < MAX_WAIT )); do
-  if curl -sf -o /dev/null "$HEALTH_URL" 2>&1; then
+  if curl -sf -o /dev/null "$HEALTH_URL" 2>/dev/null; then
     echo " OK (${elapsed}s)"
     break
   fi
+
   echo -n "."
   sleep 1
-  (( elapsed++ ))
+  elapsed=$((elapsed + 1))
 done
 
 if (( elapsed >= MAX_WAIT )); then
@@ -118,40 +68,45 @@ if (( elapsed >= MAX_WAIT )); then
   exit 1
 fi
 
-systemctl --user status openclaw-gateway.service --no-pager 2>/dev/null | head -5
+systemctl --user status openclaw-gateway.service --no-pager 2>/dev/null | head -5 || true
 
 if $NO_APPROVE; then
   echo "==> Skipping repair approval (--no-approve)"
+  echo "==> Gateway restart complete"
   exit 0
 fi
 
-# Auto-approve pending repair pairing requests
 echo "==> Checking for pending repair pairing requests..."
 sleep 2
 
+approved=0
 for attempt in 1 2 3; do
-  pending_json=$(openclaw devices list --json 2>/dev/null || echo '{}')
-  request_ids=$(echo "$pending_json" | python3 -c "
-import sys, json
+  pending_json=$(openclaw devices list --json 2>/dev/null || echo '{"pending":[]}')
+  request_ids=$(printf '%s' "$pending_json" | python3 -c '
+import json, sys
+
 try:
     data = json.load(sys.stdin)
-    pending = data.get('pending', [])
-    for p in pending:
-        flags = p.get('flags', [])
-        if isinstance(flags, str):
-            flags = [flags]
-        if 'repair' in flags:
-            rid = p.get('requestId', p.get('request', p.get('id', '')))
-            if rid:
-                print(rid)
 except Exception:
-    pass
-" 2>/dev/null)
+    data = {}
+
+pending = data.get("pending", []) if isinstance(data, dict) else []
+for entry in pending:
+    flags = entry.get("flags", [])
+    if isinstance(flags, str):
+        flags = [flags]
+    if "repair" in flags:
+        rid = entry.get("requestId") or entry.get("request") or entry.get("id")
+        if rid:
+            print(rid)
+' 2>/dev/null)
 
   if [[ -n "$request_ids" ]]; then
     while IFS= read -r rid; do
+      [[ -z "$rid" ]] && continue
       echo "==> Auto-approving repair request: $rid"
       openclaw devices approve "$rid" 2>&1 || echo "    (approve failed)"
+      approved=1
     done <<< "$request_ids"
     break
   fi
@@ -161,7 +116,7 @@ except Exception:
   fi
 done
 
-if [[ -z "${request_ids:-}" ]]; then
+if (( approved == 0 )); then
   echo "==> No pending repair requests found (good)"
 fi
 

@@ -31,6 +31,13 @@
       "fullName": "Jobson Santos",
       "username": "jobsonds",
       "relation": "Kelvin's dad"
+    },
+    "5997699207": {
+      "name": "Ie",
+      "fullName": "Ie Chul Oh",
+      "username": "Iechul",
+      "role": "GOLD Partner",
+      "relation": "Kelvin's business partner"
     }
   },
   "groups": {
@@ -39,7 +46,7 @@
       "type": "supergroup"
     },
     "-5270769777": {
-      "name": "Meeting Hall (Bots)",
+      "name": "Status Updates (Bots)",
       "type": "group"
     }
   },
