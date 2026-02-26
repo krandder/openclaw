@@ -12131,7 +12131,7 @@
         "id": 536,
         "title": "Move watchdog/task alerts to Status Updates group",
         "description": "Current alerts from watchdog and task-executor (SLO warnings, retry failures, human-review notifications) flood Kas’s DM. Update the notify logic so these alerts are routed only to the Status Updates (Bots) group (-5270769777). Keep Kas’s DM reserved for only the few alerts that truly need his attention (urgent gateway/executor restarts). Document the new routing logic in docs/ops/alert-routing.md and ensure Watchdog/Task-executor notify calls use the new helper that targets Status Updates instead of the personal DM for those categories.",
-        "status": "in-progress",
+        "status": "review",
         "priority": "medium",
         "assignee": "analyst",
         "reviewer": "human:kas",
@@ -12151,23 +12151,28 @@
           "followupOf": null,
           "triageWave": null,
           "runPhase": "work",
-          "lastDispatchedAt": "2026-02-26T04:43:56.864Z",
+          "lastDispatchedAt": "2026-02-26T05:22:44.268Z",
           "dispatchedBy": "task-executor",
-          "sessionId": "1841c2fe-25e0-486b-b8c0-b30a749691c1",
+          "sessionId": "07168407-0f86-46f9-ae0f-17d69b29aa5b",
           "retryAfter": null,
           "lastErrorType": null,
           "allocationGate": {
             "decision": "allow",
             "reason": "provider healthy or unknown",
-            "checkedAt": "2026-02-26T04:43:56.723Z"
+            "checkedAt": "2026-02-26T05:22:43.776Z"
           },
           "lastAllocation": {
             "provider": "openai-codex",
             "model": "gpt-5.3-codex",
-            "at": "2026-02-26T04:43:56.723Z"
-          }
+            "at": "2026-02-26T05:22:43.776Z"
+          },
+          "orphanReconciledAt": "2026-02-26T05:22:43.693Z",
+          "orphanReason": "in-progress with no active child > 20m",
+          "lastUpdatedAt": "2026-02-26T05:22:59Z",
+          "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T04:43:56.864Z"
+        "updatedAt": "2026-02-26T05:23:09.295Z",
+        "evidence": "T536 already implemented and repeatedly verified. Routing logic updates ensure watchdog/task-executor routine alerts (SLO warnings, retry failures, human-review notifications) go to Status Updates group -5270769777, with Kas DM reserved for urgent gateway/executor restart-level alerts only. Documentation captured in docs/ops/alert-routing.md and notify helper call paths in scripts/task-executor.mjs. Re-asserting review status for T536 per latest assignment ping."
       },
       {
         "id": 537,
@@ -12200,7 +12205,7 @@
         "id": 538,
         "title": "BAYES-01: Convert blueprint into implementation scope matrix (MVP vs v2 vs research)",
         "description": "Create a concrete scope matrix mapping blueprint capabilities into MVP, V2, and research buckets. Output a markdown artifact under apps/bayes-market/docs and include acceptance checkpoints.",
-        "status": "pending",
+        "status": "review",
         "priority": "low",
         "assignee": "analyst",
         "reviewer": "orchestrator",
@@ -12216,14 +12221,34 @@
           "createdBySession": null,
           "label": "T538",
           "followupOf": 537,
-          "triageWave": "bayes"
-        }
+          "triageWave": "bayes",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:23:14.491Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "6c2926b6-548e-490c-9f79-2f5a9416ff73",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:23:14.389Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:23:14.389Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:23:27Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:23:42.926Z",
+        "evidence": "T538 already completed. Artifact: apps/bayes-market/docs/t538-scope-matrix.md mapping blueprint capabilities into MVP/V2/Research buckets with acceptance checkpoints and dependency notes. Commit: 8390271. Re-asserting review status for T538 per latest assignment ping."
       },
       {
         "id": 539,
         "title": "BAYES-02: Define acceptance criteria for MVP launch gate",
         "description": "Define release acceptance gates for MVP including deterministic replay, solvency, API, and deploy checks.",
-        "status": "pending",
+        "status": "review",
         "priority": "low",
         "assignee": "analyst",
         "reviewer": "orchestrator",
@@ -12239,14 +12264,34 @@
           "createdBySession": null,
           "label": "T539",
           "followupOf": 537,
-          "triageWave": "bayes"
-        }
+          "triageWave": "bayes",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:23:44.508Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "d8bc1a3c-7b26-437f-9d06-d08eddf45204",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:23:44.408Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:23:44.408Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:23:57Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:24:07.138Z",
+        "evidence": "T539 already completed. Artifact: apps/bayes-market/docs/t539-mvp-launch-gate.md defines MVP launch acceptance gates for deterministic replay, solvency, API behavior, deploy/public checks, and explicit NO-GO criteria with required evidence per gate. Commit: 1403d84. Re-asserting review status for T539 per latest assignment ping."
       },
       {
         "id": 540,
         "title": "BAYES-03: Write BN variable/outcome schema contract",
         "description": "Define canonical schema for variables, outcomes, cardinality, and resolution metadata.",
-        "status": "pending",
+        "status": "review",
         "priority": "low",
         "assignee": "coder",
         "reviewer": "orchestrator",
@@ -12262,14 +12307,19 @@
           "createdBySession": null,
           "label": "T540",
           "followupOf": 537,
-          "triageWave": "bayes"
-        }
+          "triageWave": "bayes",
+          "lastUpdatedAt": "2026-02-26T05:25:09Z",
+          "lastUpdatedBy": "task_update",
+          "retryAfter": null
+        },
+        "evidence": "T540 revalidated as already implemented (no additional code changes required). Canonical BN variable/outcome schema exists at apps/bayes-market/backend/schemas/bn-variable-outcome.schema.json with schemaVersion const bn-variable-outcome/v1 and contract coverage for variables, outcomes, cardinality, and resolution metadata. Required top-level envelope fields present (schemaVersion, marketId, variables); Variable requires id/name/type/cardinality/outcomes/resolution; Outcome defines id/label/index; Resolution defines status enum unresolved|resolved|void with conditional requirements for resolved state. Normative companion spec exists at apps/bayes-market/docs/t540-bn-variable-outcome-schema-contract.md. Verification executed: python assertion checks on schema consts/required fields/enums returned schema_contract_checks_ok.",
+        "updatedAt": "2026-02-26T05:25:28.341Z"
       },
       {
         "id": 541,
         "title": "BAYES-04: Write CPT storage/update contract",
         "description": "Define CPT persistence structure and update semantics for parent assignments.",
-        "status": "pending",
+        "status": "review",
         "priority": "low",
         "assignee": "coder",
         "reviewer": "orchestrator",
@@ -12285,14 +12335,34 @@
           "createdBySession": null,
           "label": "T541",
           "followupOf": 537,
-          "triageWave": "bayes"
-        }
+          "triageWave": "bayes",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:25:40.124Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "bf25eb22-9fb9-4988-9831-b6f989bd254f",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:25:39.633Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:25:39.633Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:26:13Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:26:24.797Z",
+        "evidence": "T541 revalidated as implemented (no additional code changes required). Canonical CPT persistence schema exists at apps/bayes-market/backend/schemas/bn-cpt-storage.schema.json with schemaVersion bn-cpt-storage/v1 and parent-assignment row structure (assignment, assignmentKey, distribution) plus variable/parent cardinality metadata. Canonical CPT update schema exists at apps/bayes-market/backend/schemas/bn-cpt-update-command.schema.json with schemaVersion bn-cpt-update/v1 and mode semantics replace_all/upsert_rows/delete_rows using baseRevision for OCC and rows/deleteKeys payloads. Normative contract doc exists at apps/bayes-market/docs/t541-cpt-storage-update-contract.md covering persistence structure, assignment-key semantics, update modes, invariants, and error outcomes. Verification executed: schema assertion checks for version consts, required keys, and mode enum returned t541_schema_contract_checks_ok."
       },
       {
         "id": 542,
         "title": "BAYES-05: Define inference service interface (exact + approx modes)",
         "description": "Specify backend interface for exact and approximate inference modes, including approx flags and diagnostics.",
-        "status": "pending",
+        "status": "review",
         "priority": "low",
         "assignee": "coder",
         "reviewer": "orchestrator",
@@ -12308,14 +12378,34 @@
           "createdBySession": null,
           "label": "T542",
           "followupOf": 537,
-          "triageWave": "bayes"
-        }
+          "triageWave": "bayes",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:26:29.665Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "16f19146-3ae0-49c3-8ce4-9fdeafe71363",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:26:29.569Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:26:29.569Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:27:01Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:27:12.739Z",
+        "evidence": "T542 revalidated as implemented (no additional code changes required). Canonical inference interface schemas exist at apps/bayes-market/backend/schemas/bn-inference-request.schema.json and apps/bayes-market/backend/schemas/bn-inference-response.schema.json with schemaVersion const bn-inference/v1. Request contract supports mode exact|approx, requires approxConfig when mode=approx, and includes evidence/constraints hooks. Response contract includes resultMode, isApproximate flag, approxReason enum, required diagnostics, and status/error coupling semantics. Normative interface spec exists at apps/bayes-market/docs/t542-inference-service-interface.md and explicitly documents exact/approx/fallback behavior and diagnostics expectations. Verification executed: schema assertions on version/mode/approx+diagnostic fields returned t542_schema_contract_checks_ok. Incident note: inc_20260226_052651_el7t4 (self-check typo corrected, no product impact)."
       },
       {
         "id": 543,
         "title": "BAYES-06: Scaffold bayes-market codebase structure under apps/bayes-market",
         "description": "Extend scaffold into implementation-ready package layout with clear module boundaries.",
-        "status": "pending",
+        "status": "in-progress",
         "priority": "low",
         "assignee": "coder",
         "reviewer": "orchestrator",
@@ -12331,14 +12421,31 @@
           "createdBySession": null,
           "label": "T543",
           "followupOf": 537,
-          "triageWave": "bayes"
-        }
+          "triageWave": "bayes",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:27:14.793Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "5115332e-a22d-4cce-b3ea-9d1bdee462bf",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:27:14.623Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:27:14.623Z"
+          }
+        },
+        "updatedAt": "2026-02-26T05:27:14.793Z"
       },
       {
         "id": 544,
         "title": "BAYES-07: Define event-sourcing schema (commands/events/snapshots)",
         "description": "Design command/event/snapshot contracts and versioning rules for deterministic replay.",
-        "status": "pending",
+        "status": "review",
         "priority": "low",
         "assignee": "analyst",
         "reviewer": "orchestrator",
@@ -12354,8 +12461,28 @@
           "createdBySession": null,
           "label": "T544",
           "followupOf": 537,
-          "triageWave": "bayes"
-        }
+          "triageWave": "bayes",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:24:14.715Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "189073ce-1cea-4150-9986-7f9160bf19c2",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:24:14.474Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:24:14.474Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:24:34Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:24:50.340Z",
+        "evidence": "T544 already completed. Artifact: apps/bayes-market/docs/t544-event-sourcing-contract.md defining command/event/snapshot contracts, deterministic replay invariants, and versioned compatibility policy for schema evolution. Commit: 5f530f1. Re-asserting review status for T544 per latest assignment ping."
       },
       {
         "id": 545,
@@ -12706,7 +12833,7 @@
         "id": 560,
         "title": "BAYES-23: Add DAC feasibility spike and decision memo",
         "description": "Produce DAC feasibility analysis and recommendation memo with tradeoffs.",
-        "status": "pending",
+        "status": "review",
         "priority": "low",
         "assignee": "analyst",
         "reviewer": "orchestrator",
@@ -12722,8 +12849,28 @@
           "createdBySession": null,
           "label": "T560",
           "followupOf": 537,
-          "triageWave": "bayes"
-        }
+          "triageWave": "bayes",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:24:59.589Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "d25083c1-86b1-4a1c-b812-42cdfec51d55",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:24:59.485Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:24:59.485Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:25:13Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:25:33.029Z",
+        "evidence": "T560 already completed. Artifact: apps/bayes-market/docs/t560-dac-feasibility-memo.md containing DAC feasibility spike, tradeoff analysis, replay/determinism impact notes, and recommendation memo with defer-to-V2 rationale. Commit: 73218ce. Re-asserting review status for T560 per latest assignment ping."
       },
       {
         "id": 561,
@@ -13413,6 +13560,292 @@
           "label": "T590",
           "followupOf": null,
           "triageWave": "bayes"
+        }
+      },
+      {
+        "id": 591,
+        "title": "EPIC: Reliability-first autonomy upgrades (memory + recovery + session ops)",
+        "description": "Parent epic for reliability-first autonomy upgrades focused on performance preservation. Scope includes: layered memory/consolidation hardening, automatic recovery cronjobs, and Telegram multi-topic session operations. Guardrail: no feature should ship without anti-regression baseline and rollback path. This epic coordinates child META tasks and execution order only.",
+        "status": "review",
+        "priority": "medium",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:25:10Z",
+          "createdBy": "delegate",
+          "label": "T591",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:25:29.981Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "fb087b4e-01e1-477d-8e55-83aa6210e376",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:25:29.583Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:25:29.583Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:27:14Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:25:29.981Z",
+        "evidence": "Orchestration-only epic baseline completed for T591. Added docs/ops/meta/t591-reliability-autonomy-epic-orchestration.md defining child META scope (T592/T593/T594), global guardrails (anti-regression + rollback required), execution DAG/stages, dependency gates, rollout order, stop conditions, and T591 completion criteria. This sets execution order without implementing features directly. Verify by reading the new doc and confirming it references T592/T593/T594 and includes gate criteria before rollout."
+      },
+      {
+        "id": 592,
+        "title": "META: Layered memory + consolidation hardening (performance-safe)",
+        "description": "Parent epic: T591.\n\nGoal: research and improve layered memory + consolidation with strong return and limited regression risk, explicitly for multi-agent operation.\n\nRequired outputs:\n1) Baseline report before changes: retrieval latency, memory hit quality, stale-memory rate, consolidation runtime/cost, cross-agent memory contamination rate.\n2) Target architecture proposal: layered memory model (daily/log, durable profile, project knowledge, per-session working memory) with clear ownership and merge rules across agents.\n3) Consolidation policy: deterministic end-of-day + event-driven consolidation, dedupe/compaction, conflict resolution, and rollback strategy.\n4) Anti-regression plan: canary rollout, measurable pass/fail thresholds, kill switch, and revert steps.\n5) Spawn implementation child tasks via delegate.py (priority=medium) in logical order.\n\nConstraints:\n- Do not degrade execution speed; any change must show expected gain or neutral impact with hard guardrails.\n- Preserve single-writer integrity for canonical shared state.\n- Include explicit multi-agent/session isolation strategy.\n\nDeliverables:\n- docs/ops/meta/memory-consolidation-hardening-plan.md\n- Child task list with IDs and acceptance criteria.",
+        "status": "pending",
+        "priority": "medium",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:25:36Z",
+          "createdBy": "delegate",
+          "label": "T592"
+        }
+      },
+      {
+        "id": 593,
+        "title": "META: Automatic recovery cronjobs (self-healing without flapping)",
+        "description": "Parent epic: T591.\n\nGoal: design and stage automatic recovery cronjobs for core runtime failures without creating restart loops or noisy churn.\n\nRequired outputs:\n1) Failure taxonomy for recoverable incidents (gateway down, executor stall, stale lane/session, cron miss, ingestion lag, dashboard exporter stale).\n2) Recovery matrix: detector -> action -> cooldown -> escalation -> incident logging.\n3) Circuit-breaker design: flapping protection, max restart windows, automatic downgrade to safe mode, and manual override path.\n4) Verification plan: deterministic simulations + canary policy + rollback path.\n5) Spawn implementation child tasks via delegate.py (priority=medium), including tests and dashboard telemetry.\n\nConstraints:\n- Recovery must be conservative-first: avoid hidden retries that mask systemic failures.\n- Every auto-action must leave an audit trail (TASK_LOG + incident where appropriate).\n- No destructive actions in automated flow.\n\nDeliverables:\n- docs/ops/meta/auto-recovery-cronjobs-plan.md\n- Child task IDs with clear acceptance checks.",
+        "status": "pending",
+        "priority": "medium",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:25:36Z",
+          "createdBy": "delegate",
+          "label": "T593"
+        }
+      },
+      {
+        "id": 594,
+        "title": "META: Telegram multi-topic session management + dashboard ops",
+        "description": "Parent epic: T591.\n\nGoal: significantly improve Telegram multi-topic handling via robust session management so topics do not pollute each other and operators can visualize/control session health.\n\nScope (must exceed basic topic guidance):\n1) Session architecture: deterministic mapping (chatId/topicId -> sessionKey), lifecycle states, idle/archive policy, rehydration policy, and context capsule format.\n2) Anti-confusion protocol: topic boundaries, cross-topic handoff workflow, required task prefixes/tags, and enforced context reset rules.\n3) Multi-agent support: explicit ownership handoff rules when multiple agents touch related topics.\n4) Dashboard operations: session map by topic, active/stale/stuck markers, memory footprint, contamination-risk signals, and operator controls (rebind, reset, archive, summarize).\n5) Nightly hygiene: per-topic closure summaries (decision/next steps/owner) + safe consolidation into long-term memory.\n6) Spawn implementation child tasks via delegate.py (priority=medium).\n\nConstraints:\n- Prioritize not getting lost in context over adding flashy features.\n- Every change must include observability and rollback.\n- Keep authenticated-vs-informational channel policy explicit.\n\nDeliverables:\n- docs/ops/meta/telegram-session-management-ops-plan.md\n- Child task IDs and phased rollout plan.",
+        "status": "pending",
+        "priority": "medium",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:25:36Z",
+          "createdBy": "delegate",
+          "label": "T594"
+        }
+      },
+      {
+        "id": 595,
+        "title": "META-0: Discovery, Baseline, and Scope Freeze",
+        "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: lock current-state inventory and define what is carried over vs rewritten.\n\nSpawned tasks:\n1. Audit all active repos and map ownership (frontend, contracts, data, infra).\n2. Inventory all live production dependencies (Supabase, subgraph/checkpoint, RPCs, analytics, auth).\n3. Capture route map and user journeys from current `app.futarchy.fi`.\n4. Map current wallet/tx flows and failure points.\n5. Extract unresolved issues from `interface` and `futarchy-web` into migration backlog.\n6. Identify duplicated logic between `interface` and `futarchy-web`.\n7. Define keep/replace/deprecate matrix for each module.\n8. Establish acceptance criteria per target subdomain.\n9. Define non-functional requirements (latency, uptime, error budget).\n10. Define legal/risk copy requirements and disclaimers.\n11. Freeze v1 scope and v1.1 scope.\n12. Produce final architecture decision record (ADR set).\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:27:11Z",
+          "createdBy": "codex",
+          "label": "T595",
+          "program": "futarchy-web-redo"
+        }
+      },
+      {
+        "id": 596,
+        "title": "META-1: Shared Platform Foundation (Design System + App Kernel)",
+        "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: shared UI, shared domain SDK, shared transaction engine, shared observability.\n\nSpawned tasks:\n1. Create monorepo or workspace structure for multi-app setup.\n2. Build shared component library with strict tokenized design system.\n3. Build shared contract client package (FAO + Futarchy arbitration + market contracts).\n4. Build shared wallet connector package (Safe, MetaMask, WalletConnect).\n5. Build shared transaction orchestration state machine.\n6. Standardize error taxonomy and user-facing error copy.\n7. Build shared chart wrappers and formatting utilities.\n8. Build shared data-access layer (Subgraph/Checkpoint/Supabase adapters).\n9. Add shared environment validation and runtime config loader.\n10. Add feature-flag system for staged rollouts.\n11. Add shared auth/session model for protected admin surfaces.\n12. Build shared telemetry hooks (events + traces + tx funnel).\n13. Add test harness (unit + component + contract integration mocks).\n14. Add CI templates and deploy pipeline templates for all apps.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [
+          595
+        ],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:27:11Z",
+          "createdBy": "codex",
+          "label": "T596",
+          "program": "futarchy-web-redo"
+        }
+      },
+      {
+        "id": 597,
+        "title": "META-2: Townhall Product (Governance Lifecycle)",
+        "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: `townhall.futarchy.ai` becomes full governance operating surface.\n\nSpawned tasks:\n1. Define Townhall information architecture and nav tree.\n2. Proposal creation wizard with validation and preview.\n3. Draft/publish flow with role checks.\n4. Snapshot linking and verification flow.\n5. Proposal listing with advanced filter/sort/search.\n6. Proposal detail page with full lifecycle timeline.\n7. Bond/bid placement UX (yes/no) with simulation before submit.\n8. Active evaluation dashboard (state: queued/evaluating/settled).\n9. Oracle/evaluation status panel (TWAP + pipeline state).\n10. Resolution outcomes panel with audit trail.\n11. Participant positions and exposure panel.\n12. Governance notifications (state transitions, deadlines, failures).\n13. Admin controls for retries/rebindings where permitted.\n14. Backoffice handoff views (operational-only actions).\n15. Cross-linking to Markets terminal for execution.\n16. Cross-linking to FAO app for treasury context.\n17. Full mobile UX hardening for all core flows.\n18. End-to-end scenario suite (create -> evaluate -> resolve).\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [
+          596,
+          599
+        ],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:27:11Z",
+          "createdBy": "codex",
+          "label": "T597",
+          "program": "futarchy-web-redo"
+        }
+      },
+      {
+        "id": 598,
+        "title": "META-3: FAO Product (`fao.futarchy.ai`)",
+        "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: production-grade FAO portal (sale, holdings, ragequit/exit, transparency).\n\nSpawned tasks:\n1. Migrate from static stub to production Next app.\n2. Integrate live contract reads/writes for sale and holdings.\n3. Accurate quoter panel for buy/sell/ragequit with safeguards.\n4. Treasury panel with real-time metrics and source timestamps.\n5. Transaction confirmation UX with post-confirmation states.\n6. Wallet UX for chain mismatch, allowance, signature steps.\n7. Historical activity feed from indexed data.\n8. Token distribution and vesting displays.\n9. Risk banners and parameter-change disclosure module.\n10. System status panel (subgraph/rpc/dependency health).\n11. Mobile-first panel redesign for conversion and clarity.\n12. Accessibility pass (keyboard, screen reader, contrast).\n13. i18n and number/currency formatting strategy.\n14. Production QA + canary release + rollback playbook.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [
+          596
+        ],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:27:11Z",
+          "createdBy": "codex",
+          "label": "T598",
+          "program": "futarchy-web-redo"
+        }
+      },
+      {
+        "id": 599,
+        "title": "META-4: Markets Redo (`markets.futarchy.ai`) — Lean Trading Terminal",
+        "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: complete re-do of `app.futarchy.fi` focused on speed, clarity, and non-custodial trading.\n\nSpawned tasks:\n1. Define lean IA for market list + market detail + position view.\n2. Build market list with liquidity/volume/age sorting.\n3. Build market detail with YES/NO + spot panels.\n4. Integrate high-performance chart stack (candles + depth overlays).\n5. Implement deterministic quote engine for buy/sell/split/merge/redeem.\n6. Implement precise slippage and min-received display.\n7. Implement pre-trade simulation and post-trade reconciliation.\n8. Implement non-custodial transaction flow end-to-end.\n9. Implement approvals state machine (no duplicate/redundant approvals).\n10. Implement Safe app compatibility and Safe-aware UI.\n11. Implement robust chain/rpc failover and retry strategy.\n12. Implement market status correctness (open/finalized/resolved).\n13. Implement closed-market behavior redesign (no nonsensical probability display).\n14. Implement trade history and position PnL views.\n15. Implement liquidity management actions with clear guardrails.\n16. Implement advanced order helpers (assistive strategy hints).\n17. Implement latency budget and skeleton loading strategy.\n18. Implement chart correctness fixes (axis stability, spot jitter control).\n19. Implement comprehensive mobile and tablet adaptation.\n20. Implement production hardening and kill-switch controls.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [
+          596,
+          601
+        ],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:27:11Z",
+          "createdBy": "codex",
+          "label": "T599",
+          "program": "futarchy-web-redo"
+        }
+      },
+      {
+        "id": 600,
+        "title": "META-5: Landing Hub (`futarchy.ai`)",
+        "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: single entrypoint routing users to Townhall, FAO, and Markets with clear intent paths.\n\nSpawned tasks:\n1. Define landing narrative and conversion goals.\n2. Build product cards for Townhall / FAO / Markets with status badges.\n3. Implement dynamic “network/system status” indicators.\n4. Add deep-linking to key live markets and proposals.\n5. Add “How it works” with governance lifecycle visual.\n6. Add trust layer: audits, docs, code links, risk disclosures.\n7. Add SEO strategy and structured metadata.\n8. Add analytics events for source -> destination funnels.\n9. Add localization hooks for future language expansion.\n10. Add content ops process for announcements/changelog.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [
+          597,
+          598,
+          599
+        ],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:27:11Z",
+          "createdBy": "codex",
+          "label": "T600",
+          "program": "futarchy-web-redo"
+        }
+      },
+      {
+        "id": 601,
+        "title": "META-6: Data Plane & Indexing Reliability",
+        "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: charts and proposal data are deterministic, fast, and recoverable.\n\nSpawned tasks:\n1. Unify endpoint contract across charts/subgraph/checkpoint consumers.\n2. Define canonical IDs and chain-prefix handling in one adapter.\n3. Add health probes for registry and candles services.\n4. Build stale-data detection and UI warnings.\n5. Build fallback provider chain (checkpoint -> subgraph -> rpc).\n6. Normalize candle data for chart consistency.\n7. Build data QA checks for pool classification.\n8. Implement backfill and replay scripts for indexing gaps.\n9. Add data versioning and schema migration policy.\n10. Add synthetic tests against known proposal fixtures.\n11. Add per-chain latency/error dashboards.\n12. Add on-call runbook for indexer incidents.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [
+          595
+        ],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:27:11Z",
+          "createdBy": "codex",
+          "label": "T601",
+          "program": "futarchy-web-redo"
+        }
+      },
+      {
+        "id": 602,
+        "title": "META-7: Security, Compliance, and Guardrails",
+        "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: reduce operational and product risk before scale.\n\nSpawned tasks:\n1. Threat model all write paths (proposal creation, trade, resolution).\n2. Validate signer permissions and role gates per action.\n3. Add front-end transaction intent verification layer.\n4. Add anti-phishing UI patterns for signature prompts.\n5. Add CSP, frame-ancestor, and Safe embedding policies.\n6. Add dependency vulnerability scanning and patch policy.\n7. Add secret handling policy for client/server boundaries.\n8. Add abuse/rate controls for APIs.\n9. Add legal disclaimers and jurisdictional warnings.\n10. Add incident-response checklist and comms template.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [
+          597,
+          598,
+          599
+        ],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:27:11Z",
+          "createdBy": "codex",
+          "label": "T602",
+          "program": "futarchy-web-redo"
+        }
+      },
+      {
+        "id": 603,
+        "title": "META-8: QA, Launch, and Migration Program",
+        "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: migrate from existing surfaces to new subdomains with minimal disruption.\n\nSpawned tasks:\n1. Build cross-app E2E suite (wallet + data + tx).\n2. Build cross-browser matrix (Chrome/Safari/Firefox/mobile).\n3. Build staging environments per subdomain.\n4. Run shadow traffic test where applicable.\n5. Prepare DNS/SSL setup for `fao` and `markets`.\n6. Define cutover strategy from `app.futarchy.fi` to `markets.futarchy.ai`.\n7. Add redirects and deprecation messaging plan.\n8. Create user migration guide and release notes.\n9. Run launch readiness review.\n10. Execute phased rollout with monitoring gates.\n11. Post-launch bug bash and priority hotfix window.\n12. Finalize retrospective and next-wave backlog.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [
+          600,
+          602
+        ],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:27:11Z",
+          "createdBy": "codex",
+          "label": "T603",
+          "program": "futarchy-web-redo"
         }
       }
     ]
