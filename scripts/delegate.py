@@ -11,6 +11,9 @@ Usage:
 
     python3 delegate.py --title "Research pricing" --task "..." \
         --assignee analyst --priority high --consulted hermes
+
+    python3 delegate.py --title "Long-running task" --task "..." \
+        --assignee orchestrator --informed session
 """
 
 from __future__ import annotations
@@ -27,6 +30,8 @@ TASKS_JSON = WORKSPACE / ".taskmaster" / "tasks" / "tasks.json"
 REGISTRY_JSON = WORKSPACE / "agents" / "registry.json"
 
 PRIORITIES = ("backlog", "low", "medium", "high", "critical")
+EXPLICIT_EMPTY_INFORMED_MARKERS = {"none", "off", "false", "0", "-", "null"}
+SESSION_INFORMED_MARKERS = {"session", "current-session", "telegram:session"}
 
 
 def _load_registry() -> dict:
@@ -64,6 +69,10 @@ def _save_atomic(data: dict | list) -> None:
     tmp.rename(TASKS_JSON)
 
 
+def _current_session_key() -> str:
+    return (os.getenv("OPENCLAW_SESSION_KEY", "") or os.getenv("SESSION_KEY", "")).strip()
+
+
 def _parse_telegram_informed_from_session_key(session_key: str | None) -> str | None:
     if not session_key:
         return None
@@ -87,53 +96,58 @@ def _parse_telegram_informed_from_session_key(session_key: str | None) -> str | 
     return None
 
 
-def _default_informed_targets() -> list[str]:
+def _split_informed_values(values: list[str] | None) -> list[str]:
     out: list[str] = []
-    raw = os.getenv("OPENCLAW_DELEGATE_INFORMED", "") or os.getenv("OPENCLAW_INFORMED", "")
-    if raw:
-        for chunk in raw.split(","):
-            token = chunk.strip()
-            if token:
-                out.append(token)
-
-    inferred = _parse_telegram_informed_from_session_key(
-        os.getenv("OPENCLAW_SESSION_KEY", "") or os.getenv("SESSION_KEY", "")
-    )
-    if inferred:
-        out.append(inferred)
-
-    seen: set[str] = set()
-    deduped: list[str] = []
-    for item in out:
-        if item in seen:
-            continue
-        seen.add(item)
-        deduped.append(item)
-    return deduped
-
-
-def _normalize_informed(values: list[str] | None) -> list[str]:
-    raw_values = values or []
-    out: list[str] = []
-    for value in raw_values:
+    for value in values or []:
         if not isinstance(value, str):
             continue
         for chunk in value.split(","):
             token = chunk.strip()
             if token:
                 out.append(token)
+    return out
 
-    if not out:
-        out = _default_informed_targets()
 
+def _dedupe(values: list[str]) -> list[str]:
     seen: set[str] = set()
-    deduped: list[str] = []
-    for item in out:
+    out: list[str] = []
+    for item in values:
         if item in seen:
             continue
         seen.add(item)
-        deduped.append(item)
-    return deduped
+        out.append(item)
+    return out
+
+
+def _default_informed_targets() -> list[str]:
+    raw = (os.getenv("OPENCLAW_DELEGATE_INFORMED", "") or os.getenv("OPENCLAW_INFORMED", "")).strip()
+    if not raw:
+        return []
+    return _normalize_informed([raw], allow_env_default=False)
+
+
+def _normalize_informed(values: list[str] | None, *, allow_env_default: bool = True) -> list[str]:
+    tokens = _split_informed_values(values)
+    if not tokens:
+        return _default_informed_targets() if allow_env_default else []
+
+    explicit_empty = False
+    out: list[str] = []
+    for token in tokens:
+        lowered = token.lower()
+        if lowered in EXPLICIT_EMPTY_INFORMED_MARKERS:
+            explicit_empty = True
+            continue
+        if lowered in SESSION_INFORMED_MARKERS:
+            inferred = _parse_telegram_informed_from_session_key(_current_session_key())
+            if inferred:
+                out.append(inferred)
+            continue
+        out.append(token)
+
+    if explicit_empty:
+        return []
+    return _dedupe(out)
 
 
 def delegate(
@@ -220,11 +234,12 @@ def main() -> int:
     ap.add_argument(
         "--informed",
         action="append",
-        default=[],
+        default=None,
         help=(
-            "Notification target(s) to inform on review/blocked/done. "
+            "Optional notification target(s) to inform on review/blocked/done. "
             "Repeat or use comma-separated values. "
-            "Examples: telegram:1129753305, telegram:ceo:-1003747485194"
+            "Examples: telegram:1129753305, telegram:ceo:-1003747485194, session. "
+            "Use none for explicit fire-and-forget."
         ),
     )
     args = ap.parse_args()

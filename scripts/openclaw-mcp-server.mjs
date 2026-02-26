@@ -42,6 +42,9 @@ function buildAssigneeDescription() {
   return `Agent to assign: ${parts.join(", ")}. When set, the executor daemon dispatches automatically.`;
 }
 
+const EXPLICIT_EMPTY_INFORMED_MARKERS = new Set(["none", "off", "false", "0", "-", "null"]);
+const SESSION_INFORMED_MARKERS = new Set(["session", "current-session", "telegram:session"]);
+
 function parseTelegramInformedFromSessionKey(sessionKey) {
   if (!sessionKey || typeof sessionKey !== "string") return null;
   const parts = sessionKey.trim().split(":");
@@ -65,26 +68,7 @@ function parseTelegramInformedFromSessionKey(sessionKey) {
   return null;
 }
 
-function defaultInformedFromEnv() {
-  const out = [];
-  const raw = process.env.OPENCLAW_DELEGATE_INFORMED || process.env.OPENCLAW_INFORMED || "";
-  if (raw) {
-    for (const chunk of raw.split(",")) {
-      const trimmed = chunk.trim();
-      if (trimmed) out.push(trimmed);
-    }
-  }
-
-  const inferredFromSession = parseTelegramInformedFromSessionKey(
-    process.env.OPENCLAW_SESSION_KEY || process.env.SESSION_KEY || "",
-  );
-  if (inferredFromSession) {
-    out.push(inferredFromSession);
-  }
-  return [...new Set(out)];
-}
-
-function normalizeInformed(raw) {
+function splitInformedValues(raw) {
   const out = [];
   const pushValue = (value) => {
     if (typeof value !== "string") return;
@@ -101,9 +85,37 @@ function normalizeInformed(raw) {
   } else {
     pushValue(raw);
   }
+  return out;
+}
 
-  if (out.length === 0) {
-    return defaultInformedFromEnv();
+function normalizeInformed(raw, { allowEnvDefault = true } = {}) {
+  const tokens = splitInformedValues(raw);
+  if (tokens.length === 0) {
+    if (!allowEnvDefault) return [];
+    const rawEnv = process.env.OPENCLAW_DELEGATE_INFORMED || process.env.OPENCLAW_INFORMED || "";
+    return normalizeInformed(rawEnv, { allowEnvDefault: false });
+  }
+
+  let explicitEmpty = false;
+  const out = [];
+  const sessionKey = process.env.OPENCLAW_SESSION_KEY || process.env.SESSION_KEY || "";
+
+  for (const token of tokens) {
+    const lowered = token.toLowerCase();
+    if (EXPLICIT_EMPTY_INFORMED_MARKERS.has(lowered)) {
+      explicitEmpty = true;
+      continue;
+    }
+    if (SESSION_INFORMED_MARKERS.has(lowered)) {
+      const inferred = parseTelegramInformedFromSessionKey(sessionKey);
+      if (inferred) out.push(inferred);
+      continue;
+    }
+    out.push(token);
+  }
+
+  if (explicitEmpty) {
+    return [];
   }
   return [...new Set(out)];
 }
@@ -153,7 +165,7 @@ const TOOLS = [
           type: "array",
           items: { type: "string" },
           description:
-            "Notification targets to inform on review/blocked/done transitions. Format: telegram:<chatId> or telegram:<accountId>:<chatId>.",
+            "Optional notification targets to inform on review/blocked/done transitions. Omit for fire-and-forget. Format: telegram:<chatId>, telegram:<accountId>:<chatId>, or session. Use none/off to disable.",
         },
       },
       required: ["title", "task"],
@@ -431,4 +443,4 @@ rl.on("close", () => {
   process.exit(0);
 });
 
-process.stderr.write("[mcp-server] OpenClaw MCP server started (v4 — delegate+informed + report_incident)\n");
+process.stderr.write("[mcp-server] OpenClaw MCP server started (v5 — informed opt-in + report_incident)\n");

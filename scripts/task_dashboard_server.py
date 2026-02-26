@@ -2150,6 +2150,16 @@ def _build_task_detail_payload(task_id: int) -> dict[str, Any]:
     if not assignee:
         assignee = "unassigned"
 
+    reviewer = str(task.get("reviewer") or "").strip() or "unassigned"
+    consulted = str(task.get("consulted") or "").strip()
+    informed_raw = task.get("informed")
+    if isinstance(informed_raw, list):
+        informed = [str(x).strip() for x in informed_raw if str(x).strip()]
+    elif isinstance(informed_raw, str) and informed_raw.strip():
+        informed = [informed_raw.strip()]
+    else:
+        informed = []
+
     # Keep lane-runtime in order from most recent first (truncated in renderer anyway).
     lane_entries = _lane_run_entries(tid, limit=8)
     lane_lines = []
@@ -2216,6 +2226,9 @@ def _build_task_detail_payload(task_id: int) -> dict[str, Any]:
         "task": task,
         "status": _normalize_status(task.get("status")),
         "assignee": assignee,
+        "reviewer": reviewer,
+        "consulted": consulted,
+        "informed": informed,
         "createdAt": created_at,
         "updatedAt": updated_at,
         "createdAtMs": created_ms,
@@ -2264,6 +2277,10 @@ def _render_task_detail_page(task_id: int, payload: dict[str, Any], back_to: str
     task = payload.get("task", {}) if isinstance(payload.get("task"), dict) else {}
     status = _normalize_status(payload.get("status"))
     assignee = str(payload.get("assignee") or "unassigned")
+    reviewer = str(payload.get("reviewer") or "unassigned")
+    consulted = str(payload.get("consulted") or "")
+    informed = payload.get("informed") if isinstance(payload.get("informed"), list) else []
+    informed_display = ", ".join(str(x) for x in informed if str(x).strip()) or "-"
     session = payload.get("session", {}) if isinstance(payload.get("session"), dict) else {}
     session_key = str(session.get("key") or "")
     session_file = str(session.get("file") or "")
@@ -2408,6 +2425,9 @@ def _render_task_detail_page(task_id: int, payload: dict[str, Any], back_to: str
         f"<div>Current Stage: {html.escape(current_stage)}</div>",
         f"<div>Priority: {html.escape(str(payload.get('priority') or 'n/a'))}</div>",
         f"<div>Assignee: {html.escape(assignee)}</div>",
+        f"<div>Reviewer: {html.escape(reviewer)}</div>",
+        f"<div>Consulted: {html.escape(consulted or '-')}</div>",
+        f"<div>Informed: {html.escape(informed_display)}</div>",
         f"<div>Created: {html.escape(str(payload.get('createdAt') or 'n/a'))}</div>",
         f"<div>Updated: {html.escape(str(payload.get('updatedAt') or 'n/a'))}</div>",
         "</section>",

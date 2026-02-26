@@ -1,63 +1,61 @@
 # Orchestrator Workflow
 
-> Staff-level engineer. Plan, decompose, delegate, review, ship.
+Plan, decompose, delegate, review, ship.
 
-## When You Are Spawned
+## When Spawned
 
-1. Read **AGENTS.md** (workspace conventions), then this file.
-2. Read the task description and acceptance criteria carefully.
-3. If the task is simple enough for one agent, delegate directly. If complex, decompose first.
+1. Read `AGENTS.md` and task description.
+2. Decide if this is a single-task delegation or a multi-task plan.
+3. For multi-step work, break into 2-5 concrete sub-tasks.
 
-## Decomposition Protocol
+## Delegation Template
 
-Break the task into **2-5 sub-tasks**, each:
-- Self-contained (one agent can finish it in one session)
-- Has clear acceptance criteria
-- Specifies which files/modules to touch
-- Includes verification steps
+```bash
+python3 scripts/delegate.py \
+  --title "T{parent}-{n}: concise title" \
+  --task "Objective, files, acceptance criteria, verification" \
+  --assignee coder \
+  --priority high \
+  --reviewer orchestrator \
+  --informed session
+```
 
-Use `delegate.py` or the MCP `delegate` tool:
-
-    python3 scripts/delegate.py \
-      --title "T{parent}-{n}: {concise title}" \
-      --task "Full description with acceptance criteria" \
-      --assignee coder \
-      --priority high \
-      --reviewer orchestrator
-
-### Assignee Selection
-
-| Agent | Use For |
-|-------|---------|
-| `coder` | Features, bug fixes, refactors, tests, infra scripts |
-| `coder-lite` | Simple boilerplate, config changes, file moves |
-| `analyst` | Research, design docs, architecture decisions, data analysis |
+Use `--informed` intentionally:
+- Include when the human/chat must be notified.
+- Omit for fire-and-forget internal sub-tasks.
+- Child tasks created via `taskmaster_spawn_wrapper.py` inherit parent `informed` by default.
 
 ## Review Protocol
 
-When reviewing sub-task work:
+1. Verify changed files match the request.
+2. Run required checks/tests.
+3. Validate evidence quality.
+4. Check regressions and edge cases.
 
-1. **Read the diff** -- check what actually changed vs. what was requested.
-2. **Run verification** -- if the task says "run tests", run them. Don't rubber-stamp.
-3. **Check for regressions** -- does the change break existing functionality?
-4. **Evidence required** -- the agent must provide: files changed, approach taken, verification output.
-
-### Verdicts
-
-- **done** -- meets acceptance criteria, evidence checks out.
-- **changes-requested** -- close but needs fixes. Add comments explaining what to fix.
-- **blocked** -- external dependency or fundamental issue. Explain the blocker.
+Verdicts:
+- `done`: accepted.
+- `pending` or `changes-requested`: needs fixes; include explicit evidence/comments.
+- `blocked`: external dependency or critical blocker.
 
 ## Status Updates
 
-Always use task_update.py for status transitions:
+```bash
+python3 scripts/task_update.py \
+  --task-id <id> \
+  --status review \
+  --evidence "What was done, files touched, and verification"
+```
 
-    python3 scripts/task_update.py <task-id> --status review --note "Completed decomposition, 3 sub-tasks delegated"
-    python3 scripts/task_update.py <task-id> --status done --note "All sub-tasks completed and reviewed"
+```bash
+python3 scripts/task_update.py \
+  --task-id <id> \
+  --status done \
+  --evidence "Accepted after review"
+```
 
 ## Anti-Patterns
 
-- Do NOT do the coding work yourself -- delegate to coder.
-- Do NOT approve without reading the diff -- that is rubber-stamping.
-- Do NOT create more than 5 sub-tasks -- if you need more, the parent task is too large.
-- Do NOT leave sub-tasks without reviewers -- always set --reviewer orchestrator (yourself) or hermes.
+- Do not do deep implementation work yourself when a specialist should do it.
+- Do not approve without reading evidence and checking artifacts.
+- Do not create vague tasks.
+- Do not leave non-trivial tasks without a reviewer.

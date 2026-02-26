@@ -29,6 +29,8 @@ from pathlib import Path
 
 
 TELEGRAM_TARGET = "-5270769777"
+EXPLICIT_EMPTY_INFORMED_MARKERS = {"none", "off", "false", "0", "-", "null"}
+SESSION_INFORMED_MARKERS = {"session", "current-session", "telegram:session"}
 
 STATUS_EMOJI = {
     "pending": "\u23f3",
@@ -93,6 +95,28 @@ def _send_telegram_message(target: str, message: str, account: str | None = None
         return False, str(exc)
 
 
+def _parse_telegram_informed_from_session_key(session_key: str | None) -> str | None:
+    if not session_key:
+        return None
+    parts = [p.strip() for p in str(session_key).split(":")]
+    lowered = [p.lower() for p in parts]
+    if "telegram" not in lowered:
+        return None
+
+    idx = lowered.index("telegram")
+    scope = lowered[idx + 1] if idx + 1 < len(lowered) else ""
+    if scope in {"direct", "group"}:
+        target = ":".join(parts[idx + 2:]).strip()
+        return f"telegram:{target}" if target else None
+
+    account_id = parts[idx + 1] if idx + 1 < len(parts) else ""
+    nested_scope = lowered[idx + 2] if idx + 2 < len(lowered) else ""
+    if account_id and nested_scope in {"direct", "group"}:
+        target = ":".join(parts[idx + 3:]).strip()
+        return f"telegram:{account_id}:{target}" if target else None
+    return None
+
+
 def _normalize_informed_targets(raw: object) -> list[str]:
     out: list[str] = []
     if isinstance(raw, str):
@@ -102,11 +126,22 @@ def _normalize_informed_targets(raw: object) -> list[str]:
     else:
         values = []
 
+    session_key = (os.getenv("OPENCLAW_SESSION_KEY", "") or os.getenv("SESSION_KEY", "")).strip()
+
     for value in values:
         for chunk in value.split(","):
             token = chunk.strip()
-            if token:
-                out.append(token)
+            if not token:
+                continue
+            lowered = token.lower()
+            if lowered in EXPLICIT_EMPTY_INFORMED_MARKERS:
+                continue
+            if lowered in SESSION_INFORMED_MARKERS:
+                inferred = _parse_telegram_informed_from_session_key(session_key)
+                if inferred:
+                    out.append(inferred)
+                continue
+            out.append(token)
 
     seen: set[str] = set()
     deduped: list[str] = []

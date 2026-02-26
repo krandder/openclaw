@@ -1,112 +1,73 @@
 # Delegation Playbook
 
-You have one tool for delegation: `delegate`. It creates a tracked task. The task executor daemon handles dispatch automatically.
+Use `delegate` to create tracked work. The executor dispatches assigned tasks automatically.
 
-## The Tool
+## Delegate Tool
 
-```
+```js
 delegate({
-  title: "Add date filter to dashboard",       // required
-  task: "Detailed description...",              // required
-  assignee: "coder",                            // who does the work
-  priority: "medium",                           // backlog = don't auto-dispatch
-  reviewer: "orchestrator",                     // who reviews (optional)
-  consulted: "analyst",                         // who to ask if blocked (optional)
+  title: "Add date filter to dashboard",      // required
+  task: "Detailed description...",             // required
+  assignee: "coder",                           // who does the work
+  priority: "medium",                          // backlog = tracked only
+  reviewer: "orchestrator",                    // optional quality gate
+  consulted: "analyst",                        // optional blocker helper
+  informed: ["session"],                       // optional completion notifications
 })
-→ { taskId: 502, status: "pending" }
 ```
 
-That's it. The daemon picks it up within ~10 seconds and spawns the agent.
+`informed` is optional and should be intentional:
+- Include `informed` when you need a callback to a human/chat on `review`, `blocked`, or `done`.
+- Omit `informed` for fire-and-forget delegations.
+- Use `none`/`off` for explicit fire-and-forget when defaults are configured.
 
-## Your Agents
+Accepted informed targets:
+- `telegram:<chatId>`
+- `telegram:<accountId>:<chatId>`
+- `session` (resolves from current `OPENCLAW_SESSION_KEY`/`SESSION_KEY`)
 
-The canonical agent list lives in `agents/registry.json`. Each agent has a role description there. Current assignable agents and their roles are loaded dynamically by delegate.py and the MCP server — to add a new agent, update the registry.
+## Workflow
 
-## When to Delegate vs Handle It Yourself
+1. Create task with `delegate(...)` (or `python3 scripts/delegate.py ...`).
+2. Task is persisted as `pending` in `.taskmaster/tasks/tasks.json`.
+3. Executor dispatches assignee.
+4. Assignee updates with `task_update.py`.
+5. Reviewer is auto-dispatched on `review` when set.
+6. If `informed` is set, `task_update.py` sends notification on `review`, `blocked`, `done`.
 
-**Handle yourself:** questions, explanations, status updates, quick lookups, one-line fixes.
-
-**Delegate:** anything involving focused, sustained work — code changes, research, multi-step tasks.
-
-**Scaling guide:**
-- Quick lookup or explanation → just do it
-- Single code change or small investigation → delegate to one agent
-- Multi-file feature or broad research → delegate 1-2 tasks with clear scope
-- Large project with multiple phases → delegate to orchestrator
-
-## How It Works
-
-1. You call `delegate(...)` → task is created in tasks.json as `pending`
-2. Executor daemon sees the pending task → spawns `openclaw agent --agent {assignee}`
-3. Agent receives a task prompt with context, does the work
-4. Agent calls `task_update.py --status review --evidence "..."` when done
-5. If reviewer is set → executor dispatches reviewer automatically
-6. Reviewer marks `done` (accept) or `pending` (reject with notes)
-
-If an agent crashes without updating status, the executor reverts to the previous state and retries (max 3 times).
-
-## CLI for Checking Status
+## CLI Examples
 
 ```bash
-# List active tasks
-python3 scripts/tasks.py
-
-# Filter by status
-python3 scripts/tasks.py --status pending
-python3 scripts/tasks.py --status review
-
-# Filter by assignee
-python3 scripts/tasks.py --assignee coder
-
-# Single task detail
-python3 scripts/tasks.py --task-id 502
-
-# JSON output
-python3 scripts/tasks.py --json
+python3 scripts/delegate.py \
+  --title "Investigate timeout in task picker" \
+  --task "Check scripts/task-executor.mjs and task picker flow; provide root cause and fix." \
+  --assignee orchestrator \
+  --priority high \
+  --reviewer hermes \
+  --informed session
 ```
 
-## Writing Good Task Prompts
-
-Sub-agents start with no context. The quality of what you delegate depends on the quality of your task prompt.
-
-A good task prompt includes:
-- **What** to accomplish (specific objective, not vague direction)
-- **Where** to look (file paths, directories, relevant code)
-- **What success looks like** (expected output, how to verify it works)
-- **Scope boundaries** (what NOT to touch, to prevent scope creep)
-
-### Examples
-
-**Good — specific and actionable:**
-```
-delegate({
-  title: "Add date filter to memory dashboard",
-  task: "Add a date-range filter to the memory dashboard. The dashboard lives in scripts/task_dashboard_server.py and scripts/task_dashboard_app.js. The filter should let users select start and end dates. Don't modify the existing search filter — add this as a separate control.",
-  assignee: "coder",
-  priority: "medium",
-  reviewer: "orchestrator"
-})
+```bash
+# explicit fire-and-forget
+python3 scripts/delegate.py \
+  --title "Cleanup stale temp files" \
+  --task "Remove stale files under data/tmp and report what was removed." \
+  --assignee coder-lite \
+  --priority low \
+  --informed none
 ```
 
-**Good — research task:**
-```
-delegate({
-  title: "Research cron job patterns for auto-execution",
-  task: "Research how cron jobs can trigger pending tasks. Look into rate limiting, retry patterns, and gateway RPC dispatch. Summarize findings with a recommended approach.",
-  assignee: "analyst",
-  priority: "medium"
-})
-```
+## Prompt Quality
 
-**Too vague — avoid this:**
-```
-delegate({ title: "Fix the dashboard", task: "Fix it", assignee: "coder" })
-```
+Sub-agents start with almost no context. Every task prompt should include:
+- Objective.
+- File paths/modules to inspect.
+- Acceptance criteria and verification steps.
+- Scope boundaries.
 
 ## Tips
 
-- Set `priority: "backlog"` for tasks you want tracked but not auto-dispatched
-- Leave `assignee` empty to create a task without triggering dispatch
-- Set `reviewer` for quality gates — the reviewer gets spawned automatically
-- Use `consulted` to tell the assignee who to ask when blocked
-- The executor runs max 2 agents concurrently, 1 per agent type
+- Use `priority: "backlog"` for tracked-but-not-dispatched tasks.
+- Leave `assignee` empty when you only want to register a task.
+- Always set a reviewer for non-trivial implementation work.
+- Set `informed` only when someone must be actively notified.

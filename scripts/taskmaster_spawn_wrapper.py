@@ -7,10 +7,11 @@ Usage:
         --task "Implement authentication middleware" \
         [--parent-task-id 42] \
         [--priority high] \
+        [--informed session] \
         [--label "T494"]
 
 Output (JSON):
-    {"taskId": 494, "label": "T494", "agentId": "coder", "status": "in-progress"}
+    {"taskId": 494, "label": "T494", "agentId": "coder", "status": "in-progress", "informed": ["telegram:1129753305"]}
 
 This script:
 1. Reads .taskmaster/tasks/tasks.json to find the next available task ID
@@ -32,6 +33,9 @@ from pathlib import Path
 WORKSPACE = Path(__file__).resolve().parents[1]
 TASKS_JSON = WORKSPACE / ".taskmaster" / "tasks" / "tasks.json"
 TASK_LOG_APPEND = Path(__file__).resolve().parent / "task_log_append.py"
+
+EXPLICIT_EMPTY_INFORMED_MARKERS = {"none", "off", "false", "0", "-", "null"}
+SESSION_INFORMED_MARKERS = {"session", "current-session", "telegram:session"}
 
 
 def _now_iso() -> str:
@@ -58,7 +62,7 @@ def _next_task_id(tasks: list) -> int:
     return max_id + 1
 
 
-def _save_tasks(data: dict) -> None:
+def _save_tasks(data: dict | list) -> None:
     """Atomically write tasks.json."""
     tmp = TASKS_JSON.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -68,17 +72,122 @@ def _save_tasks(data: dict) -> None:
 def _log_to_task_log(task_id: int, action: str, evidence: str, status: str, agent_id: str) -> None:
     """Append a structured line to TASK_LOG.md via task_log_append.py."""
     cmd = [
-        sys.executable, str(TASK_LOG_APPEND),
-        "--task-id", str(task_id),
-        "--action", action,
-        "--evidence", evidence,
-        "--status", status,
-        "--next", f"Delegated to agent '{agent_id}'",
+        sys.executable,
+        str(TASK_LOG_APPEND),
+        "--task-id",
+        str(task_id),
+        "--action",
+        action,
+        "--evidence",
+        evidence,
+        "--status",
+        status,
+        "--next",
+        f"Delegated to agent '{agent_id}'",
     ]
     try:
         subprocess.run(cmd, check=True, timeout=10, capture_output=True)
     except Exception as e:
         print(f"Warning: TASK_LOG append failed: {e}", file=sys.stderr)
+
+
+def _parse_telegram_informed_from_session_key(session_key: str | None) -> str | None:
+    if not session_key:
+        return None
+    parts = [p.strip() for p in str(session_key).split(":")]
+    lowered = [p.lower() for p in parts]
+    if "telegram" not in lowered:
+        return None
+
+    idx = lowered.index("telegram")
+    scope = lowered[idx + 1] if idx + 1 < len(lowered) else ""
+    if scope in {"direct", "group"}:
+        target = ":".join(parts[idx + 2:]).strip()
+        return f"telegram:{target}" if target else None
+
+    account_id = parts[idx + 1] if idx + 1 < len(parts) else ""
+    nested_scope = lowered[idx + 2] if idx + 2 < len(lowered) else ""
+    if account_id and nested_scope in {"direct", "group"}:
+        target = ":".join(parts[idx + 3:]).strip()
+        return f"telegram:{account_id}:{target}" if target else None
+    return None
+
+
+def _split_informed_values(values: list[str] | None) -> list[str]:
+    out: list[str] = []
+    for value in values or []:
+        if not isinstance(value, str):
+            continue
+        for chunk in value.split(","):
+            token = chunk.strip()
+            if token:
+                out.append(token)
+    return out
+
+
+def _dedupe(values: list[str]) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for item in values:
+        if item in seen:
+            continue
+        seen.add(item)
+        out.append(item)
+    return out
+
+
+def _default_informed_targets() -> list[str]:
+    raw = (os.getenv("OPENCLAW_DELEGATE_INFORMED", "") or os.getenv("OPENCLAW_INFORMED", "")).strip()
+    if not raw:
+        return []
+    return _normalize_informed([raw], allow_env_default=False)
+
+
+def _normalize_informed(
+    values: list[str] | None,
+    *,
+    fallback: list[str] | None = None,
+    allow_env_default: bool = True,
+) -> list[str]:
+    tokens = _split_informed_values(values)
+    if not tokens:
+        if fallback:
+            return _normalize_informed(fallback, allow_env_default=False)
+        return _default_informed_targets() if allow_env_default else []
+
+    explicit_empty = False
+    out: list[str] = []
+    session_key = (os.getenv("OPENCLAW_SESSION_KEY", "") or os.getenv("SESSION_KEY", "")).strip()
+
+    for token in tokens:
+        lowered = token.lower()
+        if lowered in EXPLICIT_EMPTY_INFORMED_MARKERS:
+            explicit_empty = True
+            continue
+        if lowered in SESSION_INFORMED_MARKERS:
+            inferred = _parse_telegram_informed_from_session_key(session_key)
+            if inferred:
+                out.append(inferred)
+            continue
+        out.append(token)
+
+    if explicit_empty:
+        return []
+    return _dedupe(out)
+
+
+def _parent_informed_targets(tasks: list, parent_task_id: int | None) -> list[str]:
+    if not parent_task_id:
+        return []
+    parent = next((t for t in tasks if int(t.get("id", 0)) == parent_task_id), None)
+    if not isinstance(parent, dict):
+        return []
+    raw = parent.get("informed")
+    if isinstance(raw, list):
+        return [str(x) for x in raw if str(x).strip()]
+    if isinstance(raw, str) and raw.strip():
+        return [raw.strip()]
+    return []
 
 
 def main() -> int:
@@ -89,6 +198,16 @@ def main() -> int:
     ap.add_argument("--priority", default="medium", choices=["high", "medium", "low"], help="Task priority")
     ap.add_argument("--label", help="Custom label (auto-generated as T<id> if omitted)")
     ap.add_argument("--details", default="", help="Extended task details/context")
+    ap.add_argument(
+        "--informed",
+        action="append",
+        default=None,
+        help=(
+            "Optional notification target(s) to inform on review/blocked/done. "
+            "Repeat or use comma-separated values. "
+            "Examples: telegram:1129753305, session. Use none for fire-and-forget."
+        ),
+    )
     args = ap.parse_args()
 
     # Load current tasks
@@ -97,6 +216,9 @@ def main() -> int:
     label = args.label or f"T{new_id}"
     now = _now_iso()
 
+    inherited_informed = _parent_informed_targets(tasks, args.parent_task_id)
+    informed_targets = _normalize_informed(args.informed, fallback=inherited_informed)
+
     # Build new task entry (matching TaskMaster schema)
     new_task = {
         "id": new_id,
@@ -104,6 +226,8 @@ def main() -> int:
         "description": args.details or args.task,
         "status": "in-progress",
         "priority": args.priority,
+        "assignee": args.agent_id,
+        "informed": informed_targets,
         "dependencies": [],
         "subtasks": [],
         "metadata": {
@@ -152,6 +276,7 @@ def main() -> int:
         "status": "in-progress",
         "parentTaskId": args.parent_task_id,
         "priority": args.priority,
+        "informed": informed_targets,
     }
     print(json.dumps(result))
     return 0
