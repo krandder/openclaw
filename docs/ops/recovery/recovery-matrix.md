@@ -3,7 +3,7 @@
 Owner: T617 (Parent: T593)
 Status: draft for implementation
 
-> Assumption note: T593-CHILD-A baseline detector inventory (T616) is not yet merged; this matrix uses the failure taxonomy defined in T593 and must be reconciled with T616 outputs before implementation freeze.
+> Reconciliation note: Baseline detector inventory from T616 is now available (`failure-taxonomy.md`, `detector-inventory.csv`, `t616-baseline-metrics.json`). Keep this matrix aligned with those artifacts before implementation freeze.
 
 ## Global Policy (applies to all detectors)
 

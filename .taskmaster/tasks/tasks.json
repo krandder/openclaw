@@ -12405,7 +12405,7 @@
         "id": 543,
         "title": "BAYES-06: Scaffold bayes-market codebase structure under apps/bayes-market",
         "description": "Extend scaffold into implementation-ready package layout with clear module boundaries.",
-        "status": "in-progress",
+        "status": "pending",
         "priority": "low",
         "assignee": "coder",
         "reviewer": "orchestrator",
@@ -12427,7 +12427,7 @@
           "dispatchedBy": "task-executor",
           "sessionId": "5115332e-a22d-4cce-b3ea-9d1bdee462bf",
           "retryAfter": null,
-          "lastErrorType": null,
+          "lastErrorType": "orphaned_in_progress",
           "allocationGate": {
             "decision": "allow",
             "reason": "provider healthy or unknown",
@@ -12437,9 +12437,11 @@
             "provider": "openai-codex",
             "model": "gpt-5.3-codex",
             "at": "2026-02-26T05:27:14.623Z"
-          }
+          },
+          "orphanReconciledAt": "2026-02-26T05:48:38.606Z",
+          "orphanReason": "in-progress with no active child > 20m"
         },
-        "updatedAt": "2026-02-26T05:27:14.793Z"
+        "updatedAt": "2026-02-26T05:48:38.606Z"
       },
       {
         "id": 544,
@@ -13647,7 +13649,7 @@
         "id": 593,
         "title": "META: Automatic recovery cronjobs (self-healing without flapping)",
         "description": "Parent epic: T591.\n\nGoal: design and stage automatic recovery cronjobs for core runtime failures without creating restart loops or noisy churn.\n\nRequired outputs:\n1) Failure taxonomy for recoverable incidents (gateway down, executor stall, stale lane/session, cron miss, ingestion lag, dashboard exporter stale).\n2) Recovery matrix: detector -> action -> cooldown -> escalation -> incident logging.\n3) Circuit-breaker design: flapping protection, max restart windows, automatic downgrade to safe mode, and manual override path.\n4) Verification plan: deterministic simulations + canary policy + rollback path.\n5) Spawn implementation child tasks via delegate.py (priority=high/critical), including tests and dashboard telemetry.\n\nConstraints:\n- Recovery must be conservative-first: avoid hidden retries that mask systemic failures.\n- Every auto-action must leave an audit trail (TASK_LOG + incident where appropriate).\n- No destructive actions in automated flow.\n\nDeliverables:\n- docs/ops/meta/auto-recovery-cronjobs-plan.md\n- Child task IDs with clear acceptance checks.",
-        "status": "in-progress",
+        "status": "review",
         "priority": "critical",
         "assignee": "orchestrator",
         "reviewer": "hermes",
@@ -13661,10 +13663,10 @@
           "label": "T593",
           "priorityOverrideAt": "2026-02-26T05:00:00Z",
           "priorityOverrideReason": "User requested focused acceleration on T593 branch with high/critical children",
-          "lastUpdatedAt": "2026-02-26T05:30:48Z",
+          "lastUpdatedAt": "2026-02-26T05:49:53Z",
           "lastUpdatedBy": "task_update"
         },
-        "evidence": "T593 set to CRITICAL. Spawned children: T616(critical), T617(critical), T618(critical), T619(high), T620(high). All child prompts enforce only high/critical further splits.",
+        "evidence": "T593 set to CRITICAL. Spawned children: T616(critical), T617(critical), T618(critical), T619(high), T620(high). All child prompts enforce only high/critical further splits.\n---\nDelivered T593 plan artifact at docs/ops/meta/auto-recovery-cronjobs-plan.md, mapping all required outputs to concrete recovery docs and defining staged rollout + completion criteria. Consolidated failure taxonomy (T616 artifacts), recovery matrix, breaker/safe-mode policy, operator overrides, verification/canary/rollback strategy, and audit constraints. Reconciled recovery matrix note to reflect T616 baseline availability. Child task tree with acceptance checks documented: core T616-T620 plus high/critical splits T635-T638. Current branch status captured in plan (T616/T617/T618/T635 review; T636 in-progress; T619/T620/T637/T638 pending).",
         "comments": [
           {
             "author": "task_update",
@@ -14093,7 +14095,7 @@
         "id": 605,
         "title": "WEBREDO-M0-02: Inventory live production dependencies",
         "description": "Inventory all production dependencies currently required by futarchy surfaces (Supabase, checkpoint/subgraph, RPC providers, analytics, auth, infra services).\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/prod-dependency-inventory.md\n\nAcceptance:\n- each dependency includes owner, SLA expectations, failure blast radius, fallback path, credential location class (not secrets), and monitoring source\n- red/yellow/green health confidence for each dependency.",
-        "status": "pending",
+        "status": "review",
         "priority": "high",
         "assignee": "analyst",
         "reviewer": "hermes",
@@ -14104,14 +14106,34 @@
         "metadata": {
           "createdAt": "2026-02-26T05:29:09Z",
           "createdBy": "delegate",
-          "label": "T605"
-        }
+          "label": "T605",
+          "retryAfter": null,
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:48:48.953Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "0174e6f1-d207-4406-a4d9-11271ae180e4",
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:48:48.595Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:48:48.595Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:49:05Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:49:22.288Z",
+        "evidence": "T605 already completed. Deliverable: docs/ops/futarchy-web-redo/meta0/prod-dependency-inventory.md with production dependency inventory across Supabase, checkpoint/subgraph APIs, RPC providers, auth stack, analytics, and infra services. Each dependency includes owner/ownership gap, SLA expectation, blast radius, fallback path, credential location class, monitoring source, and R/Y/G health confidence. Evidence references embedded in doc (E1..E9). Supporting incident logged during evidence collection: inc_20260226_054817_ib24e. Commit: 57b073d. Re-asserting review status for T605 per latest assignment ping."
       },
       {
         "id": 606,
         "title": "WEBREDO-M0-03: Route map + user journeys from app.futarchy.fi",
         "description": "Capture current route inventory and primary user journeys from app.futarchy.fi (anonymous + connected wallet states).\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/current-route-map-and-journeys.md\n\nAcceptance:\n- route catalog with stateful variants\n- top journeys with entry/exit points and dead-ends\n- known UX friction points clearly labeled.",
-        "status": "pending",
+        "status": "in-progress",
         "priority": "high",
         "assignee": "analyst",
         "reviewer": "hermes",
@@ -14122,8 +14144,25 @@
         "metadata": {
           "createdAt": "2026-02-26T05:29:09Z",
           "createdBy": "delegate",
-          "label": "T606"
-        }
+          "label": "T606",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:49:28.682Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "2c0fbb5c-615e-4f70-9b81-d0ead4a619c2",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:49:28.580Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:49:28.580Z"
+          }
+        },
+        "updatedAt": "2026-02-26T05:49:28.682Z"
       },
       {
         "id": 607,
