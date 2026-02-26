@@ -73,3 +73,27 @@ data/incidents/.ingest_bookmarks.json
 # All archived data (mixed sensitive content)
 .archive/data/
 .archive/scripts/bootstrap_secrets*
+
+# Local runtime/worktree hygiene
+.venv/
+.venv-mtproto/
+.archive/agents/
+outputs/
+workspace-analyst/
+
+# Runtime incident/state artifacts
+# (keep docs/monitoring expectations in git; ignore generated state)
+data/incidents/*.jsonl
+data/monitoring/allowlist-guard-state.json
+data/task-dashboard/workstream-triage-lastcheck.json
+data/telegram_mtproto.session
+data/townhall-mvp/activity.jsonl
+data/townhall-mvp/proposals.json
+
+# Runtime health/dashboard snapshots (do not version)
+data/cron-health.json
+data/host-health/concurrency_state.json
+data/task-dashboard/exporter-heartbeat.json
+data/task-dashboard/startup_health.json
+data/task-dashboard/state.json
+data/task-dashboard/state.lastgood.json
