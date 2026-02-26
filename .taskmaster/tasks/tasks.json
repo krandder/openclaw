@@ -13646,9 +13646,9 @@
       {
         "id": 593,
         "title": "META: Automatic recovery cronjobs (self-healing without flapping)",
-        "description": "Parent epic: T591.\n\nGoal: design and stage automatic recovery cronjobs for core runtime failures without creating restart loops or noisy churn.\n\nRequired outputs:\n1) Failure taxonomy for recoverable incidents (gateway down, executor stall, stale lane/session, cron miss, ingestion lag, dashboard exporter stale).\n2) Recovery matrix: detector -> action -> cooldown -> escalation -> incident logging.\n3) Circuit-breaker design: flapping protection, max restart windows, automatic downgrade to safe mode, and manual override path.\n4) Verification plan: deterministic simulations + canary policy + rollback path.\n5) Spawn implementation child tasks via delegate.py (priority=medium), including tests and dashboard telemetry.\n\nConstraints:\n- Recovery must be conservative-first: avoid hidden retries that mask systemic failures.\n- Every auto-action must leave an audit trail (TASK_LOG + incident where appropriate).\n- No destructive actions in automated flow.\n\nDeliverables:\n- docs/ops/meta/auto-recovery-cronjobs-plan.md\n- Child task IDs with clear acceptance checks.",
-        "status": "pending",
-        "priority": "medium",
+        "description": "Parent epic: T591.\n\nGoal: design and stage automatic recovery cronjobs for core runtime failures without creating restart loops or noisy churn.\n\nRequired outputs:\n1) Failure taxonomy for recoverable incidents (gateway down, executor stall, stale lane/session, cron miss, ingestion lag, dashboard exporter stale).\n2) Recovery matrix: detector -> action -> cooldown -> escalation -> incident logging.\n3) Circuit-breaker design: flapping protection, max restart windows, automatic downgrade to safe mode, and manual override path.\n4) Verification plan: deterministic simulations + canary policy + rollback path.\n5) Spawn implementation child tasks via delegate.py (priority=high/critical), including tests and dashboard telemetry.\n\nConstraints:\n- Recovery must be conservative-first: avoid hidden retries that mask systemic failures.\n- Every auto-action must leave an audit trail (TASK_LOG + incident where appropriate).\n- No destructive actions in automated flow.\n\nDeliverables:\n- docs/ops/meta/auto-recovery-cronjobs-plan.md\n- Child task IDs with clear acceptance checks.",
+        "status": "in-progress",
+        "priority": "critical",
         "assignee": "orchestrator",
         "reviewer": "hermes",
         "consulted": "hermes",
@@ -13658,8 +13658,21 @@
         "metadata": {
           "createdAt": "2026-02-26T05:25:36Z",
           "createdBy": "delegate",
-          "label": "T593"
-        }
+          "label": "T593",
+          "priorityOverrideAt": "2026-02-26T05:00:00Z",
+          "priorityOverrideReason": "User requested focused acceleration on T593 branch with high/critical children",
+          "lastUpdatedAt": "2026-02-26T05:30:48Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "evidence": "T593 set to CRITICAL. Spawned children: T616(critical), T617(critical), T618(critical), T619(high), T620(high). All child prompts enforce only high/critical further splits.",
+        "comments": [
+          {
+            "author": "task_update",
+            "timestamp": "2026-02-26T05:30:48Z",
+            "body": "Priority raised to critical by user request; high/critical child lane created (T616-T620)",
+            "round": 1
+          }
+        ]
       },
       {
         "id": 594,
@@ -13697,15 +13710,17 @@
           "label": "T595",
           "program": "futarchy-web-redo",
           "lastUpdatedAt": "2026-02-26T05:29:31Z",
-          "lastUpdatedBy": "task_update"
+          "lastUpdatedBy": "task_update",
+          "retryAfter": null
         },
-        "evidence": "T595 META-0 orchestration completed. Spawned 12 high-priority child tasks in TaskMaster: T604-T615, covering the full requested Discovery/Baseline/Scope-Freeze checklist (repo ownership, dependency inventory, route/user journeys, wallet+tx failure mapping, unresolved issue migration, duplicate logic mapping, keep/replace/deprecate matrix, subdomain acceptance criteria, NFRs, legal/risk copy requirements, v1/v1.1 scope freeze, ADR set). Added orchestration plan doc at docs/ops/futarchy-web-redo/meta0/t595-meta0-discovery-baseline-scope-freeze-plan.md with wave sequencing (A/B/C), guardrails, and T595 completion criteria. Verify by checking tasks T604-T615 and reading the orchestration doc."
+        "evidence": "T595 META-0 orchestration completed. Spawned 12 high-priority child tasks in TaskMaster: T604-T615, covering the full requested Discovery/Baseline/Scope-Freeze checklist (repo ownership, dependency inventory, route/user journeys, wallet+tx failure mapping, unresolved issue migration, duplicate logic mapping, keep/replace/deprecate matrix, subdomain acceptance criteria, NFRs, legal/risk copy requirements, v1/v1.1 scope freeze, ADR set). Added orchestration plan doc at docs/ops/futarchy-web-redo/meta0/t595-meta0-discovery-baseline-scope-freeze-plan.md with wave sequencing (A/B/C), guardrails, and T595 completion criteria. Verify by checking tasks T604-T615 and reading the orchestration doc.",
+        "updatedAt": "2026-02-26T05:30:02.310Z"
       },
       {
         "id": 596,
         "title": "META-1: Shared Platform Foundation (Design System + App Kernel)",
         "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: shared UI, shared domain SDK, shared transaction engine, shared observability.\n\nSpawned tasks:\n1. Create monorepo or workspace structure for multi-app setup.\n2. Build shared component library with strict tokenized design system.\n3. Build shared contract client package (FAO + Futarchy arbitration + market contracts).\n4. Build shared wallet connector package (Safe, MetaMask, WalletConnect).\n5. Build shared transaction orchestration state machine.\n6. Standardize error taxonomy and user-facing error copy.\n7. Build shared chart wrappers and formatting utilities.\n8. Build shared data-access layer (Subgraph/Checkpoint/Supabase adapters).\n9. Add shared environment validation and runtime config loader.\n10. Add feature-flag system for staged rollouts.\n11. Add shared auth/session model for protected admin surfaces.\n12. Build shared telemetry hooks (events + traces + tx funnel).\n13. Add test harness (unit + component + contract integration mocks).\n14. Add CI templates and deploy pipeline templates for all apps.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
-        "status": "pending",
+        "status": "review",
         "priority": "high",
         "assignee": "orchestrator",
         "reviewer": "hermes",
@@ -13719,8 +13734,28 @@
           "createdAt": "2026-02-26T05:27:11Z",
           "createdBy": "codex",
           "label": "T596",
-          "program": "futarchy-web-redo"
-        }
+          "program": "futarchy-web-redo",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:30:10.195Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "4018b24c-cc07-40e6-8f95-69e350f2a326",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:30:09.940Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:30:09.940Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:31:16Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:30:10.195Z",
+        "evidence": "T596 META-1 orchestration completed. Spawned 14 high-priority child tasks in TaskMaster: T621-T634, covering the full shared foundation scope (workspace/monorepo structure, design system library, contract client, wallet connectors, tx state machine, error taxonomy, charts/utilities, data adapters, env/runtime config, feature flags, auth/session model, telemetry hooks, test harness, CI/deploy templates). Added orchestration plan at docs/ops/futarchy-web-redo/meta1/t596-meta1-shared-platform-foundation-plan.md with execution waves (A/B/C), cross-wave guardrails, and completion criteria. Verify by checking tasks T621-T634 and reading the orchestration plan."
       },
       {
         "id": 597,
@@ -13880,7 +13915,7 @@
         "id": 604,
         "title": "WEBREDO-M0-01: Audit repos + ownership map",
         "description": "Build authoritative inventory of active Futarchy repos and ownership boundaries (frontend/contracts/data/infra).\n\nParent: T595 META-0\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta0/repo-ownership-map.md\n- machine-readable appendix at docs/ops/futarchy-web-redo/meta0/repo-ownership-map.json\n\nMust include: repo purpose, runtime criticality, current maintainer/owner, deployment coupling, and migration relevance.\n\nAcceptance:\n- all repos listed in source plan covered\n- ownership gaps explicitly marked\n- risks from unknown ownership identified with mitigation proposal.",
-        "status": "pending",
+        "status": "in-progress",
         "priority": "high",
         "assignee": "analyst",
         "reviewer": "hermes",
@@ -13891,8 +13926,25 @@
         "metadata": {
           "createdAt": "2026-02-26T05:29:08Z",
           "createdBy": "delegate",
-          "label": "T604"
-        }
+          "label": "T604",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:29:50.047Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "9bbce691-3da0-41a7-83d9-648ab15b5fa0",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:29:49.905Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:29:49.905Z"
+          }
+        },
+        "updatedAt": "2026-02-26T05:29:50.047Z"
       },
       {
         "id": 605,
@@ -14090,6 +14142,348 @@
           "createdAt": "2026-02-26T05:29:13Z",
           "createdBy": "delegate",
           "label": "T615"
+        }
+      },
+      {
+        "id": 616,
+        "title": "T593-CHILD-A: Recovery failure taxonomy + detector inventory baseline",
+        "description": "Parent: T593 (META: Automatic recovery cronjobs).\n\nObjective:\nBuild the authoritative baseline before automation changes.\n\nDeliverables:\n1) docs/ops/recovery/failure-taxonomy.md covering recoverable vs non-recoverable classes and existing detector coverage.\n2) docs/ops/recovery/detector-inventory.csv mapping detector -> signal source -> false positive risk -> current owner.\n3) Measured baseline metrics from last 7 days: outage frequency, mttr estimate, restart counts, stale exporter/cron incidents.\n4) Gap list ranked by impact and confidence.\n\nConstraints:\n- Evidence-first: every claim must include command/artifact references.\n- Avoid speculative architecture; describe current-state truth.\n- If additional subtasks are needed, spawn only HIGH or CRITICAL tasks (no medium/low).\n\nDone criteria:\n- Baseline is sufficient for implementation decisions without re-discovery.",
+        "status": "pending",
+        "priority": "critical",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:38Z",
+          "createdBy": "delegate",
+          "label": "T616"
+        }
+      },
+      {
+        "id": 617,
+        "title": "T593-CHILD-B: Recovery matrix + circuit-breaker policy specification",
+        "description": "Parent: T593. Depends on output of T593-CHILD-A.\n\nObjective:\nDefine deterministic self-healing policy that prevents flapping and hidden failure loops.\n\nDeliverables:\n1) docs/ops/recovery/recovery-matrix.md: detector -> action -> cooldown -> retry budget -> escalation -> incident policy.\n2) docs/ops/recovery/circuit-breaker-policy.md with explicit thresholds, open/half-open/closed logic, and safe-mode interaction.\n3) docs/ops/recovery/operator-overrides.md for manual pause/resume/force-recover procedures.\n4) Child implementation backlog (HIGH/CRITICAL only) with acceptance tests.\n\nConstraints:\n- Conservative-first: no aggressive auto-retry behavior.\n- Every auto action must be auditable in TASK_LOG + incident stream.\n- Include rollback criteria per action path.\n\nDone criteria:\n- Spec is executable by coder without ambiguous policy gaps.",
+        "status": "pending",
+        "priority": "critical",
+        "assignee": "orchestrator",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:38Z",
+          "createdBy": "delegate",
+          "label": "T617"
+        }
+      },
+      {
+        "id": 618,
+        "title": "T593-CHILD-C: Implement guarded auto-recovery runner + cooldown controls",
+        "description": "Parent: T593. Implementation follows approved policy from T593-CHILD-B.\n\nObjective:\nImplement core recovery automation with anti-flapping controls and audit trails.\n\nExpected change areas:\n- scripts/watchdog.sh\n- scripts/task-executor.mjs (only if required by approved policy)\n- related recovery state files under data/\n\nRequired outputs:\n1) Deterministic guard implementation (cooldown windows, retry budgets, circuit-breaker states).\n2) Structured logging and incident hooks for each automatic action.\n3) Tests or reproducible verification scripts for allow/reject/recover scenarios.\n4) Rollback patch plan documented.\n\nConstraints:\n- No destructive commands or unsafe resets.\n- No policy invention beyond approved spec.\n- If new subtasks are needed, spawn only HIGH/CRITICAL tasks.\n\nDone criteria:\n- Verified behavior under simulated failure and flapping sequences.",
+        "status": "pending",
+        "priority": "critical",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:38Z",
+          "createdBy": "delegate",
+          "label": "T618"
+        }
+      },
+      {
+        "id": 619,
+        "title": "T593-CHILD-D: Recovery telemetry + dashboard visualization",
+        "description": "Parent: T593.\n\nObjective:\nExpose recovery behavior so operators can verify progress and detect bad automation quickly.\n\nDeliverables:\n1) Recovery telemetry schema and persisted state (cooldown status, breaker state, recent actions, suppressions).\n2) Dashboard surfaces for recovery status, recent automated actions, and escalation counters.\n3) Quick triage view: what recovered automatically, what escalated, what is blocked.\n4) Verification steps with example payloads/screenshots references.\n\nConstraints:\n- Readability over visual complexity.\n- Must not increase dashboard latency materially.\n- Additional spawned tasks must be HIGH/CRITICAL only.\n\nDone criteria:\n- Operator can answer: \"what recovered, why, and should I intervene?\" within 30 seconds.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:39Z",
+          "createdBy": "delegate",
+          "label": "T619"
+        }
+      },
+      {
+        "id": 620,
+        "title": "T593-CHILD-E: Canary simulation + rollback readiness",
+        "description": "Parent: T593.\n\nObjective:\nValidate new recovery controls safely before broad enablement.\n\nDeliverables:\n1) docs/ops/recovery/canary-plan.md with phased rollout gates and abort criteria.\n2) docs/ops/recovery/failure-simulation-cases.md covering at least: gateway down, executor stall, cron miss, exporter stale, repeated recover-fail loop.\n3) docs/ops/recovery/rollback-checklist.md with command sequence and decision thresholds.\n4) Final go/no-go recommendation backed by evidence.\n\nConstraints:\n- No production-wide flip without passing canary gates.\n- Evidence must include exact commands and observed outputs.\n- Additional tasks, if needed, must be HIGH/CRITICAL only.\n\nDone criteria:\n- Clear, auditable launch decision path with low blast radius.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:39Z",
+          "createdBy": "delegate",
+          "label": "T620"
+        }
+      },
+      {
+        "id": 621,
+        "title": "WEBREDO-M1-01: Define multi-app monorepo/workspace structure",
+        "description": "Create and document the target monorepo/workspace structure for Futarchy Web Redo supporting multiple deployable apps and shared packages.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/monorepo-workspace-structure.md\n\nAcceptance:\n- explicit package/app boundaries\n- dependency graph and ownership model\n- migration path from current repos with rollback notes.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:54Z",
+          "createdBy": "delegate",
+          "label": "T621"
+        }
+      },
+      {
+        "id": 622,
+        "title": "WEBREDO-M1-02: Shared component library + tokenized design system",
+        "description": "Design and scaffold shared UI component library with strict tokenized design system for all Futarchy web surfaces.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/design-system-and-component-library-plan.md\n\nAcceptance:\n- token taxonomy (color/type/spacing/elevation/motion)\n- component maturity tiers and adoption strategy\n- accessibility baseline requirements included.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:55Z",
+          "createdBy": "delegate",
+          "label": "T622"
+        }
+      },
+      {
+        "id": 623,
+        "title": "WEBREDO-M1-03: Shared contract client package plan",
+        "description": "Define shared contract client package covering FAO + arbitration + market contracts with typed interfaces and chain-aware adapters.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/shared-contract-client-plan.md\n\nAcceptance:\n- per-contract interface map\n- versioning and upgrade strategy\n- failure handling and simulation/testing hooks defined.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:56Z",
+          "createdBy": "delegate",
+          "label": "T623"
+        }
+      },
+      {
+        "id": 624,
+        "title": "WEBREDO-M1-04: Shared wallet connector package plan",
+        "description": "Define shared wallet connector package strategy supporting Safe, MetaMask, and WalletConnect with consistent UX/error handling.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/shared-wallet-connector-plan.md\n\nAcceptance:\n- connector state model and fallback behavior\n- chain mismatch and signing edge cases covered\n- Safe-specific constraints and test matrix listed.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:57Z",
+          "createdBy": "delegate",
+          "label": "T624"
+        }
+      },
+      {
+        "id": 625,
+        "title": "WEBREDO-M1-05: Transaction orchestration state machine spec",
+        "description": "Specify shared transaction orchestration state machine for preflight, approvals, submit, confirm, reconcile, and recovery paths.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/transaction-orchestration-state-machine.md\n\nAcceptance:\n- deterministic states/transitions with timeout and retry policy\n- idempotency + replay handling\n- hooks for telemetry and user messaging.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:57Z",
+          "createdBy": "delegate",
+          "label": "T625"
+        }
+      },
+      {
+        "id": 626,
+        "title": "WEBREDO-M1-06: Error taxonomy + user-facing error copy framework",
+        "description": "Standardize cross-app error taxonomy with user-facing copy rules and mapping from technical failures to actionable guidance.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/error-taxonomy-and-copy-framework.md\n\nAcceptance:\n- severity classes and canonical error codes\n- copy standards by context (blocking/non-blocking/retry)\n- localization-ready structure.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:58Z",
+          "createdBy": "delegate",
+          "label": "T626"
+        }
+      },
+      {
+        "id": 627,
+        "title": "WEBREDO-M1-07: Shared chart wrappers + formatting utilities plan",
+        "description": "Design shared chart wrapper and formatting utility layer for markets/townhall/fao consistency and performance.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/shared-chart-and-formatting-plan.md\n\nAcceptance:\n- chart abstraction boundaries documented\n- numeric/time formatting standards defined\n- anti-jitter and axis stability requirements captured.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:58Z",
+          "createdBy": "delegate",
+          "label": "T627"
+        }
+      },
+      {
+        "id": 628,
+        "title": "WEBREDO-M1-08: Shared data-access layer adapters plan",
+        "description": "Define shared data-access layer for Subgraph/Checkpoint/Supabase adapters including fallback and contract-normalized models.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/shared-data-access-layer-plan.md\n\nAcceptance:\n- canonical domain models and mapper contracts\n- fallback precedence and staleness signals\n- adapter testability strategy.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:58Z",
+          "createdBy": "delegate",
+          "label": "T628"
+        }
+      },
+      {
+        "id": 629,
+        "title": "WEBREDO-M1-09: Shared env validation + runtime config loader plan",
+        "description": "Define shared environment schema validation and runtime config loader used across all target apps and packages.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/env-validation-runtime-config-plan.md\n\nAcceptance:\n- required/optional var taxonomy by surface\n- startup validation behavior and failure policy\n- secrets boundary and non-secret config separation explicit.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:59Z",
+          "createdBy": "delegate",
+          "label": "T629"
+        }
+      },
+      {
+        "id": 630,
+        "title": "WEBREDO-M1-10: Feature-flag system for staged rollout",
+        "description": "Design shared feature-flag system for progressive rollout, canary controls, and emergency disable paths across apps.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/feature-flag-rollout-plan.md\n\nAcceptance:\n- flag lifecycle model\n- targeting dimensions and default-safe behavior\n- auditability + rollback controls included.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:59Z",
+          "createdBy": "delegate",
+          "label": "T630"
+        }
+      },
+      {
+        "id": 631,
+        "title": "WEBREDO-M1-11: Shared auth/session model for protected admin surfaces",
+        "description": "Define shared auth/session model for protected operational/admin surfaces with explicit role boundaries and token/session lifecycle.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/shared-auth-session-model.md\n\nAcceptance:\n- role/capability matrix\n- session expiration/renewal/revocation policy\n- cross-surface access controls and threat considerations.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:59Z",
+          "createdBy": "delegate",
+          "label": "T631"
+        }
+      },
+      {
+        "id": 632,
+        "title": "WEBREDO-M1-12: Telemetry hooks (events/traces/tx funnel) plan",
+        "description": "Define shared telemetry hook strategy for product events, traces, and transaction funnel observability across all apps.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/shared-telemetry-hooks-plan.md\n\nAcceptance:\n- canonical event schema and naming conventions\n- privacy/redaction rules\n- dashboard KPI mapping for launch gates.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:59Z",
+          "createdBy": "delegate",
+          "label": "T632"
+        }
+      },
+      {
+        "id": 633,
+        "title": "WEBREDO-M1-13: Shared test harness strategy",
+        "description": "Define shared test harness architecture (unit + component + contract-integration mocks) for reusable quality gates across apps/packages.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/shared-test-harness-strategy.md\n\nAcceptance:\n- test pyramid allocation by package type\n- deterministic fixture approach\n- CI gate thresholds and anti-flake policy.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:59Z",
+          "createdBy": "delegate",
+          "label": "T633"
+        }
+      },
+      {
+        "id": 634,
+        "title": "WEBREDO-M1-14: CI/deploy pipeline templates for all apps",
+        "description": "Design shared CI templates and deployment pipeline templates for multi-app release management with rollback and promotion controls.\n\nParent: T596 META-1\nSource plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta1/ci-deploy-template-plan.md\n\nAcceptance:\n- per-app pipeline stages and required checks\n- artifact/versioning strategy\n- rollback and release freeze procedures defined.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:30:59Z",
+          "createdBy": "delegate",
+          "label": "T634"
         }
       }
     ]
