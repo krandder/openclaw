@@ -13837,14 +13837,14 @@
           "lastUpdatedAt": "2026-02-26T05:39:06Z",
           "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T05:38:04.331Z",
+        "updatedAt": "2026-02-26T05:39:28.897Z",
         "evidence": "T598 META-3 orchestration completed. Spawned 14 high-priority child tasks in TaskMaster: T657-T670, covering full FAO scope (Next app migration, contract reads/writes, quoter safeguards, treasury metrics/provenance, tx confirmation states, wallet UX edge cases, historical feed, vesting/distribution, risk disclosures, dependency health panel, mobile-first redesign, accessibility pass, i18n/formatting, and production QA+canary+rollback). Added orchestration plan at docs/ops/futarchy-web-redo/meta3/t598-meta3-fao-product-plan.md with execution waves (A-C), guardrails, and completion criteria. Verify by checking tasks T657-T670 and reading the plan doc."
       },
       {
         "id": 599,
         "title": "META-4: Markets Redo (`markets.futarchy.ai`) — Lean Trading Terminal",
         "description": "Program: Futarchy Web Redo (2026-02-26)\n\nGoal: complete re-do of `app.futarchy.fi` focused on speed, clarity, and non-custodial trading.\n\nSpawned tasks:\n1. Define lean IA for market list + market detail + position view.\n2. Build market list with liquidity/volume/age sorting.\n3. Build market detail with YES/NO + spot panels.\n4. Integrate high-performance chart stack (candles + depth overlays).\n5. Implement deterministic quote engine for buy/sell/split/merge/redeem.\n6. Implement precise slippage and min-received display.\n7. Implement pre-trade simulation and post-trade reconciliation.\n8. Implement non-custodial transaction flow end-to-end.\n9. Implement approvals state machine (no duplicate/redundant approvals).\n10. Implement Safe app compatibility and Safe-aware UI.\n11. Implement robust chain/rpc failover and retry strategy.\n12. Implement market status correctness (open/finalized/resolved).\n13. Implement closed-market behavior redesign (no nonsensical probability display).\n14. Implement trade history and position PnL views.\n15. Implement liquidity management actions with clear guardrails.\n16. Implement advanced order helpers (assistive strategy hints).\n17. Implement latency budget and skeleton loading strategy.\n18. Implement chart correctness fixes (axis stability, spot jitter control).\n19. Implement comprehensive mobile and tablet adaptation.\n20. Implement production hardening and kill-switch controls.\n\nExecution notes:\n- This is a META task intended to spawn child tasks in TaskMaster.\n- Source plan: /tmp/futarchy-web-redo-epic-meta-tasks.md\n",
-        "status": "pending",
+        "status": "review",
         "priority": "high",
         "assignee": "orchestrator",
         "reviewer": "hermes",
@@ -13859,8 +13859,28 @@
           "createdAt": "2026-02-26T05:27:11Z",
           "createdBy": "codex",
           "label": "T599",
-          "program": "futarchy-web-redo"
-        }
+          "program": "futarchy-web-redo",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:39:29.514Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "17d7e817-121c-40f5-a1b1-7ddc76bd40bd",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:39:29.353Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:39:29.353Z"
+          },
+          "lastUpdatedAt": "2026-02-26T05:40:43Z",
+          "lastUpdatedBy": "task_update"
+        },
+        "updatedAt": "2026-02-26T05:39:29.514Z",
+        "evidence": "T599 META-4 orchestration completed. Spawned 20 high-priority child tasks in TaskMaster: T671-T690, covering full markets redo scope (lean IA, list/detail surfaces, chart stack, deterministic quote engine, slippage/min-received, simulation/reconciliation, non-custodial tx flow, approvals state machine, Safe compatibility, chain/RPC failover, market status correctness, closed-market redesign, history/PnL, liquidity guardrails, advanced helpers, latency/loading strategy, chart correctness fixes, mobile/tablet adaptation, and production hardening + kill-switches). Added orchestration plan at docs/ops/futarchy-web-redo/meta4/t599-meta4-markets-lean-terminal-plan.md with execution waves (A-D), guardrails, and completion criteria. Verify by checking tasks T671-T690 and reading the plan doc."
       },
       {
         "id": 600,
@@ -14277,7 +14297,7 @@
         "id": 618,
         "title": "T593-CHILD-C: Implement guarded auto-recovery runner + cooldown controls",
         "description": "Parent: T593. Implementation follows approved policy from T593-CHILD-B.\n\nObjective:\nImplement core recovery automation with anti-flapping controls and audit trails.\n\nExpected change areas:\n- scripts/watchdog.sh\n- scripts/task-executor.mjs (only if required by approved policy)\n- related recovery state files under data/\n\nRequired outputs:\n1) Deterministic guard implementation (cooldown windows, retry budgets, circuit-breaker states).\n2) Structured logging and incident hooks for each automatic action.\n3) Tests or reproducible verification scripts for allow/reject/recover scenarios.\n4) Rollback patch plan documented.\n\nConstraints:\n- No destructive commands or unsafe resets.\n- No policy invention beyond approved spec.\n- If new subtasks are needed, spawn only HIGH/CRITICAL tasks.\n\nDone criteria:\n- Verified behavior under simulated failure and flapping sequences.",
-        "status": "in-progress",
+        "status": "review",
         "priority": "critical",
         "assignee": "coder",
         "reviewer": "hermes",
@@ -14304,9 +14324,12 @@
             "provider": "openai-codex",
             "model": "gpt-5.3-codex",
             "at": "2026-02-26T05:34:18.187Z"
-          }
+          },
+          "lastUpdatedAt": "2026-02-26T05:39:35Z",
+          "lastUpdatedBy": "task_update"
         },
-        "updatedAt": "2026-02-26T05:34:18.442Z"
+        "updatedAt": "2026-02-26T05:39:58.127Z",
+        "evidence": "Implemented guarded auto-recovery runner for T618 with deterministic cooldown/retry/circuit-breaker controls and audit trails. Changes: (1) scripts/watchdog.sh: added policy-aligned guard constants + per-action guard integration for gateway-restart, executor-restart, and exporter-restart (dashboard); added structured recovery_audit JSONL sink writer; added incident hooks for allow/block/attempt/success/failure; enforced guard decisions before any auto-restart; fixed watchdog counter increments to avoid set -e arithmetic trap by replacing ((issues++))/((fixes++)) with assignment arithmetic. (2) scripts/recovery_guard.py (new): deterministic state machine with CLOSED/OPEN/HALF_OPEN behavior, cooldown windows, rolling retry budget checks, 15m failure flapping threshold, open-duration enforcement, half-open single-probe behavior, and JSON CLI (decide/record/status/reset). Runtime state path: data/recovery/watchdog-recovery-state.json; audit log path: data/recovery/watchdog-actions.jsonl. (3) scripts/tests/test_recovery_guard.py (new): automated allow/reject/recover scenarios (cooldown reject, breaker open on repeated failures, half-open probe success closes). (4) docs/ops/recovery/t618-rollback-plan.md (new): rollback patch plan + triggers + safety fallback; data/recovery/README.md added for state files. Verification: bash -n scripts/watchdog.sh; python3 -m py_compile scripts/recovery_guard.py; python3 -m unittest -q scripts/tests/test_recovery_guard.py (3 tests OK); dry-run watchdog smoke passed (OPENCLAW_STATE_DIR=/home/ubuntu/.openclaw/workspace scripts/watchdog.sh --dry-run --verbose); reproducible guard simulation produced allow_first=True, reject_cooldown_reason=cooldown_active, reject_open_reason=breaker_open, half_open_probe_state=HALF_OPEN, post_probe_state=CLOSED. Incident hooks logged during development: inc_20260226_053818_gv1to (set -e arithmetic trap discovered/fixed), inc_20260226_053831_h36rt (local grep typo recoverable)."
       },
       {
         "id": 619,
@@ -14600,7 +14623,7 @@
         "id": 635,
         "title": "T617-IMPL-01: Implement recovery breaker state engine (per action class)",
         "description": "Implement recovery breaker state engine with per-action-class CLOSED/OPEN/HALF_OPEN logic and safe-mode precedence from docs/ops/recovery/circuit-breaker-policy.md.\n\nParent: T617\nPriority rationale: core safety guardrail for preventing flapping.\n\nAcceptance tests:\n- per-action-class transition tests for threshold-driven OPEN\n- OPEN timeout to HALF_OPEN, single-probe enforcement\n- probe success closes, probe failure re-opens\n- safe mode blocks execution-affecting actions even when CLOSED\n- configurable windows/thresholds validated with deterministic fixtures.",
-        "status": "pending",
+        "status": "in-progress",
         "priority": "critical",
         "assignee": "coder",
         "reviewer": "hermes",
@@ -14611,8 +14634,25 @@
         "metadata": {
           "createdAt": "2026-02-26T05:33:31Z",
           "createdBy": "delegate",
-          "label": "T635"
-        }
+          "label": "T635",
+          "runPhase": "work",
+          "lastDispatchedAt": "2026-02-26T05:39:59.573Z",
+          "dispatchedBy": "task-executor",
+          "sessionId": "cc5942b8-410d-406f-9773-deb2ea8c0fbb",
+          "retryAfter": null,
+          "lastErrorType": null,
+          "allocationGate": {
+            "decision": "allow",
+            "reason": "provider healthy or unknown",
+            "checkedAt": "2026-02-26T05:39:59.370Z"
+          },
+          "lastAllocation": {
+            "provider": "openai-codex",
+            "model": "gpt-5.3-codex",
+            "at": "2026-02-26T05:39:59.370Z"
+          }
+        },
+        "updatedAt": "2026-02-26T05:39:59.573Z"
       },
       {
         "id": 636,
@@ -15242,6 +15282,366 @@
           "createdAt": "2026-02-26T05:38:48Z",
           "createdBy": "delegate",
           "label": "T670"
+        }
+      },
+      {
+        "id": 671,
+        "title": "WEBREDO-M4-01: Lean IA for markets list/detail/positions",
+        "description": "Define lean information architecture for markets.futarchy.ai covering market list, market detail, and positions view.\n\nParent: T599 META-4\nSource: /tmp/futarchy-web-redo-epic-meta-tasks.md\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/markets-ia-spec.md\n\nAcceptance:\n- route/state map for anonymous + connected users\n- navigation hierarchy optimized for speed-to-trade\n- explicit links to risk and status surfaces.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:18Z",
+          "createdBy": "delegate",
+          "label": "T671"
+        }
+      },
+      {
+        "id": 672,
+        "title": "WEBREDO-M4-02: Market list with liquidity/volume/age sorting",
+        "description": "Specify market list behavior with deterministic liquidity/volume/age sorting and filter semantics.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/market-list-spec.md\n\nAcceptance:\n- sorting formulas and tie-breakers defined\n- loading/error/empty states specified\n- pagination/virtualization strategy documented.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:18Z",
+          "createdBy": "delegate",
+          "label": "T672"
+        }
+      },
+      {
+        "id": 673,
+        "title": "WEBREDO-M4-03: Market detail YES/NO + spot panels",
+        "description": "Define market detail surface with YES/NO panels and spot context.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/market-detail-yes-no-spot-spec.md\n\nAcceptance:\n- panel state model and interaction rules\n- stale/degraded data behavior\n- consistency requirements vs quote engine outputs.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:19Z",
+          "createdBy": "delegate",
+          "label": "T673"
+        }
+      },
+      {
+        "id": 674,
+        "title": "WEBREDO-M4-04: High-performance chart stack integration",
+        "description": "Specify high-performance chart stack integration (candles + depth overlays) for markets terminal.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/chart-stack-integration-spec.md\n\nAcceptance:\n- render performance budgets and sampling strategy\n- overlay synchronization rules\n- fallback behavior under degraded feeds.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:19Z",
+          "createdBy": "delegate",
+          "label": "T674"
+        }
+      },
+      {
+        "id": 675,
+        "title": "WEBREDO-M4-05: Deterministic quote engine spec (buy/sell/split/merge/redeem)",
+        "description": "Define deterministic quote engine contracts for buy/sell/split/merge/redeem operations.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/deterministic-quote-engine-spec.md\n\nAcceptance:\n- formula and rounding contracts per operation\n- idempotency and replay expectations\n- verification fixtures and mismatch handling.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:19Z",
+          "createdBy": "delegate",
+          "label": "T675"
+        }
+      },
+      {
+        "id": 676,
+        "title": "WEBREDO-M4-06: Precise slippage + min-received display",
+        "description": "Specify slippage and min-received UX with precision/rounding guarantees.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/slippage-min-received-spec.md\n\nAcceptance:\n- precision rules by token/market\n- pre-submit validation against quote tolerance\n- user warning escalation thresholds.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:20Z",
+          "createdBy": "delegate",
+          "label": "T676"
+        }
+      },
+      {
+        "id": 677,
+        "title": "WEBREDO-M4-07: Pre-trade simulation + post-trade reconciliation",
+        "description": "Define pre-trade simulation and post-trade reconciliation flows with deterministic mismatch handling.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/simulation-reconciliation-spec.md\n\nAcceptance:\n- simulation input/output contract\n- post-trade compare + discrepancy policy\n- retry/escalation behavior.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:20Z",
+          "createdBy": "delegate",
+          "label": "T677"
+        }
+      },
+      {
+        "id": 678,
+        "title": "WEBREDO-M4-08: Non-custodial transaction flow E2E",
+        "description": "Specify complete non-custodial transaction flow end-to-end for markets terminal.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/non-custodial-tx-flow-spec.md\n\nAcceptance:\n- wallet/approval/sign/submit/finalize sequence\n- failure modes and user recovery paths\n- auditability and trace IDs per step.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:21Z",
+          "createdBy": "delegate",
+          "label": "T678"
+        }
+      },
+      {
+        "id": 679,
+        "title": "WEBREDO-M4-09: Approvals state machine (dedupe/redundancy prevention)",
+        "description": "Define approvals state machine preventing duplicate/redundant approvals.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/approvals-state-machine-spec.md\n\nAcceptance:\n- explicit states/transitions and dedupe keys\n- concurrent action handling\n- approval invalidation/reuse policy.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:21Z",
+          "createdBy": "delegate",
+          "label": "T679"
+        }
+      },
+      {
+        "id": 680,
+        "title": "WEBREDO-M4-10: Safe app compatibility + Safe-aware UX",
+        "description": "Specify Safe app compatibility and Safe-aware UX behaviors across transaction flows.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/safe-compatibility-spec.md\n\nAcceptance:\n- Safe-specific flow variants\n- signature/queue semantics handling\n- degraded-mode guidance for unsupported contexts.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:21Z",
+          "createdBy": "delegate",
+          "label": "T680"
+        }
+      },
+      {
+        "id": 681,
+        "title": "WEBREDO-M4-11: Chain/RPC failover and retry strategy",
+        "description": "Define robust chain/RPC failover and retry policy with conservative limits.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/chain-rpc-failover-retry-spec.md\n\nAcceptance:\n- provider priority/fallback matrix\n- bounded retry/backoff policy\n- user-visible degradation states and escalation.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:22Z",
+          "createdBy": "delegate",
+          "label": "T681"
+        }
+      },
+      {
+        "id": 682,
+        "title": "WEBREDO-M4-12: Market status correctness (open/finalized/resolved)",
+        "description": "Specify market status correctness model across open/finalized/resolved states.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/market-status-correctness-spec.md\n\nAcceptance:\n- canonical status derivation rules\n- source precedence and conflict resolution\n- tests/fixtures for edge transitions.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:22Z",
+          "createdBy": "delegate",
+          "label": "T682"
+        }
+      },
+      {
+        "id": 683,
+        "title": "WEBREDO-M4-13: Closed-market behavior redesign",
+        "description": "Define closed-market behavior redesign (remove nonsensical probability display) with clear alternatives.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/closed-market-behavior-spec.md\n\nAcceptance:\n- no invalid probability presentation in closed states\n- replacement UI elements and rationale\n- migration impact on existing user expectations.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:22Z",
+          "createdBy": "delegate",
+          "label": "T683"
+        }
+      },
+      {
+        "id": 684,
+        "title": "WEBREDO-M4-14: Trade history + position PnL views",
+        "description": "Specify trade history and position PnL views with deterministic calculations and drill-down behavior.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/trade-history-pnl-spec.md\n\nAcceptance:\n- calculation formula definitions\n- realized/unrealized split and reconciliation rules\n- performance constraints for large histories.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:22Z",
+          "createdBy": "delegate",
+          "label": "T684"
+        }
+      },
+      {
+        "id": 685,
+        "title": "WEBREDO-M4-15: Liquidity management actions + guardrails",
+        "description": "Define liquidity management actions and guardrails for safe operation.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/liquidity-management-guardrails-spec.md\n\nAcceptance:\n- allowed actions + preconditions\n- risk disclosures and irreversible action confirmations\n- rollback/escalation workflow.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:23Z",
+          "createdBy": "delegate",
+          "label": "T685"
+        }
+      },
+      {
+        "id": 686,
+        "title": "WEBREDO-M4-16: Advanced order helpers (assistive hints)",
+        "description": "Specify advanced order helpers with assistive strategy hints while avoiding misleading automation.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/advanced-order-helpers-spec.md\n\nAcceptance:\n- helper output contract and disclaimers\n- confidence/uncertainty presentation\n- user override and disable controls.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:23Z",
+          "createdBy": "delegate",
+          "label": "T686"
+        }
+      },
+      {
+        "id": 687,
+        "title": "WEBREDO-M4-17: Latency budget + skeleton loading strategy",
+        "description": "Define latency budgets and skeleton loading strategy for critical market workflows.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/latency-budget-loading-spec.md\n\nAcceptance:\n- budget targets by view/action\n- skeleton/fallback rules\n- monitoring metrics and launch thresholds.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:23Z",
+          "createdBy": "delegate",
+          "label": "T687"
+        }
+      },
+      {
+        "id": 688,
+        "title": "WEBREDO-M4-18: Chart correctness fixes (axis stability + spot jitter)",
+        "description": "Specify chart correctness requirements for axis stability and spot jitter control.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/chart-correctness-spec.md\n\nAcceptance:\n- deterministic axis behavior rules\n- jitter suppression criteria\n- reproducible fixture-based validation cases.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:23Z",
+          "createdBy": "delegate",
+          "label": "T688"
+        }
+      },
+      {
+        "id": 689,
+        "title": "WEBREDO-M4-19: Mobile/tablet adaptation for markets terminal",
+        "description": "Define comprehensive mobile and tablet adaptation for markets terminal flows.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/mobile-tablet-adaptation-spec.md\n\nAcceptance:\n- responsive layout and interaction model\n- gesture/touch and keyboard fallback behavior\n- critical path completion criteria on mobile.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "coder-lite",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:23Z",
+          "createdBy": "delegate",
+          "label": "T689"
+        }
+      },
+      {
+        "id": 690,
+        "title": "WEBREDO-M4-20: Production hardening + kill-switch controls",
+        "description": "Define production hardening controls and kill-switch strategy for markets rollout.\n\nParent: T599 META-4\n\nDeliverables:\n- docs/ops/futarchy-web-redo/meta4/prod-hardening-killswitch-spec.md\n\nAcceptance:\n- feature kill-switch taxonomy\n- incident response hooks and rollback triggers\n- launch gate pass/fail criteria.",
+        "status": "pending",
+        "priority": "high",
+        "assignee": "analyst",
+        "reviewer": "hermes",
+        "consulted": "hermes",
+        "informed": [],
+        "dependencies": [],
+        "subtasks": [],
+        "metadata": {
+          "createdAt": "2026-02-26T05:40:23Z",
+          "createdBy": "delegate",
+          "label": "T690"
         }
       }
     ]
