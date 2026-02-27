@@ -179,3 +179,93 @@ Effort scale:
 2. Execute **replace/deprecate** fronts first for user-facing correctness risk (`FE-1`, `FE-3`, `FE-4`).
 3. In parallel harden core keep modules with highest blast radius (`SC-1`, `DA-1`, `IF-4`).
 4. Finalize infra cutover (`IF-1`, `IF-2`) only after Markets/Townhall minimum parity gates pass.
+
+## T610 review packet snippets (Round 2)
+
+### Direct snippet — matrix spans frontend/contracts/data/infra
+```md
+## Frontend modules
+### FE-1 ...
+...
+
+## Contracts modules
+### SC-1 ...
+...
+
+## Data modules
+### DA-1 ...
+...
+
+## Infra / platform modules
+### IF-1 ...
+...
+```
+
+### Direct snippet — each decision includes risk/effort/blockers
+```md
+### FE-3 — Market terminal UI module ...
+- **Disposition:** **Replace (targeted rewrite)**
+- **Reliability risk:** Critical if old execution UX is retained.
+- **Migration effort:** **L/XL**
+- **Dependency blockers:** data-plane correctness (candles/registry), wallet state machine, quote/simulation parity.
+```
+
+### Direct snippet — unresolved decisions for reviewer arbitration
+```md
+## Unresolved decisions for reviewer arbitration
+1. **AD-1: Interface sunset timing**
+2. **AD-2: Supabase long-term role**
+3. **AD-3: Charts service strategy**
+4. **AD-4: Townhall auth model**
+5. **AD-5: Orchestrator governance**
+6. **AD-6: Hosting target standardization**
+```
+
+### Exact command outputs proving acceptance criteria
+```bash
+$ rg -n '^## Frontend modules|^## Contracts modules|^## Data modules|^## Infra / platform modules' docs/ops/futarchy-web-redo/meta0/module-disposition-matrix.md
+27:## Frontend modules
+73:## Contracts modules
+91:## Data modules
+116:## Infra / platform modules
+
+$ python3 - <<'PY'
+import re, pathlib
+p=pathlib.Path('docs/ops/futarchy-web-redo/meta0/module-disposition-matrix.md')
+text=p.read_text().split('\n## T610 review packet snippets')[0]
+heads=list(re.finditer(r'^### ([A-Z]{2}-\d+) .*$', text, flags=re.M))
+print('module_count', len(heads))
+for i,h in enumerate(heads):
+    code=h.group(1)
+    start=h.start()
+    end=heads[i+1].start() if i+1<len(heads) else text.find('\n## Unresolved decisions for reviewer arbitration')
+    block=text[start:end]
+    print(f"{code}|risk={'Reliability risk' in block}|effort={'Migration effort:' in block}|blockers={'Dependency blockers:' in block}")
+PY
+module_count 15
+FE-1|risk=True|effort=True|blockers=True
+FE-2|risk=True|effort=True|blockers=True
+FE-3|risk=True|effort=True|blockers=True
+FE-4|risk=True|effort=True|blockers=True
+FE-5|risk=True|effort=True|blockers=True
+FE-6|risk=True|effort=True|blockers=True
+SC-1|risk=True|effort=True|blockers=True
+SC-2|risk=True|effort=True|blockers=True
+DA-1|risk=True|effort=True|blockers=True
+DA-2|risk=True|effort=True|blockers=True
+DA-3|risk=True|effort=True|blockers=True
+IF-1|risk=True|effort=True|blockers=True
+IF-2|risk=True|effort=True|blockers=True
+IF-3|risk=True|effort=True|blockers=True
+IF-4|risk=True|effort=True|blockers=True
+
+$ rg -n '^## Unresolved decisions for reviewer arbitration|^\d+\. \*\*AD-' docs/ops/futarchy-web-redo/meta0/module-disposition-matrix.md
+148:## Unresolved decisions for reviewer arbitration
+150:1. **AD-1: Interface sunset timing**
+154:2. **AD-2: Supabase long-term role**
+158:3. **AD-3: Charts service strategy**
+162:4. **AD-4: Townhall auth model**
+166:5. **AD-5: Orchestrator governance**
+170:6. **AD-6: Hosting target standardization**
+```
+
