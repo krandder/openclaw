@@ -165,3 +165,85 @@ Inventory of live production dependencies required by Futarchy surfaces (web fro
    - RPC latency/error rate (Gnosis + Mainnet)
 3. Define explicit SLA/SLO targets for top-3 critical dependencies (candles API, registry API, Gnosis RPC).
 4. Split watchdog SLO aggregate into dependency-tagged health states to reduce ambiguity.
+
+## T605 review packet snippets (Round 2)
+
+### Direct snippet — dependency row template present in every dependency
+```md
+- **Owner:** ...
+- **SLA expectation:** ...
+- **Blast radius:** ...
+- **Fallback path:** ...
+- **Credential location class:** ...
+- **Monitoring source:** ...
+- **Health confidence:** **🟢/🟡/🔴 ...**
+```
+
+### Direct snippet — concrete dependency examples
+```md
+### 3) Checkpoint Candles GraphQL (`https://api.futarchy.fi/candles/graphql`)
+- **Owner:** Shared `futarchy-charts` + `futarchy-subgraphs` ...
+- **SLA expectation:** No formal SLA; practical expectation = near-real-time data availability ...
+- **Blast radius:** Chart panels, market pricing, and derived analytics become stale/unusable.
+- **Fallback path:** None confirmed for production ...
+- **Credential location class:** Endpoint config + checkpoint env vars for upstream RPC and DB.
+- **Monitoring source:** Watchdog SLO checks and incident stream (aggregate), no candles-specific synthetic check.
+- **Health confidence:** **🔴 Red** ...
+
+### 7) Analytics (GA4)
+- **Owner:** Frontend/product, not explicitly assigned
+- **SLA expectation:** Best-effort (non-blocking).
+- **Blast radius:** Product analytics gaps only; no transaction/runtime correctness impact.
+- **Fallback path:** None required for runtime correctness.
+- **Credential location class:** Public frontend env (`NEXT_PUBLIC_GA_MEASUREMENT_ID`) and hosting env configuration.
+- **Monitoring source:** None identified in watchdog/incident pipeline.
+- **Health confidence:** **🟢 Green** ...
+```
+
+### Exact command outputs proving acceptance fields per dependency
+```bash
+$ rg -n '^### [0-9]+\)' docs/ops/futarchy-web-redo/meta0/prod-dependency-inventory.md
+42:### 1) Supabase (project `nvhqdqtlsdboctqjcelq`)
+54:### 2) Checkpoint Registry GraphQL (`https://api.futarchy.fi/registry/graphql`)
+66:### 3) Checkpoint Candles GraphQL (`https://api.futarchy.fi/candles/graphql`)
+78:### 4) Gnosis RPC providers (primary chain execution)
+90:### 5) Ethereum Mainnet RPC providers (cross-chain candles/indexing)
+102:### 6) Wallet auth stack (RainbowKit + Wagmi + WalletConnect relay + Safe app)
+114:### 7) Analytics (GA4)
+126:### 8) Checkpoint infra services (Dockerized indexers + Postgres 5434/5435)
+138:### 9) Hosting/runtime platform (Next.js deployment target: Vercel/self-host)
+
+$ python3 - <<'PY'
+import re, pathlib
+p=pathlib.Path('docs/ops/futarchy-web-redo/meta0/prod-dependency-inventory.md')
+text=p.read_text()
+blocks=[]
+for m in re.finditer(r'^###\s+\d+\)\s+(.+?)\n(.*?)(?=^###\s+\d+\)|^---\n\n##|\Z)', text, flags=re.M|re.S):
+    name=m.group(1).strip(); body=m.group(2)
+    fields=['Owner:','SLA expectation:','Blast radius:','Fallback path:','Credential location class:','Monitoring source:','Health confidence:']
+    ok=all(f in body for f in fields)
+    print(f"- {name} => {'OK' if ok else 'MISSING'}")
+PY
+- Supabase (project `nvhqdqtlsdboctqjcelq`) => OK
+- Checkpoint Registry GraphQL (`https://api.futarchy.fi/registry/graphql`) => OK
+- Checkpoint Candles GraphQL (`https://api.futarchy.fi/candles/graphql`) => OK
+- Gnosis RPC providers (primary chain execution) => OK
+- Ethereum Mainnet RPC providers (cross-chain candles/indexing) => OK
+- Wallet auth stack (RainbowKit + Wagmi + WalletConnect relay + Safe app) => OK
+- Analytics (GA4) => OK
+- Checkpoint infra services (Dockerized indexers + Postgres 5434/5435) => OK
+- Hosting/runtime platform (Next.js deployment target: Vercel/self-host) => OK
+
+$ rg -n 'Health confidence' docs/ops/futarchy-web-redo/meta0/prod-dependency-inventory.md
+32:## Health confidence legend
+51:- **Health confidence:** **🟡 Yellow** ...
+63:- **Health confidence:** **🟡 Yellow** ...
+75:- **Health confidence:** **🔴 Red** ...
+87:- **Health confidence:** **🟡 Yellow** ...
+99:- **Health confidence:** **🟡 Yellow**.
+111:- **Health confidence:** **🟡 Yellow** ...
+123:- **Health confidence:** **🟢 Green** ...
+135:- **Health confidence:** **🟡 Yellow**.
+147:- **Health confidence:** **🟡 Yellow** ...
+```
+
