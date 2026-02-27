@@ -1,211 +1,138 @@
-# T683 — Closed-Market Behavior Redesign Spec
+# T683 — Closed-Market Behavior Redesign Spec (`markets.futarchy.ai`)
 
-Date: 2026-02-26 UTC  
-Parent: T599 (META-4)
+Status: Draft for review  
+Owner: Markets product + design  
+Parent: T599 META-4
 
-## Objective
-Redesign closed-market UX so no invalid or misleading probability is shown once a market is no longer actively tradable.
+## 1) Purpose
 
-This spec defines:
-- prohibited probability presentation for closed states
-- replacement UI elements with rationale
-- migration expectations for users familiar with prior behavior
+Define closed-market UI behavior that removes nonsensical probability presentation after trading is no longer active, while preserving user trust, settlement clarity, and historical continuity.
 
-Surface:
-- `markets.futarchy.ai`
+This spec applies to closed-like states across list, detail, and positions surfaces.
 
 ---
 
-## 1) Problem statement
+## 2) Closed-state model
 
-Legacy behavior exposed probability-like values in states where those numbers are no longer actionable or can be semantically invalid (e.g., closed/settled contexts where outcome is fixed or trading halted).
+Canonical closed-like states:
+- `CLOSED_PENDING_RESOLUTION` (trading halted, awaiting final resolution)
+- `RESOLVED_PENDING_PAYOUT` (final outcome known, payout not yet finalized)
+- `SETTLED` (outcome and payouts finalized)
+- `VOIDED` (market invalidated/canceled)
 
-Risks created by legacy behavior:
-1. implied live confidence after market closure
-2. confusion between final outcome and pre-close probability snapshot
-3. mistaken trade expectations on non-tradable markets
-
----
-
-## 2) Market state taxonomy for display rules
-
-Canonical states:
-- `open` (tradable)
-- `paused` (temporarily non-tradable)
-- `closed` (trading ended, awaiting or completing resolution)
-- `settled` (final outcome resolved)
-- `voided/cancelled` (invalidated market)
-
-Probability display policy:
-- `open`: probability may be shown as primary signal
-- `paused`: probability may be shown only with paused qualifier
-- `closed`: **probability must NOT be shown as current/live**
-- `settled`: **probability must NOT be shown as current/live**
-- `voided/cancelled`: **probability must NOT be shown**
+State source must be canonical backend status; UI must not infer closure from stale client heuristics.
 
 ---
 
-## 3) No-invalid-probability requirements (hard rules)
+## 3) No invalid probability presentation in closed states
 
-1. In `closed`, `settled`, `voided/cancelled` states, remove any UI element labeled or implied as:
-- `Current probability`
-- `Live odds`
-- `Chance now`
+### 3.1 Hard prohibition
 
-2. If historical probability context is needed, it must be explicitly labeled:
-- `Final pre-close market-implied probability (historical)`
+When market state is any closed-like state, UI must **not** present a live probability value as if tradable.
 
-3. Historical values must be visually secondary to final state/outcome and never styled as actionable.
+Disallowed examples in closed-like states:
+- primary hero value labeled as "Probability" with percent formatting
+- buy/sell implied probability chips
+- live odds movement badges implying active price discovery
 
-4. Trade widgets must not render probability-dependent affordances when trading unavailable.
+### 3.2 Allowed residual values
 
-5. API payloads to closed-state UI should expose explicit semantic fields to prevent misuse:
-- `tradingStatus`
-- `outcomeStatus`
-- `finalOutcome` (nullable pre-settlement)
-- `finalPreCloseProbability` (optional historical field)
+Closed-state surfaces may show historical values only when clearly marked:
+- `Last traded probability (historical)`
+- `Final resolved outcome` (when resolved/settled)
+- `Settlement ratio` (if applicable)
+
+Historical values must include a timestamp and non-tradable label.
 
 ---
 
 ## 4) Replacement UI elements and rationale
 
-## 4.1 For `closed` (awaiting final resolution)
+### 4.1 Market list replacements
 
-Replace probability module with:
-1. **Trading Closed status card**
-- text: trading ended at timestamp
-- rationale: establishes non-tradable state clearly
+Replace closed-row probability cell with:
+- `Status badge` (`Closed`, `Resolved`, `Settled`, `Voided`)
+- `Outcome summary` (if available)
+- `Last traded (historical)` small-text value with timestamp (optional)
 
-2. **Resolution Pending card**
-- expected resolution window
-- latest status update timestamp
-- rationale: answers “what happens next?”
+Rationale: preserve scanability without implying active price.
 
-3. **Historical Snapshot (optional collapsed section)**
-- “Final pre-close market-implied probability”
-- clearly marked historical
-- rationale: preserves analyst context without implying current value
+### 4.2 Market detail replacements
 
-## 4.2 For `settled`
+Replace hero probability block with:
+- `Current state card` (status + explanatory copy)
+- `Outcome/Resolution card` (if resolved)
+- `Settlement progress card` (if pending payout)
+- `Audit trail link` (resolution event / dispute / void reason)
 
-Replace probability module with:
-1. **Final Outcome card (primary)**
-- winning outcome
-- settlement timestamp
-- settlement reference link
+Rationale: users need closure semantics and settlement certainty, not pseudo-live price.
 
-2. **Payout/Result summary**
-- position impact summary for connected users
+### 4.3 Positions view replacements
 
-3. **Settlement audit link**
-- directs to settlement event trace
+For closed market positions:
+- show `position outcome status` (`pending`, `won`, `lost`, `voided`)
+- show `estimated/final payout` with confidence label
+- show `next action` CTA (e.g., "View settlement details")
 
-Rationale: post-settlement users need definitive result and settlement proof, not probabilistic signals.
-
-## 4.3 For `voided/cancelled`
-
-Replace probability module with:
-1. **Market Invalidated card**
-- void reason code and short explanation
-- effective timestamp
-
-2. **Compensation/next-step guidance**
-- refund or settlement policy link
-
-Rationale: invalid markets require procedural clarity, not probability context.
+Rationale: position holders care about payout state and actions, not obsolete probability.
 
 ---
 
-## 5) Copy framework for closed-state replacements
+## 5) Copy and labeling rules
 
-Required copy principles:
-- state-first language (`Closed`, `Settled`, `Invalidated`)
-- action clarity (`No trading available`)
-- historical qualifiers explicit (`historical snapshot`, `pre-close`)
-- no ambiguous confidence framing
-
-Required copy keys (examples):
-- `markets.closed.status.headline`
-- `markets.closed.status.detail`
-- `markets.closed.historicalProbability.label`
-- `markets.settled.finalOutcome.headline`
-- `markets.voided.reason.label`
+Required copy constraints:
+- never use present-tense tradable language in closed states (e.g., "is trading at")
+- use explicit historical qualifier for pre-close value ("Last traded")
+- include state-specific explanation:
+  - closed pending resolution: "Trading is closed; final resolution pending"
+  - resolved pending payout: "Outcome resolved; payout processing in progress"
+  - settled: "Market settled"
+  - voided: "Market voided"
 
 ---
 
 ## 6) Migration impact on existing user expectations
 
-## 6.1 Expected user confusion vectors
+### 6.1 Expected behavior changes
 
-1. Users accustomed to seeing a single % may think information was removed.
-2. Advanced users may want pre-close probability for analysis.
-3. Some users may conflate “closed” with “settled.”
+Users accustomed to seeing a probability in all states will now see:
+- status/outcome-first cards in closed-like states
+- historical value demoted and clearly labeled
+- payout and resolution details elevated
 
-## 6.2 Mitigation plan
+### 6.2 Change management
 
-1. **Release note + tooltip education**
-- announce that closed-state percentage was replaced by status/outcome modules for correctness.
+- release note callout in product updates
+- in-product tooltip for first exposure to redesigned closed cards
+- support FAQ update: "Why probability is hidden after closure"
 
-2. **Historical snapshot opt-in**
-- keep historical pre-close probability in an explicitly labeled secondary section.
+### 6.3 Backward-compatibility safeguards
 
-3. **State explanation chips**
-- add short definitions for `closed`, `settled`, `voided` in UI help.
-
-4. **Consistency across list/detail/positions**
-- closed markets show status badge and never show live probability in all views.
-
-## 6.3 Backward-compatibility guideline
-
-If legacy clients still request `probability` for closed markets:
-- API should return null or historical-only field with explicit metadata:
-  - `probabilityContext: historical_pre_close`
-- avoid silently mapping to live-looking fields.
+- analytics event to track confusion signals (rapid reopen/close loops, help-click spikes)
+- temporary educational hint (time-boxed) for 1–2 release cycles
 
 ---
 
-## 7) Route-level behavior requirements
-
-On `/markets` list:
-- closed/settled/voided rows show state badge and outcome/next-step summary
-- no live probability column value for non-open states
-
-On `/markets/:marketId` detail:
-- switch header widget by state per section 4
-- hide/disable trade panel when non-tradable
-- show risk/status links and settlement/incident references where applicable
-
-On `/positions`:
-- for positions tied to closed/settled markets, show lifecycle/result status not probability value
-
----
-
-## 8) Telemetry and success metrics
+## 7) Telemetry and quality checks
 
 Track:
-- closed-market detail dwell time
-- clicks on historical snapshot section
-- support inquiries tagged “closed probability confusion”
-- mistaken trade attempts on closed markets (should decrease)
+- `% closed-state renders with forbidden probability field` (must be 0)
+- click-through on resolution/settlement cards
+- support tickets tagged "closed-market probability"
+- mismatch incidents between UI state and backend state
 
-Success criteria:
-- significant reduction in closed-state trade attempt errors
-- reduced user confusion incidents in support/feedback
-
----
-
-## 9) QA validation checklist
-
-1. verify no current probability labels render in closed/settled/voided states
-2. verify historical snapshot labels include explicit historical qualifier
-3. verify list/detail/positions all follow same state semantics
-4. verify settlement and invalidation links resolve correctly
-5. verify legacy API compatibility path returns non-live semantics
+Release guard:
+- any non-zero forbidden probability render in closed states is release-blocking.
 
 ---
 
-## 10) Acceptance check for T683
+## 8) Acceptance mapping (T683)
 
-- No invalid probability presentation in closed states: **Yes** (sections 2–3)
-- Replacement UI elements and rationale: **Yes** (section 4)
-- Migration impact on existing user expectations: **Yes** (section 6)
+- **No invalid probability presentation in closed states**
+  - Covered in section 3
+
+- **Replacement UI elements and rationale**
+  - Covered in section 4
+
+- **Migration impact on existing user expectations**
+  - Covered in section 6
