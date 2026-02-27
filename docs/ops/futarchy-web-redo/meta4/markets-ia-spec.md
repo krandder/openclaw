@@ -239,8 +239,13 @@ Audit expectations:
 
 ---
 
-## 11) Acceptance check for T671
+## 11) Acceptance mapping (T671)
 
-- Route/state map for anonymous + connected users: **Yes** (sections 2 and 8)
-- Navigation hierarchy optimized for speed-to-trade: **Yes** (sections 1 and 3)
-- Explicit links to risk and status surfaces: **Yes** (section 7)
+- **Route/state map for anonymous + connected users**
+  - Covered in sections 2 and 8
+
+- **Navigation hierarchy optimized for speed-to-trade**
+  - Covered in sections 1 and 3
+
+- **Explicit links to risk and status surfaces**
+  - Covered in section 7
