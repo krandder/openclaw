@@ -270,8 +270,13 @@ Alert thresholds:
 
 ---
 
-## 10) Acceptance check for T669
+## 10) Acceptance mapping (T669)
 
-- Locale model + fallback behavior: **Yes** (sections 1 and 6)
-- Currency/precision and compact notation rules: **Yes** (sections 3 and 4)
-- Translation governance and key naming conventions: **Yes** (sections 7 and 8)
+- **Locale model + fallback behavior**
+  - Covered in sections 1 and 6
+
+- **Currency/precision and compact notation rules**
+  - Covered in sections 3 and 4
+
+- **Translation governance and key naming conventions**
+  - Covered in sections 7 and 8
