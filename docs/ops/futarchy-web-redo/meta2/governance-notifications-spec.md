@@ -1,271 +1,243 @@
-# T650 — Governance Notifications System Spec
+# T650 — Governance Notifications System Spec (`townhall.futarchy.ai`)
 
-Date: 2026-02-26 UTC  
-Parent: T597 (META-2)
+Status: Draft for review  
+Owner: Townhall governance surface  
+Parent: T597 META-2
 
-## Objective
-Define a governance notification model for lifecycle state transitions, deadlines, and failure conditions with:
-- canonical event taxonomy
-- channel and escalation policy
-- dedupe/rate-limit controls
-- user preference and opt-out model
+## 1) Scope and goal
 
-Primary surface:
+Define a governance notification model for:
+- lifecycle state transitions
+- deadline warnings and breaches
+- failure/anomaly conditions
+
+This spec standardizes:
+- event taxonomy and channel policy
+- dedupe/rate-limit behavior and escalation
+- user preferences and opt-out boundaries
+
+Cross-surface links referenced in notifications:
 - `townhall.futarchy.ai`
-
-Cross-surface recipients/links:
 - `markets.futarchy.ai`
 - `fao.futarchy.ai`
 
 ---
 
-## 1) Notification architecture (logical)
+## 2) Event taxonomy
 
-Event pipeline:
-1. Governance domain emits canonical event
-2. Notification router resolves recipients + channels
-3. Dedupe/rate-limit guard evaluates dispatch eligibility
-4. Message rendered by template engine (localized)
-5. Delivery provider(s) send notifications
-6. Delivery + engagement + failure telemetry recorded
+Event code convention:
+`GOV_<CATEGORY>_<EVENT>`
 
-Required message metadata:
-- `notification_id`
-- `event_code`
-- `proposal_id`
-- `state`
-- `severity`
-- `recipient_id`
-- `channel`
-- `dedupe_key`
-- `correlation_id`
-- `created_at_utc`
-- `delivered_at_utc` (nullable)
-- `delivery_status`
-
----
-
-## 2) Event taxonomy and severity
-
-Event code format:
-`GOV_<STATE|DEADLINE|FAILURE>_<ACTION>`
+Categories:
+- `STATE` for lifecycle transitions
+- `DEADLINE` for upcoming/breached SLAs
+- `FAIL` for system/data/process failures
 
 Severity classes:
 - `info` (awareness)
-- `warning` (needs attention soon)
+- `warning` (action soon)
 - `critical` (immediate action)
 
 ## 2.1 State transition events
 
-- `GOV_STATE_DRAFT_SUBMITTED` (info)
-- `GOV_STATE_REVIEW_CHANGES_REQUESTED` (warning)
-- `GOV_STATE_PUBLISHED` (info)
-- `GOV_STATE_QUEUED` (info)
-- `GOV_STATE_EVALUATING_STARTED` (warning)
-- `GOV_STATE_SETTLED` (info)
-- `GOV_STATE_FORCED_TRANSITION` (critical)
+- `GOV_STATE_DRAFT_SUBMITTED` — info
+- `GOV_STATE_REVIEW_CHANGES_REQUESTED` — warning
+- `GOV_STATE_PUBLISHED` — info
+- `GOV_STATE_QUEUED` — info
+- `GOV_STATE_EVALUATING_STARTED` — warning
+- `GOV_STATE_SETTLED` — info
+- `GOV_STATE_FORCED_TRANSITION` — critical
 
 ## 2.2 Deadline events
 
-- `GOV_DEADLINE_QUEUE_WINDOW_24H` (warning)
-- `GOV_DEADLINE_QUEUE_WINDOW_1H` (critical)
-- `GOV_DEADLINE_EVAL_WINDOW_24H` (warning)
-- `GOV_DEADLINE_EVAL_WINDOW_1H` (critical)
-- `GOV_DEADLINE_SETTLEMENT_DUE` (critical)
+- `GOV_DEADLINE_QUEUE_WINDOW_24H` — warning
+- `GOV_DEADLINE_QUEUE_WINDOW_1H` — critical
+- `GOV_DEADLINE_EVAL_WINDOW_24H` — warning
+- `GOV_DEADLINE_EVAL_WINDOW_1H` — critical
+- `GOV_DEADLINE_SETTLEMENT_DUE` — critical
 
-## 2.3 Failure and anomaly events
+## 2.3 Failure/anomaly events
 
-- `GOV_FAIL_TRANSITION_REJECTED` (warning)
-- `GOV_FAIL_TRANSITION_GUARD_BREACH` (critical)
-- `GOV_FAIL_LINKED_MARKET_UNAVAILABLE` (warning)
-- `GOV_FAIL_DATA_STALE` (warning)
-- `GOV_FAIL_SETTLEMENT_INCONSISTENT` (critical)
-- `GOV_FAIL_NOTIFICATION_DELIVERY` (warning/critical by retry exhaustion)
+- `GOV_FAIL_TRANSITION_REJECTED` — warning
+- `GOV_FAIL_TRANSITION_GUARD_BREACH` — critical
+- `GOV_FAIL_LINKED_MARKET_UNAVAILABLE` — warning
+- `GOV_FAIL_DATA_STALE` — warning
+- `GOV_FAIL_SETTLEMENT_INCONSISTENT` — critical
+- `GOV_FAIL_NOTIFICATION_DELIVERY` — warning or critical (based on retry exhaustion)
 
 ---
 
 ## 3) Channel policy
 
-Channels:
-- In-app inbox (default for all users)
-- Email
-- Push/webpush (if enabled)
-- Ops alert channel (operator/admin only)
+Supported channels:
+- in-app inbox/feed
+- email
+- push/webpush (if enabled)
+- ops alert channel (operator/admin roles)
 
-## 3.1 User-facing channel defaults
+## 3.1 Default delivery policy by severity
 
-- `info`: in-app only by default
-- `warning`: in-app + optional email
-- `critical`: in-app + email (default on) + optional push
+- `info`:
+  - users: in-app only
+  - operators/admin: in-app ops feed
 
-## 3.2 Operator/admin channel defaults
+- `warning`:
+  - users: in-app + optional email
+  - operators/admin: in-app + ops digest channel
 
-- `info`: in-app ops feed
-- `warning`: in-app + ops channel digest
-- `critical`: in-app + ops real-time channel + escalation path
+- `critical`:
+  - users: in-app + email default-on + optional push
+  - operators/admin: in-app + real-time ops channel + escalation route
 
-## 3.3 Cross-link policy in messages
+## 3.2 Channel policy constraints
 
-Every notification that references actionable state must include deep links:
-- proposal detail in `townhall`
-- related market in `markets` when applicable
-- related FAO context in `fao` when treasury impact exists
+- Every actionable notification must include deep links to relevant Townhall page.
+- If linked market exists, include Markets deep link.
+- If treasury/governance follow-up exists, include FAO deep link.
+- Critical delivery must not rely on a single provider path.
 
 ---
 
-## 4) Dedupe rules
+## 4) Dedupe policy
 
-Deduplication key:
-`{recipient_id}:{event_code}:{proposal_id}:{state}:{window_bucket}`
+Dedupe key:
+`{recipientId}:{eventCode}:{proposalId}:{state}:{windowBucket}`
 
-Default windows:
+Dedupe windows:
 - info: 60 min
 - warning: 15 min
 - critical: 5 min
 
 Rules:
-1. identical key in active dedupe window => suppress duplicate delivery
-2. critical events bypass info/warning suppression if severity escalates
-3. forced-transition events are never suppressed across different actors/reasons
+1. Matching key inside window => suppress duplicate delivery.
+2. Escalating severity (info/warning -> critical) bypasses prior suppression.
+3. Forced-transition and guard-breach critical events are never suppressed when actor/reason differs.
+4. Deadline events dedupe per milestone (`24H`, `1H`, `DUE`) rather than globally.
 
-Special handling:
-- deadline countdown events are deduped per milestone (24h, 1h), not globally
+Suppression must be auditable with `suppressionReason` and `dedupeKey`.
 
 ---
 
 ## 5) Rate limits
 
-Per-recipient limits:
-- max 10 notifications / 10 min
-- max 40 notifications / 24h
+Per-recipient ceilings:
+- max 10 notifications per 10 min
+- max 40 notifications per 24h
 
-Per-proposal limits:
-- max 30 emitted notifications / hour across all users (excluding critical forced-transition/audit alerts)
+Per-channel ceilings:
+- email: max 20 governance notifications/day/user
+- push: max 15 governance notifications/day/user
 
-Per-channel limits:
-- email hard cap 20/day per user for governance notifications
-- push hard cap 15/day per user
+Per-proposal ceiling:
+- max 30 emitted notifications/hour across all recipients
+- exception: critical forced-transition/audit events
 
 Overflow behavior:
-- convert additional low-priority events to digest summary
-- never drop critical events silently; send critical with suppression note if limits exceeded
+- info/warning overages roll into digest summaries
+- critical notifications are never silently dropped
+- when critical is constrained, send with explicit `rate_limit_context` note
 
 ---
 
 ## 6) Escalation rules
 
-Escalation ladder for operator-facing failures:
+Escalation ladder for critical governance failures:
 
-1. First critical event
-- send to operator role subscribers (in-app + ops channel)
+1. **First critical occurrence**
+   - notify operator subscribers (in-app + ops channel)
 
-2. Repeated critical (same proposal/event code >=2 within 15 min)
-- escalate to moderator + governance-admin on-call
+2. **Repeated critical (same proposal + event >=2 in 15 min)**
+   - escalate to moderator + governance-admin on-call
 
-3. Persistent unresolved critical (>30 min)
-- open/attach incident reference
-- notify release-manager/security-admin (if policy/security class)
+3. **Persistent unresolved critical (>30 min)**
+   - open or attach incident reference
+   - notify release manager / security admin for policy/security classes
 
-4. Notification system delivery failure
-- after 3 failed delivery attempts: route fallback channel
-- after 5 failed attempts: emit `GOV_FAIL_NOTIFICATION_DELIVERY` critical and page ops
+4. **Notification delivery subsystem failure**
+   - after 3 failed attempts: route fallback channel
+   - after 5 failed attempts: emit `GOV_FAIL_NOTIFICATION_DELIVERY` critical and page ops
 
 ---
 
-## 7) User preference and opt-out model
+## 7) User preferences and opt-out
 
-## 7.1 Preference dimensions
+## 7.1 Preference model
 
-Users can set preferences by:
-- event category (state, deadline, failure)
-- severity threshold
-- channel
-- quiet hours
+User-configurable dimensions:
+- category (`state`, `deadline`, `failure`)
+- minimum severity threshold
+- channel enablement
+- quiet-hours window
+- digest cadence (hourly/daily) for non-critical
 
-## 7.2 Opt-out rules
+## 7.2 Opt-out boundaries
 
-- Users may opt out of `info` and most `warning` messages.
-- Users cannot fully opt out of critical account-/role-impacting governance safety notifications if they hold privileged roles.
-- Required/system critical notices must be clearly labeled `mandatory`.
+- Users may opt out of `info` and most `warning` classes.
+- Users may not opt out of mandatory critical safety/compliance notifications tied to privileged governance roles.
+- Mandatory notifications must be labeled `mandatory=true` with policy basis.
 
-## 7.3 Quiet hours
+## 7.3 Quiet-hours behavior
 
 - quiet hours apply to info/warning only
 - critical notifications bypass quiet hours
+- queued quiet-hour notifications must preserve event timestamp and send reason
 
-## 7.4 Digest mode
+## 7.4 Digest behavior
 
-- optional digest for info/warning categories (hourly or daily)
-- critical never delayed to digest-only mode
-
----
-
-## 8) Message copy and localization constraints
-
-- Notification templates must use localization keys, not hardcoded strings.
-- Required template tokens:
-  - `{proposalTitle}`
-  - `{state}`
-  - `{deadlineAt}`
-  - `{actionUrl}`
-  - `{marketUrl}` (optional)
-  - `{faoUrl}` (optional)
-- Copy style:
-  - action-first
-  - no raw technical error text
-  - include clear next step for warning/critical
-
-Localization requirements:
-1. no runtime string concatenation that breaks grammar
-2. language fallback to default locale if missing key
-3. channel templates share same semantic keys for consistency
+- digest may aggregate info/warning messages by proposal and category
+- digest must include count and latest event timestamp
+- critical messages are always immediate (never digest-only)
 
 ---
 
-## 9) Delivery state machine
+## 8) Notification payload contract
 
-Notification delivery states:
-- `queued`
-- `sent`
-- `delivered`
-- `failed_retryable`
-- `failed_terminal`
-- `suppressed_dedupe`
-- `suppressed_rate_limit`
+Required metadata fields:
+- `notificationId`
+- `eventCode`
+- `proposalId`
+- `state`
+- `severity`
+- `recipientId`
+- `channel`
+- `dedupeKey`
+- `correlationId`
+- `createdAtUtc`
+- `deliveryStatus`
 
-Retry policy:
-- retryable failures: exponential backoff (1m, 5m, 15m)
-- terminal after max retries reached
-- on terminal for critical: immediate escalation event emitted
+Recommended context fields:
+- `actionUrl`
+- `marketUrl` (optional)
+- `faoUrl` (optional)
+- `mandatory` (boolean)
+- `suppressionReason` (nullable)
 
 ---
 
-## 10) Audit and observability
+## 9) Audit and observability
 
 Track and expose:
-- sent/delivered/failure counts by event code
-- dedupe suppression counts
-- rate-limit suppression counts
-- mean delivery latency by channel
-- engagement metrics (open/click) for non-critical categories
-- unresolved critical notification age
+- counts by event code and severity
+- dedupe suppressions and reasons
+- rate-limit suppressions and overflow actions
+- delivery latency by channel
+- failure retry depth and terminal failures
+- unresolved critical age
 
 Audit requirements:
-- all critical notification emissions and suppressions logged with reason
-- immutable log for operator/admin-targeted notifications
+- all critical emissions, suppressions, and escalations are immutable-log entries
+- every suppression/escalation event stores `correlationId`
+- operator/admin-targeted notifications require traceable actor/system source
 
 ---
 
-## 11) Compliance and privacy considerations
+## 10) Acceptance mapping (T650)
 
-- Respect user communication preferences and jurisdictional communication constraints.
-- Do not include sensitive private payloads in push preview text.
-- Role-based notifications should avoid exposing restricted data to unauthorized recipients.
+- **Event taxonomy and channel policy**
+  - covered in sections 2 and 3
 
----
+- **Dedupe/rate limits and escalation rules**
+  - covered in sections 4, 5, and 6
 
-## 12) Acceptance check for T650
-
-- Event taxonomy and channel policy: **Yes** (sections 2 and 3)
-- Dedupe/rate limits and escalation rules: **Yes** (sections 4, 5, 6)
-- User preference/opt-out considerations: **Yes** (section 7)
+- **User preference/opt-out considerations**
+  - covered in section 7
