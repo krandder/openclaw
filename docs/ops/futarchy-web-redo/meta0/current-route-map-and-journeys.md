@@ -181,3 +181,120 @@ Extracted route set (17):
 ## Summary
 
 Current route surface is broad but has two concrete dead-end links (`/company`, `/documentation`) and several state-driven friction points (query mismatch, silent defaults, static market path constraints). These issues should be treated as migration blockers for clean WEBREDO journey parity.
+
+## T606 review packet snippets (Round 2)
+
+### Direct snippet — route catalog + stateful variants
+```md
+## Route catalog (current pages router)
+Extracted route set (17):
+- `/`
+- `/ai-assistant`
+- `/companies`
+- `/fire-the-ceo`
+- `/gnosis/milestones`
+...
+
+## Stateful route variants (anonymous vs connected)
+1. **Anonymous (wallet disconnected)**
+2. **Connected wallet on supported network**
+3. **Connected wallet on unsupported network**
+```
+
+### Direct snippet — journeys with entry/exit/dead-end + friction labels
+```md
+## Journey A — Anonymous discovery from landing
+- **Entry:** `/`
+- **Exit points:** `/companies` (intended) or failure exit `/company`
+- **Dead-end:** **Yes** (`/company`)
+
+## Journey E — Proposal docs / create-new branch
+- **Entry:** proposal cards and proposal list actions
+- **Exit points:** `/markets/new` creation flow or `/documentation` dead-end
+- **Dead-end:** **Yes** (`/documentation`)
+
+## Known UX friction points (clearly labeled)
+1. **FRICTION-1 (High): Landing CTA points to non-existent route**
+2. **FRICTION-2 (High): Proposal card links to non-existent `/documentation`**
+```
+
+### Exact command outputs proving acceptance criteria
+```bash
+$ python3 - <<'PY'
+import re, pathlib
+p=pathlib.Path('docs/ops/futarchy-web-redo/meta0/current-route-map-and-journeys.md')
+text=p.read_text().split('\n## T606 review packet snippets')[0]
+m=re.search(r'Extracted route set \(17\):\n\n(.*?)\n\n### Notable non-routes', text, flags=re.S)
+routes=[ln.strip() for ln in m.group(1).splitlines() if ln.strip().startswith('- ')]
+print('route_count',len(routes))
+for r in routes: print(r)
+PY
+route_count 17
+- `/`
+- `/ai-assistant`
+- `/companies`
+- `/fire-the-ceo`
+- `/gnosis/milestones`
+- `/gnosis/milestones/gnosis-milestone-0`
+- `/market`
+- `/markets`
+- `/markets/[address]`
+- `/markets/new`
+- `/milestones`
+- `/new-design`
+- `/new-design/[marketId]`
+- `/parallels`
+- `/refactor`
+- `/rpc-diagnostics`
+- `/supabase`
+
+$ python3 - <<'PY'
+import re, pathlib
+p=pathlib.Path('docs/ops/futarchy-web-redo/meta0/current-route-map-and-journeys.md')
+text=p.read_text().split('\n## T606 review packet snippets')[0]
+m2=re.search(r'## Stateful route variants .*?\n\n### Route-level stateful notes', text, flags=re.S)
+block=m2.group(0)
+for label,pat in [
+ ('anonymous',r'1\\. \\*\\*Anonymous \\(wallet disconnected\\)\\*\\*'),
+ ('connected_supported',r'2\\. \\*\\*Connected wallet on supported network\\*\\*'),
+ ('connected_unsupported',r'3\\. \\*\\*Connected wallet on unsupported network\\*\\*')]:
+    print(label, bool(re.search(pat, block)))
+PY
+anonymous True
+connected_supported True
+connected_unsupported True
+
+$ python3 - <<'PY'
+import re, pathlib
+p=pathlib.Path('docs/ops/futarchy-web-redo/meta0/current-route-map-and-journeys.md')
+text=p.read_text().split('\n## T606 review packet snippets')[0]
+journeys=re.findall(r'^## Journey [A-Z].*?(?=^## Journey [A-Z]|^## Known UX friction points)', text, flags=re.M|re.S)
+print('journey_count', len(journeys))
+for j in journeys:
+    title=j.splitlines()[0].strip('# ').strip()
+    ok=('Entry:' in j) and ('Exit points:' in j) and ('Dead-end:' in j)
+    print(f'{title}|entry_exit_deadend={ok}')
+PY
+journey_count 5
+Journey A — Anonymous discovery from landing|entry_exit_deadend=True
+Journey B — Company browse to milestone/proposal list|entry_exit_deadend=True
+Journey C — Milestones to market detail|entry_exit_deadend=True
+Journey D — Direct market entry (shared links)|entry_exit_deadend=True
+Journey E — Proposal docs / create-new branch|entry_exit_deadend=True
+
+$ python3 - <<'PY'
+import re, pathlib
+p=pathlib.Path('docs/ops/futarchy-web-redo/meta0/current-route-map-and-journeys.md')
+text=p.read_text().split('\n## T606 review packet snippets')[0]
+frictions=re.findall(r'^\\d+\\. \\*\\*(FRICTION-[0-9]+ .*?)\\*\\*', text, flags=re.M)
+print('friction_count', len(frictions))
+for f in frictions: print(f)
+PY
+friction_count 5
+FRICTION-1 (High): Landing CTA points to non-existent route
+FRICTION-2 (High): Proposal card links to non-existent `/documentation`
+FRICTION-3 (Medium): Mixed query key conventions for market deep links
+FRICTION-4 (Medium): Silent defaulting in `/milestones` and `/market`
+FRICTION-5 (Medium): Static-only dynamic market paths (`fallback: false`)
+```
+
