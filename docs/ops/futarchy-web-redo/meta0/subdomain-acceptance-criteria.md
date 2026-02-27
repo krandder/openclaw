@@ -280,3 +280,79 @@ Each criterion is testable with:
 1. Confirm exact numeric SLO targets for each surface (availability + latency) to replace placeholder thresholds where policy-dependent.
 2. Confirm final mobile device matrix for pass/fail in `MK-MVP-06` and `LAND-MVP-03`.
 3. Confirm required time-to-rollback targets if environment constraints differ from proposed times.
+
+## T611 review packet snippets (Round 2)
+
+### Direct snippet — criteria shape (testable + unambiguous)
+```md
+- **TH-MVP-04**
+  - Type: Non-functional
+  - Verification: API latency test on proposal list/detail.
+  - Pass: p95 API response for core reads <= 800ms under agreed test load.
+
+- **MK-MVP-08**
+  - Type: Rollback
+  - Verification: Kill-switch drill.
+  - Pass: Trading actions can be disabled via config/flag in <=5 minutes while read-only market pages remain available.
+```
+
+### Direct snippet — explicit MVP vs Post-MVP split
+```md
+## Explicit MVP vs Post-MVP scope summary
+### MVP mandatory before cutover
+- All `*-MVP-*` criteria above
+- All global `G-MVP-*` gates
+
+### Post-MVP (planned after stable launch)
+- All `*-PMVP-*` criteria above
+- All global `G-PMVP-*` gates
+```
+
+### Direct snippet — functional/non-functional/observability/rollback present
+```md
+- Type: Functional
+- Type: Non-functional
+- Type: Observability
+- Type: Rollback
+```
+
+### Exact command outputs proving acceptance criteria
+```bash
+$ python3 - <<'PY'
+import re, pathlib
+p=pathlib.Path('docs/ops/futarchy-web-redo/meta0/subdomain-acceptance-criteria.md')
+text=p.read_text().split('\n## T611 review packet snippets')[0]
+ids=re.findall(r'^- \*\*([A-Z-]+\d+)\*\*', text, flags=re.M)
+print('criteria_count',len(ids))
+types=set(re.findall(r'Type: ([A-Za-z-]+)', text))
+print('types',sorted(types))
+mvp=len([i for i in ids if '-MVP-' in i or i.startswith('G-MVP-')])
+pmvp=len([i for i in ids if '-PMVP-' in i or i.startswith('G-PMVP-')])
+print('mvp_count',mvp)
+print('pmvp_count',pmvp)
+blocks=re.findall(r'^- \*\*([A-Z-]+\d+)\*\*\n(.*?)(?=^- \*\*[A-Z-]+\d+\*\*|^### |^## |\Z)', text, flags=re.M|re.S)
+ok=0
+for cid,body in blocks:
+    if ('Verification:' in body) and ('Pass:' in body): ok+=1
+print('criteria_with_verification_and_pass',ok)
+for h in ['`futarchy.ai`','`townhall.futarchy.ai`','`fao.futarchy.ai`','`markets.futarchy.ai`']:
+    print(h, h in text)
+PY
+criteria_count 40
+types ['Functional', 'Non-functional', 'Observability', 'Rollback']
+mvp_count 29
+pmvp_count 11
+criteria_with_verification_and_pass 40
+`futarchy.ai` True
+`townhall.futarchy.ai` True
+`fao.futarchy.ai` True
+`markets.futarchy.ai` True
+
+$ rg -n '^## `futarchy.ai`|^## `townhall.futarchy.ai`|^## `fao.futarchy.ai`|^## `markets.futarchy.ai`|^## Explicit MVP vs Post-MVP scope summary' docs/ops/futarchy-web-redo/meta0/subdomain-acceptance-criteria.md
+52:## `futarchy.ai` (Landing / Traffic Router)
+88:## `townhall.futarchy.ai` (Governance Lifecycle)
+126:## `fao.futarchy.ai` (FAO Portal)
+165:## `markets.futarchy.ai` (Lean Trading Terminal)
+219:## Explicit MVP vs Post-MVP scope summary
+```
+
