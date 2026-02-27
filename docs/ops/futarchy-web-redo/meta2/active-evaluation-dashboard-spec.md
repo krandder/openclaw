@@ -1,250 +1,223 @@
-# T646 — Active Evaluation Dashboard Spec
+# T646 — Active Evaluation Dashboard Spec (`townhall.futarchy.ai`)
 
-Date: 2026-02-26 UTC  
-Parent: T597 (META-2)
+Status: Draft for review  
+Owner: Townhall surface pod  
+Parent: T597 META-2
 
-## Objective
-Define an operator-usable dashboard for proposal lifecycle states with emphasis on:
-- clear segmentation for `queued`, `evaluating`, `settled`
-- drill-down workflows from summary to proposal-level diagnostics
-- stale-data visibility and remediation guidance
+## 1) Purpose and scope
 
-Surface: `townhall.futarchy.ai` (operator and governance roles)
+Define an operator-clear dashboard for governance proposals in active lifecycle windows, focused on:
+- state segmentation (`queued`, `evaluating`, `settled`)
+- fast drill-down from summary to root cause
+- stale-data visibility for decision confidence
+- operator-facing diagnostics required for intervention
 
----
-
-## 1) Dashboard scope and personas
-
-Primary personas:
-1. **Governance operator** — monitors active pipeline health and timing
-2. **Moderator/reviewer** — validates state transitions and anomalies
-3. **Auditor (read-only)** — inspects historical lifecycle and diagnostics trails
-
-Primary jobs-to-be-done:
-- quickly answer "what needs attention now?"
-- identify late/blocked proposals by state
-- verify whether issues are data freshness vs lifecycle logic
-- trace to root cause via diagnostics panel
+This document specifies behavior and information architecture, not final UI visual design.
 
 ---
 
 ## 2) State segmentation model
 
-Top-level segmented control:
-- `Queued`
-- `Evaluating`
-- `Settled`
-- `All` (optional convenience)
+The dashboard MUST expose three top-level segments as first-class tabs/filters:
 
-Each segment displays:
-1. **Count** (total proposals in segment)
-2. **Urgency count** (overdue/blocked/stale-impacted)
-3. **Freshness health** (% with fresh data)
-4. **Last updated timestamp**
+1. **Queued**
+   - proposals approved/published and waiting for evaluation start conditions
+   - primary operator question: "what is blocked from starting and why?"
 
-Segment definitions:
-- **Queued**: accepted and awaiting evaluation start window
-- **Evaluating**: active evaluation period in progress
-- **Settled**: finalized outcomes with immutable status
+2. **Evaluating**
+   - proposals with live evaluation windows/linked markets in progress
+   - primary operator question: "is evaluation healthy and data trustworthy right now?"
 
-Required segment KPIs:
-- queued: `queue_overdue_count`, `queue_time_p95`
-- evaluating: `eval_active_count`, `eval_deadline_risk_count`
-- settled: `settled_last_24h`, `settlement_error_count`
+3. **Settled**
+   - proposals with completed evaluation and final outcome recorded
+   - primary operator question: "did settlement finalize cleanly and are downstream actions complete?"
+
+### Required per-segment counters
+
+For each segment, show:
+- total item count
+- healthy count
+- warning count
+- critical count
+- stale-data flagged count
+
+Severity bucket source must come from canonical error taxonomy (T626).
 
 ---
 
-## 3) Information architecture (page regions)
+## 3) Information hierarchy per segment
 
-## Region A — Global header
-- Environment badge (`prod/canary/staging`)
-- Data freshness summary badge (`Fresh`, `Degraded`, `Stale`)
-- Last refresh timestamp + manual refresh action
-- Global incident indicator (if active)
+Each segment view MUST have:
 
-## Region B — Segment summary cards
-- Three state cards (`queued`, `evaluating`, `settled`)
-- Card click sets active segment and filters table
+1. **Summary strip**
+   - SLA-style health snapshot
+   - stale-data summary
+   - unresolved action-required count
 
-## Region C — Active state table
-Columns (minimum):
-- proposal id
-- proposal title
-- organization
-- current state
+2. **Primary table/list**
+   - sortable, filterable rows
+   - row-level status badges
+   - quick diagnostics chips
+
+3. **Drill-down side panel or route**
+   - proposal timeline
+   - dependency health
+   - latest events/errors
+   - operator actions (if permitted)
+
+### Required row fields
+
+- proposalId / slug
+- title
+- current state (`queued`|`evaluating`|`settled`)
 - state entered at
-- next expected transition
-- deadline/eta
-- market link status
-- freshness status
-- diagnostics status
-
-Sorting:
-- default by urgency desc then deadline asc
-
-## Region D — Drill-down side panel
-On row click, open detailed panel with:
-1. state timeline
-2. linked market and FAO context
-3. freshness metrics (registry lag, candles lag)
-4. transition guard checks
-5. last transition actor + audit id
-6. actionable operator controls (role-gated)
-
-## Region E — Diagnostics drawer (operator-facing)
-- dependency health snapshot (registry/candles/rpc)
-- stale detector status
-- recent errors for selected proposal
-- correlation IDs and incident links
+- linked market id (if present)
+- stale-data status (green/yellow/red)
+- diagnostics summary (last failing guard/error code)
+- last updated timestamp
 
 ---
 
 ## 4) Drill-down flows
 
-## Flow D1 — Queued backlog triage
-Entry: queued segment card -> row select
-Steps:
-1. view overdue queue items
-2. inspect `next expected transition`
-3. open diagnostics drawer
-4. classify issue: schedule/permission/dependency
-5. take action (role-gated) or escalate
+## 4.1 Queue-to-root-cause flow (`queued`)
 
-Exit outcomes:
-- proposal remains queued with reason documented
-- proposal moved to evaluating
-- incident/escalation created
+Flow:
+1. open queued segment
+2. pick proposal row with warning/critical
+3. drill into "Start blockers"
+4. view guard evaluation list
+5. view exact failed guard code + reason
+6. if role permits, trigger allowed remediation action
 
-## Flow D2 — Evaluating risk inspection
-Entry: evaluating segment -> deadline risk filter
-Steps:
-1. list proposals near deadline
-2. compare market link status + freshness
-3. if stale, open data diagnostics
-4. apply retry/refresh actions (where allowed)
+Required blocker categories:
+- missing linked market wiring
+- schedule window invalid
+- policy/compliance prerequisite unmet
+- dependency service unhealthy
 
-Exit outcomes:
-- risk cleared
-- proposal flagged for manual intervention
-- rollback/freeze recommendation for systemic issue
+## 4.2 Live health flow (`evaluating`)
 
-## Flow D3 — Settled verification
-Entry: settled segment -> recent settled
-Steps:
-1. validate settlement consistency checks
-2. inspect any settlement errors
-3. open audit trail for transition actor/guard outcome
+Flow:
+1. open evaluating segment
+2. sort by risk severity/stale indicators
+3. open proposal drill-down
+4. inspect live dependencies (market feed, index freshness, settlement pipeline)
+5. inspect event timeline with correlation IDs
+6. route to linked market detail when needed
 
-Exit outcomes:
-- settlement validated
-- inconsistency case opened with reference ID
+## 4.3 Settlement verification flow (`settled`)
+
+Flow:
+1. open settled segment
+2. filter by "settled with warnings" or "post-settlement action pending"
+3. drill into settlement event
+4. verify outcome integrity + downstream completion
+5. route to FAO destination if treasury/governance follow-up exists
 
 ---
 
-## 5) Stale-data indicators (required)
+## 5) Stale-data indicators (mandatory)
 
-Stale states:
-- **Fresh (green)**: all freshness SLIs within threshold
-- **Degraded (yellow)**: p95 lag over threshold but under hard max
-- **Stale (red)**: lag exceeds hard max or missing data
+Dashboard must render stale-data confidence at three levels:
 
-Indicator placement:
-1. global header badge
-2. per-segment freshness metric
-3. per-row freshness chip
-4. drill-down diagnostics section
+1. **Global badge** (header)
+   - none / partial / severe stale state
+2. **Segment badge**
+   - stale percentage for queued/evaluating/settled
+3. **Row badge**
+   - per-proposal freshness confidence
 
-Required stale metrics:
-- `registry_lag_seconds`
-- `candles_lag_seconds`
+### Required freshness metrics shown
+
+- `registry_freshness_lag_sec`
+- `candles_freshness_lag_sec` (if linked market)
 - `last_successful_sync_at`
-- `freshness_sli_window_status`
+- `stale_threshold_profile` (normal/degraded/critical)
 
-Stale thresholds (from NFR baseline):
-- registry p95 <= 60s (hard max 180s)
-- candles p95 <= 90s (hard max 240s)
+### Threshold contract
 
-Stale UX behavior:
-- stale rows automatically pinned to top in active segment
-- operator sees remediation hint by stale class:
-  - dependency unavailable
-  - sync lag
-  - partial result
+- **Green**: within normal SLO
+- **Yellow**: exceeds warning threshold, still usable with caution
+- **Red**: exceeds critical threshold, operator action required
+
+If red, the dashboard MUST show "Data may be stale" warning and suppress any "all healthy" aggregate claims.
 
 ---
 
 ## 6) Operator-facing diagnostics visibility
 
-Diagnostics must expose:
-1. proposal transition checks (pass/fail + rejection codes)
-2. linked dependency status at event time
-3. last 5 relevant errors with canonical codes
-4. correlation id for each failed operation
-5. actor/session metadata for last successful transition
-6. incident linkage (if existing)
+Diagnostics must be visible without opening external logs for first triage.
 
-Role visibility:
-- operator/moderator/admin: full diagnostics
-- auditor: read-only full diagnostics (mutations hidden)
-- non-privileged users: diagnostics hidden
+Required diagnostics surfaces:
 
----
+1. **Dependency health panel**
+   - market feed health
+   - indexer health
+   - settlement worker health
+   - auth/session guard health (for operator actions)
 
-## 7) Alerting and attention model
+2. **Guard evaluation panel**
+   - transition guard list
+   - pass/fail state per guard
+   - rejection codes (e.g., `REJ_*`)
 
-In-dashboard alerts:
-- queued overdue > threshold
-- evaluating deadline risk
-- stale-data red status
-- settlement inconsistency
+3. **Event timeline panel**
+   - lifecycle events in order
+   - actor/system source
+   - correlation/request IDs
+   - timestamp + outcome
 
-Alert severity mapping:
-- red stale across >20% evaluating proposals => high
-- queued overdue >15% of queued backlog => medium-high
-- single settled inconsistency => medium (high if repeated)
+4. **Error panel**
+   - canonical error code
+   - severity
+   - retryability
+   - action hint for operator
 
-Action buttons (role-gated):
-- `Retry fetch`
-- `Recompute status`
-- `Open incident`
-- `Escalate`
+### Access control note
+
+Diagnostics that expose sensitive internals must respect role/capability checks from shared auth model (T631). Viewer roles may see status but not privileged remediation controls.
 
 ---
 
-## 8) Data contract requirements for dashboard backend
+## 7) Cross-surface links
 
-Required response fields per proposal card/table row:
-- `proposalId`
-- `state`
-- `stateEnteredAt`
-- `nextExpectedTransition`
-- `deadlineAt`
-- `organizationId`
-- `linkedMarketId` + `marketStatus`
-- `freshness` object:
-  - `registryLagSec`
-  - `candlesLagSec`
-  - `status` (`fresh|degraded|stale`)
-- `diagnostics` object summary:
-  - `lastErrorCode`
-  - `lastErrorAt`
-  - `correlationId`
-- `auditRef`
+Where relevant, dashboard entries must link to:
+
+- **Markets** (`markets.futarchy.ai`)
+  - active evaluation market detail
+  - settlement outcome references
+
+- **FAO** (`fao.futarchy.ai`)
+  - treasury/governance impact records
+  - post-settlement execution state
+
+Links must carry stable identifiers (proposalId, marketId, correlationId) to preserve operator context.
 
 ---
 
-## 9) Non-functional requirements for this dashboard
+## 8) Non-functional UX requirements
 
-- initial dashboard load p95 <= 2.0s
-- segment switch p95 <= 500ms (cached) / <= 1.2s (uncached)
-- stale indicator update interval <= 60s
-- diagnostics drawer load p95 <= 800ms
-- no silent failure on diagnostics fetch (must show error code + retry)
+- Segment switch latency target: <= 400ms for cached filters
+- Drill-down open target: <= 800ms p95
+- Diagnostics data staleness indicator refresh: <= 60s polling window
+- Every warning/critical status must include machine-readable code and human-readable explanation
 
 ---
 
-## 10) Acceptance check for T646
+## 9) Acceptance mapping (T646)
 
-- State segmentation and drill-down flows: **Yes** (sections 2 and 4)
-- Stale-data indicators: **Yes** (section 5)
-- Operator-facing diagnostics visibility: **Yes** (section 6)
+- **State segmentation and drill-down flows**
+  - Covered in sections 2, 3, and 4 (`queued`/`evaluating`/`settled` flows)
+
+- **Stale-data indicators**
+  - Covered in section 5 (global/segment/row stale model + thresholds)
+
+- **Operator diagnostics visibility**
+  - Covered in section 6 (dependency, guard, timeline, error panels)
+
+---
+
+## 10) Rollout safety note
+
+Initial rollout should default diagnostics actions to read-only for non-operator roles and gate remediation actions behind explicit capability checks to reduce accidental intervention risk.
