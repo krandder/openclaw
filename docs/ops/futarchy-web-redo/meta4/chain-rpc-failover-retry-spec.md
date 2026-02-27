@@ -21,7 +21,7 @@ Define a robust, conservative chain/RPC access policy for `markets.futarchy.ai` 
 
 ---
 
-## 2) Provider priority/fallback matrix
+## 2) Provider priority and fallback matrix
 
 Provider roles:
 - `P0_PRIMARY` — preferred RPC (lowest latency, highest reliability)
@@ -65,7 +65,7 @@ State transitions (default):
 
 ---
 
-## 3) Bounded retry/backoff policy
+## 4) Bounded retry and backoff policy
 
 ## 3.1 Retry classes
 
@@ -252,7 +252,7 @@ Alert thresholds:
 
 ---
 
-## 10) Testing requirements
+### 10) Testing requirements
 
 1. simulated timeout burst causes P0 trip and fallback to P1
 2. retry budget exhaustion returns controlled degraded UI state
@@ -262,8 +262,8 @@ Alert thresholds:
 
 ---
 
-## 11) Acceptance check for T681
+## 10) Acceptance mapping (T681)
 
 - Provider priority/fallback matrix: **Yes** (section 2)
-- Bounded retry/backoff policy: **Yes** (section 3)
+- Bounded retry/backoff policy: **Yes** (section 4)
 - User-visible degradation states and escalation: **Yes** (sections 6 and 7)
