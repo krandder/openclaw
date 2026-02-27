@@ -217,3 +217,66 @@ Eligibility dimensions to be parameterized (not hardcoded legal text):
 - Required disclaimer contexts mapped to flows: **Yes** (section 2)
 - Jurisdiction/eligibility warning touchpoints listed: **Yes** (section 3)
 - Open legal-policy questions captured for counsel: **Yes** (section 5)
+
+## T613 review packet snippets (Round 2)
+
+### Direct snippet — required disclaimer contexts mapped to flows
+```md
+## 2) Required disclaimer contexts mapped to flows
+## 2.3 `townhall.futarchy.ai` contexts
+- Proposal list/detail pages -> Classes: L1, L6
+- Proposal creation/publish flow -> Classes: L4, L6
+
+## 2.5 `markets.futarchy.ai` contexts
+- Trade panel + pre-submit simulation -> Classes: L2, L3, L7
+- Finalized/closed market state -> Classes: L6
+```
+
+### Direct snippet — jurisdiction/eligibility touchpoints
+```md
+## 3) Jurisdiction / eligibility warning touchpoints
+1. Global legal hub + footer
+2. First high-risk action gate
+3. Account/session-level acknowledgement record
+4. Geoblock/sanctions enforcement event
+5. Terms update requiring renewed acknowledgment
+```
+
+### Direct snippet — open legal-policy questions for counsel follow-up
+```md
+## 5) Open legal-policy questions for counsel follow-up
+1. Jurisdiction scope
+2. Sanctions handling policy
+...
+10. Re-consent triggers
+```
+
+### Exact command outputs proving acceptance criteria
+```bash
+$ python3 - <<'PY'
+import re, pathlib
+p=pathlib.Path('docs/ops/futarchy-web-redo/meta0/legal-risk-copy-requirements.md')
+text=p.read_text().split('\n## T613 review packet snippets')[0]
+for sec in ['## 2.2 `futarchy.ai` (Landing) contexts','## 2.3 `townhall.futarchy.ai` contexts','## 2.4 `fao.futarchy.ai` contexts','## 2.5 `markets.futarchy.ai` contexts']:
+    print(sec, sec in text)
+classes=sorted(set(re.findall(r'Classes: (L[0-9](?:, L[0-9])*)', text)))
+print('class_mappings_found', len(classes))
+print('touchpoints_section_present', '## 3) Jurisdiction / eligibility warning touchpoints' in text)
+q=re.findall(r'^\d+\. \*\*[^\n]+\*\*$', text.split('## 5) Open legal-policy questions for counsel follow-up')[1].split('---')[0], flags=re.M)
+print('counsel_question_count', len(q))
+PY
+## 2.2 `futarchy.ai` (Landing) contexts True
+## 2.3 `townhall.futarchy.ai` contexts True
+## 2.4 `fao.futarchy.ai` contexts True
+## 2.5 `markets.futarchy.ai` contexts True
+class_mappings_found 11
+touchpoints_section_present True
+counsel_question_count 10
+
+$ rg -n '^## 2\) Required disclaimer contexts mapped to flows|^## 3\) Jurisdiction / eligibility warning touchpoints|^## 5\) Open legal-policy questions for counsel follow-up|^## 7\) Acceptance checklist' docs/ops/futarchy-web-redo/meta0/legal-risk-copy-requirements.md | head -n 4
+49:## 2) Required disclaimer contexts mapped to flows
+146:## 3) Jurisdiction / eligibility warning touchpoints
+176:## 5) Open legal-policy questions for counsel follow-up
+215:## 7) Acceptance checklist for T613
+```
+
