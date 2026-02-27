@@ -1,65 +1,65 @@
-# T621 — Monorepo / Workspace Structure for Futarchy Web Redo
+# T621 — Multi-App Monorepo / Workspace Structure (Target State)
 
-Date: 2026-02-26 UTC  
+Date: 2026-02-27 UTC  
 Parent: T596 (META-1)  
 Source plan: `/tmp/futarchy-web-redo-epic-meta-tasks.md`
 
-## Goal
-Define the target multi-app workspace layout that supports:
-- multiple deployable apps (`futarchy.ai`, `townhall`, `fao`, `markets`)
-- shared platform packages (design, wallet, tx, data, telemetry)
-- clear ownership boundaries and low-risk migration from current split repos
-
-## Evidence inputs
-- META plan (shared platform scope): `/tmp/futarchy-web-redo-epic-meta-tasks.md`
-- Ownership baseline: `docs/ops/futarchy-web-redo/meta0/repo-ownership-map.md`
-- Module strategy: `docs/ops/futarchy-web-redo/meta0/module-disposition-matrix.md`
-- Dependency/NFR constraints:
-  - `docs/ops/futarchy-web-redo/meta0/prod-dependency-inventory.md`
-  - `docs/ops/futarchy-web-redo/meta0/non-functional-requirements.md`
-- Scope freeze governance: `docs/ops/futarchy-web-redo/meta0/v1-v1_1-scope-freeze.md`
+## Objective
+Define the target repository/workspace structure for Futarchy Web Redo with:
+- clear app and package boundaries
+- explicit dependency graph and ownership model
+- staged migration from current repos, including rollback safety at each phase
 
 ---
 
-## 1) Target workspace topology
+## Design principles
+- **App isolation:** each deployable app owns product surface code only.
+- **Package centralization:** all reusable domain logic lives in `packages/*`.
+- **No cross-app imports:** `apps/*` may not import from another `apps/*`.
+- **Boundary governance:** each app/package has primary + backup owner and release approver.
+- **Migration safety:** cutover is incremental, with preserved legacy fallback until new surface passes gates.
+
+---
+
+## Target workspace topology
 
 ```text
 futarchy-web-redo/
 ├─ apps/
 │  ├─ landing/                  # futarchy.ai
+│  ├─ markets/                  # markets.futarchy.ai
 │  ├─ townhall/                 # townhall.futarchy.ai
 │  ├─ fao/                      # fao.futarchy.ai
-│  ├─ markets/                  # markets.futarchy.ai
-│  └─ admin-ops/                # optional protected ops surfaces (post-MVP)
+│  └─ admin-ops/                # protected internal controls (optional in v1, default disabled)
 │
 ├─ packages/
-│  ├─ ui/                       # shared component library + design tokens
-│  ├─ ui-theme/                 # token compiler/theme runtime
-│  ├─ contracts-client/         # typed reads/writes for FAO + markets contracts
-│  ├─ wallet/                   # wagmi/rainbowkit/safe connectors + chain policy
-│  ├─ tx-engine/                # tx state machine, retry/cancel semantics, UX hooks
-│  ├─ data-access/              # checkpoint/subgraph/supabase adapters
-│  ├─ charts/                   # chart wrappers + formatting + timeseries transforms
-│  ├─ telemetry/                # event schema + trace helpers + tx funnel hooks
-│  ├─ feature-flags/            # staged rollout flags and evaluation
-│  ├─ env-config/               # schema validation + runtime config loader
-│  ├─ error-taxonomy/           # typed domain errors + user-facing mapping keys
-│  ├─ test-utils/               # test harness/mocks/fixtures/contracts stubs
-│  └─ auth-session/             # shared auth/session primitives for protected routes
+│  ├─ ui/                       # shared components (buttons, forms, layout primitives)
+│  ├─ ui-tokens/                # design tokens + theme contracts
+│  ├─ wallet/                   # wallet connectors, chain policy, Safe-aware adapters
+│  ├─ tx-engine/                # submit/confirm/fail/retry state machine
+│  ├─ contracts-client/         # typed contract reads/writes for all surfaces
+│  ├─ data-access/              # checkpoint/subgraph/rpc adapters + fallback chain
+│  ├─ charts/                   # chart adapters, transforms, formatting
+│  ├─ telemetry/                # event taxonomy + tracing + tx funnels
+│  ├─ feature-flags/            # runtime rollout gates
+│  ├─ env-config/               # validated env/runtime config loader
+│  ├─ error-taxonomy/           # domain error codes + user-facing mapping keys
+│  ├─ auth-session/             # shared auth/session primitives for protected routes
+│  └─ test-utils/               # fixtures, mocks, integration helpers
 │
 ├─ services/
-│  ├─ data-gateway/             # optional API aggregation façade (post-MVP)
-│  └─ simulation-worker/        # quote/sim worker (if split from apps)
+│  ├─ data-gateway/             # optional read aggregation API (post-v1 default)
+│  └─ simulation-worker/        # quote/simulation worker if externalized
 │
 ├─ infra/
-│  ├─ deploy/                   # deploy templates, env maps, canary config
-│  ├─ monitors/                 # uptime/slo probes + alert route config
-│  └─ runbooks/                 # rollback + incident playbooks
+│  ├─ deploy/                   # per-app deploy templates + env maps + canary config
+│  ├─ monitoring/               # uptime/SLI/SLO probes + alert routes
+│  └─ runbooks/                 # incident and rollback runbooks
 │
 ├─ tools/
-│  ├─ scripts/                  # workspace automation scripts
-│  ├─ ci/                       # CI templates for lint/test/build/release
-│  └─ codemods/                 # migration codemods and path rewrites
+│  ├─ ci/                       # pipeline templates
+│  ├─ scripts/                  # local automation + migration helpers
+│  └─ codemods/                 # import/path rewrite helpers for migration
 │
 ├─ docs/
 │  └─ ops/futarchy-web-redo/
@@ -67,101 +67,148 @@ futarchy-web-redo/
 │     ├─ meta1/
 │     └─ adr/
 │
-├─ package.json                 # workspace root
-├─ pnpm-workspace.yaml          # or npm/yarn equivalent
-├─ turbo.json                   # task graph cache (or nx.json equivalent)
+├─ package.json
+├─ pnpm-workspace.yaml
+├─ turbo.json
 └─ tsconfig.base.json
 ```
 
 ---
 
-## 2) Explicit app/package boundaries
+## Explicit app/package boundaries
 
 ## Apps (deployable boundaries)
 
-1. **apps/landing**
-- Owns: routing hub content and subdomain navigation only
-- Must not own: wallet/tx logic, contract calls
+- `apps/landing`
+  - Owns: destination routing, narrative, status badges, trust/info links.
+  - Must not own: direct wallet signing, raw contract orchestration.
 
-2. **apps/townhall**
-- Owns: proposal lifecycle UX and governance operating flows
-- Depends on: `ui`, `data-access`, `contracts-client`, `telemetry`, `feature-flags`
+- `apps/markets`
+  - Owns: market list/detail/trade user flows.
+  - Must consume: `wallet`, `tx-engine`, `contracts-client`, `data-access`, `charts`, `telemetry`, `error-taxonomy`.
 
-3. **apps/fao**
-- Owns: treasury/sale/holdings/ragequit UX and transaction surfaces
-- Depends on: `wallet`, `tx-engine`, `contracts-client`, `data-access`, `ui`, `telemetry`
+- `apps/townhall`
+  - Owns: governance lifecycle UX, proposal visibility, evaluation status paths.
+  - Must consume: `contracts-client`, `data-access`, `ui`, `telemetry`, `feature-flags`.
 
-4. **apps/markets**
-- Owns: trading terminal UX and market discovery/detail flows
-- Depends on: `wallet`, `tx-engine`, `contracts-client`, `data-access`, `charts`, `ui`, `telemetry`
+- `apps/fao`
+  - Owns: FAO sale/holdings/treasury participation UX.
+  - Must consume: `wallet`, `tx-engine`, `contracts-client`, `data-access`, `telemetry`.
 
-## Shared packages (platform boundaries)
+- `apps/admin-ops` (if enabled)
+  - Owns: protected operational controls and diagnostics only.
+  - Must not contain consumer-facing features.
 
-- `ui` and `ui-theme` are the only source for reusable UI primitives/tokens.
-- `wallet` centralizes connector behavior; apps cannot define ad-hoc connector stacks.
-- `tx-engine` centralizes tx state transitions and retry/failure semantics.
-- `data-access` is the canonical place for registry/candles/supabase read adapters.
-- `env-config` enforces runtime config schema for all apps and services.
+## Shared package boundaries
 
-Boundary guardrails:
-- no app-to-app imports
-- app code cannot import another app’s local utils
-- all cross-app reuse must move into `packages/*`
+- `ui` + `ui-tokens` = only canonical reusable UI/token source.
+- `wallet` = only wallet connector and chain-policy implementation source.
+- `tx-engine` = only transaction lifecycle/state machine source.
+- `contracts-client` = only contract ABI/client wrappers source.
+- `data-access` = only source for endpoint fallback, stale-data handling, and data normalization.
+- `error-taxonomy` = only source for error code + UX mapping keys.
+
+Enforcement rules:
+- no app-to-app import paths
+- no package may import from any app
+- `ui` cannot depend on chain/domain packages
+- `data-access` cannot depend on `charts` (one-way dependency)
 
 ---
 
-## 3) Dependency graph (high-level)
+## Dependency graph (logical)
 
 ```text
-apps/landing  -> packages/ui, packages/telemetry, packages/feature-flags
-apps/townhall -> packages/ui, packages/data-access, packages/contracts-client,
-                 packages/telemetry, packages/env-config, packages/error-taxonomy
-apps/fao      -> packages/ui, packages/wallet, packages/tx-engine,
-                 packages/contracts-client, packages/data-access,
-                 packages/telemetry, packages/env-config, packages/error-taxonomy
-apps/markets  -> packages/ui, packages/wallet, packages/tx-engine,
-                 packages/contracts-client, packages/data-access, packages/charts,
-                 packages/telemetry, packages/env-config, packages/error-taxonomy
+apps/landing
+  -> packages/ui
+  -> packages/telemetry
+  -> packages/feature-flags
+  -> packages/env-config
 
-packages/tx-engine      -> packages/wallet, packages/contracts-client, packages/error-taxonomy
-packages/charts         -> packages/data-access, packages/error-taxonomy
-packages/data-access    -> packages/env-config, packages/error-taxonomy
-packages/contracts-client -> packages/env-config, packages/error-taxonomy
+apps/markets
+  -> packages/ui
+  -> packages/wallet
+  -> packages/tx-engine
+  -> packages/contracts-client
+  -> packages/data-access
+  -> packages/charts
+  -> packages/error-taxonomy
+  -> packages/telemetry
+  -> packages/env-config
+
+apps/townhall
+  -> packages/ui
+  -> packages/contracts-client
+  -> packages/data-access
+  -> packages/error-taxonomy
+  -> packages/telemetry
+  -> packages/feature-flags
+  -> packages/env-config
+
+apps/fao
+  -> packages/ui
+  -> packages/wallet
+  -> packages/tx-engine
+  -> packages/contracts-client
+  -> packages/data-access
+  -> packages/error-taxonomy
+  -> packages/telemetry
+  -> packages/env-config
+
+packages/tx-engine
+  -> packages/wallet
+  -> packages/contracts-client
+  -> packages/error-taxonomy
+
+packages/charts
+  -> packages/data-access
+  -> packages/error-taxonomy
+
+packages/contracts-client
+  -> packages/env-config
+  -> packages/error-taxonomy
+
+packages/data-access
+  -> packages/env-config
+  -> packages/error-taxonomy
 ```
 
-Graph constraints:
-- `ui` cannot depend on domain packages (`contracts-client`, `data-access`)
-- `wallet` cannot depend on app-specific state/store
-- `data-access` cannot depend on `charts` (one-way only)
-
 ---
 
-## 4) Ownership model
+## Ownership model
 
-Use boundary ownership (not only repo ownership):
+Boundary ownership uses pod-style accountability.
 
-- **Platform/UI pod**: `packages/ui`, `packages/ui-theme`, `packages/feature-flags`
-- **Wallet/Tx pod**: `packages/wallet`, `packages/tx-engine`
-- **Data pod**: `packages/data-access`, `packages/charts`
-- **Contracts pod**: `packages/contracts-client`
-- **Observability pod**: `packages/telemetry`, monitoring config in `infra/monitors`
-- **Surface pods**:
+- Platform UI pod
+  - Owns: `packages/ui`, `packages/ui-tokens`, `packages/feature-flags`
+- Wallet/Execution pod
+  - Owns: `packages/wallet`, `packages/tx-engine`
+- Protocol Integration pod
+  - Owns: `packages/contracts-client`
+- Data/Chart pod
+  - Owns: `packages/data-access`, `packages/charts`
+- Reliability/Observability pod
+  - Owns: `packages/telemetry`, `infra/monitoring`, reliability runbooks
+- App surface pods
   - Landing pod: `apps/landing`
+  - Markets pod: `apps/markets`
   - Townhall pod: `apps/townhall`
   - FAO pod: `apps/fao`
-  - Markets pod: `apps/markets`
 
-Required for each boundary:
-- Primary owner
-- Backup owner
+Required metadata per boundary:
+- primary owner
+- backup owner
 - release approver
-- on-call escalation mapping for critical boundaries
+- incident escalation route
+
+Governance rule:
+- package breaking changes require approval from all downstream app owners impacted by the change.
 
 ---
 
-## 5) Migration path from current repos
+## Migration path from current repos
 
-Current source repos (from META-0):
+Current source repos mapped in META-0:
 - `futarchy-web`
 - `interface`
 - `fao_interface`
@@ -170,52 +217,65 @@ Current source repos (from META-0):
 - `futarchy-orchestrator`
 - `FAO`
 
-## Migration phases
+## Phase M0 — Preparation
+- lock migration inventory (routes, modules, unresolved issue backlog)
+- define canonical package names and import policy
+- set feature-flag strategy for dual-run migration windows
 
-### Phase M1 — Workspace bootstrap
-- initialize root workspace tooling (package manager + task graph + shared tsconfig)
-- scaffold `apps/*` + `packages/*`
-- wire lint/test/build tasks with empty package baselines
+## Phase M1 — Workspace bootstrap
+- initialize monorepo tooling (`pnpm-workspace`, `turbo`, base tsconfig)
+- scaffold all target `apps/*` and `packages/*`
+- wire root CI tasks (lint/test/build/typecheck)
 
-### Phase M2 — Shared package extraction
-- extract shared UI from `futarchy-web` into `packages/ui`
-- extract wallet/tx logic into `packages/wallet` + `packages/tx-engine`
-- extract data adapters into `packages/data-access`
+## Phase M2 — Shared package extraction
+- extract reusable UI into `packages/ui` and tokens into `packages/ui-tokens`
+- extract wallet + tx lifecycle into `packages/wallet` and `packages/tx-engine`
+- extract contract + data adapters into `packages/contracts-client` and `packages/data-access`
+- add contract/data mocks into `packages/test-utils`
 
-### Phase M3 — App split
-- map routes/features into `apps/markets`, `apps/townhall`, `apps/fao`, `apps/landing`
-- remove dead-end route debt while porting (tracked in META-0 route audit)
+## Phase M3 — Surface split
+- route and feature split into `apps/markets`, `apps/townhall`, `apps/fao`, `apps/landing`
+- enforce no-cross-app-import CI rule
+- keep legacy apps available behind traffic controls
 
-### Phase M4 — Legacy repo drain-down
-- put `interface` into maintenance-only state
-- migrate remaining correctness fixes into workspace modules
-- cut over deploy pipelines per app
+## Phase M4 — Dual-run and cutover
+- run canary traffic to new surfaces
+- compare core metrics (error rate, tx completion, stale-data incidents)
+- cut over one surface at a time with rollback trigger thresholds
 
-### Phase M5 — Post-cutover stabilization
-- enforce workspace import boundaries in CI
-- deprecate legacy paths and update docs/runbooks
-
----
-
-## 6) Rollback notes (migration safety)
-
-Rollback strategy is per-phase, not all-or-nothing:
-
-- **M1 rollback**: revert workspace bootstrap commit(s); no user-facing impact.
-- **M2 rollback**: restore pre-extraction package paths while keeping copied shared code in branch only.
-- **M3 rollback**: keep legacy deployable apps as active fallback until each new app passes canary gates.
-- **M4 rollback**: DNS/traffic revert to legacy app endpoints if new app fails MVP gate.
-
-Hard safety rule:
-- Do not retire legacy deploy target for any surface until new surface passes:
-  - MVP acceptance criteria
-  - NFR baseline gates
-  - rollback drill validation
+## Phase M5 — Legacy drain-down
+- set legacy repos to maintenance-only
+- archive superseded paths after rollback window closes
+- finalize runbooks and ownership registry in the new workspace
 
 ---
 
-## 7) Acceptance check for T621
+## Rollback notes (migration safety)
 
-- Explicit package/app boundaries: **Yes** (sections 1–2)
-- Dependency graph + ownership model: **Yes** (sections 3–4)
-- Migration path + rollback notes: **Yes** (sections 5–6)
+Rollback is phase-scoped, never all-or-nothing:
+
+- M1 rollback
+  - revert bootstrap commits; no production traffic impact.
+
+- M2 rollback
+  - restore pre-extraction import paths; keep extracted package work in branch only.
+
+- M3 rollback
+  - route traffic back to legacy app for impacted surface while keeping other migrated surfaces live.
+
+- M4 rollback
+  - DNS/ingress flip per subdomain back to legacy endpoint; preserve db/index compatibility.
+
+- M5 rollback
+  - if post-cutover severe defect appears, reopen legacy maintenance deployment from tagged release.
+
+Hard safety rules:
+- do not retire any legacy deploy target before new surface passes acceptance + NFR + rollback drill.
+- keep rollback-ready deploy artifact for legacy and new surface throughout cutover window.
+
+---
+
+## Acceptance mapping for T621
+- explicit package/app boundaries: **satisfied** (Topology + Boundaries sections)
+- dependency graph and ownership model: **satisfied** (Dependency graph + Ownership model sections)
+- migration path and rollback notes: **satisfied** (Migration path + Rollback notes sections)
