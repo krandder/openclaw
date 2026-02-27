@@ -170,3 +170,79 @@ Specific must-import tickets for META-2:
 4. **Deferred:** C8 non-blocking backlog
 
 This ordering minimizes user-trust regressions first (execution + finality), then stabilizes compatibility and usability, then handles polish and growth surfaces.
+
+## T608 review packet snippets (Round 2)
+
+### Direct snippet — explicit carry-over set from source plan section 4
+```md
+## Explicit carry-over set (required by source plan section 4)
+1. futarchy-web#20 unresolved checklist items (B, J, 14, 23, 26)
+2. futarchy-web#62 non-custodial market page rework
+3. futarchy-web#63 trade assist helper
+4. futarchy-web#64 remove invalid event probability display
+5. futarchy-web#45 mobile layout fixes
+6. interface correctness bug set #2..#21
+```
+
+### Direct snippet — deduped clusters with severity + impacted flow
+```md
+### Cluster C1 — Trade execution correctness & confirmation trust
+- Severity: Critical
+- Impacted flows: trade-execution, post-trade
+
+### Cluster C2 — Market/proposal resolution state correctness
+- Severity: High
+- Impacted flows: proposal-state, market-read
+```
+
+### Direct snippet — mapping recommendation to META-2 / META-4
+```md
+## Mapping recommendation to META-2 / META-4 tracks
+### META-4 (Markets) — primary owner for trading and market-state correctness
+- C1, C2, C3, C4 (trade-blocking slice), C6, C7
+
+### META-2 (Townhall) — primary owner for proposal/discovery/navigation coherence
+- C2 (proposal-state slice), C5
+```
+
+### Exact command outputs proving acceptance criteria
+```bash
+$ rg -n '^## Explicit carry-over set|futarchy-web#20|futarchy-web#62|futarchy-web#63|futarchy-web#64|futarchy-web#45|#2..#21' docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md
+29:## Explicit carry-over set (required by source plan section 4)
+32:1. **`futarchy-web#20` unresolved checklist items:**
+39:2. **`futarchy-web#62`** non-custodial market page rework
+40:3. **`futarchy-web#63`** trade assist helper
+41:4. **`futarchy-web#64`** remove invalid event probability display
+42:5. **`futarchy-web#45`** mobile layout fixes
+43:6. **`interface` correctness bug set `#2..#21`** (...)
+
+$ python3 - <<'PY'
+import re, pathlib
+p=pathlib.Path('docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md')
+text=p.read_text().split('\n## T608 review packet snippets')[0]
+clusters=re.findall(r'^### Cluster C\d+ .*?(?=^### Cluster C\d+ |^---\n\n## Mapping recommendation)', text, flags=re.M|re.S)
+print('cluster_count',len(clusters))
+for c in clusters:
+    title=c.splitlines()[0].strip('# ').strip()
+    has_sev='Severity:' in c
+    has_flow='Impacted flows:' in c
+    print(f'{title}|severity={has_sev}|impacted_flow={has_flow}')
+PY
+cluster_count 8
+Cluster C1 — Trade execution correctness & confirmation trust|severity=True|impacted_flow=True
+Cluster C2 — Market/proposal resolution state correctness|severity=True|impacted_flow=True
+Cluster C3 — Chart/data presentation integrity|severity=True|impacted_flow=True
+Cluster C4 — Wallet/network routing & compatibility|severity=True|impacted_flow=True
+Cluster C5 — Navigation, IA, and deep-link correctness|severity=True|impacted_flow=True
+Cluster C6 — Mobile/responsive usability|severity=True|impacted_flow=True
+Cluster C7 — Non-custodial market architecture updates|severity=True|impacted_flow=True
+Cluster C8 — Lower-priority / non-migration product backlog noise|severity=True|impacted_flow=True
+
+$ rg -n '^## Mapping recommendation to META-2 / META-4 tracks|^### META-4|^### META-2|Specific must-import tickets for META-4|Specific must-import tickets for META-2' docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md
+101:## Mapping recommendation to META-2 / META-4 tracks
+105:### META-4 (Markets) — primary owner for trading and market-state correctness
+115:Specific must-import tickets for META-4:
+120:### META-2 (Townhall) — primary owner for proposal/discovery/navigation coherence
+125:Specific must-import tickets for META-2:
+```
+
