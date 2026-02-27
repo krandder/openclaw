@@ -110,3 +110,73 @@ Owner signals are derived from:
 - runtime/dependency context from local repo docs and source plan.
 
 Machine-readable appendix: `docs/ops/futarchy-web-redo/meta0/repo-ownership-map.json`
+
+## T604 review packet snippets (Round 2)
+
+### Direct snippet — Markdown coverage + ownership gaps
+```md
+## Scope coverage check
+The source plan lists 7 active repos. This audit covers all 7:
+- futarchy-fi/FAO
+- futarchy-fi/interface
+- futarchy-fi/futarchy-web
+- futarchy-fi/fao_interface
+- futarchy-fi/futarchy-charts
+- futarchy-fi/futarchy-subgraphs
+- futarchy-fi/futarchy-orchestrator
+
+## Cross-repo ownership risks (from unknown ownership)
+1. No formal ownership metadata on any audited repo
+2. Frontend overlap (interface vs futarchy-web vs fao_interface)
+3. Data-plane critical repos without named on-call DRI
+```
+
+### Direct snippet — JSON schema intent
+```json
+{
+  "repos": [
+    {
+      "repo": "futarchy-fi/FAO",
+      "purpose": "...",
+      "runtimeCriticality": "high",
+      "currentOwner": {"org": "futarchy-fi", "maintainer": "Kelvin Santos"},
+      "deploymentCoupling": {"coupledTo": ["fao.futarchy.ai", "townhall.futarchy.ai", "markets.futarchy.ai"]},
+      "migrationRelevance": "critical",
+      "ownershipGap": true
+    }
+  ],
+  "programRisks": [
+    {"id": "OWN-001", "risk": "...", "mitigation": "..."}
+  ]
+}
+```
+
+### Exact command outputs used for verification
+```bash
+$ jq -r '.repos | length' docs/ops/futarchy-web-redo/meta0/repo-ownership-map.json
+7
+
+$ jq -r '.meta.scope[]' docs/ops/futarchy-web-redo/meta0/repo-ownership-map.json
+futarchy-fi/FAO
+futarchy-fi/interface
+futarchy-fi/futarchy-web
+futarchy-fi/fao_interface
+futarchy-fi/futarchy-charts
+futarchy-fi/futarchy-subgraphs
+futarchy-fi/futarchy-orchestrator
+
+$ jq -r '.repos[] | "\(.repo)|criticality=\(.runtimeCriticality)|ownerGap=\(.ownershipGap)"' docs/ops/futarchy-web-redo/meta0/repo-ownership-map.json
+futarchy-fi/FAO|criticality=high|ownerGap=true
+futarchy-fi/interface|criticality=high|ownerGap=true
+futarchy-fi/futarchy-web|criticality=high|ownerGap=true
+futarchy-fi/fao_interface|criticality=medium|ownerGap=true
+futarchy-fi/futarchy-charts|criticality=high|ownerGap=true
+futarchy-fi/futarchy-subgraphs|criticality=high|ownerGap=true
+futarchy-fi/futarchy-orchestrator|criticality=medium|ownerGap=true
+
+$ jq -r '.programRisks[] | "\(.id): \(.risk) -> \(.mitigation)"' docs/ops/futarchy-web-redo/meta0/repo-ownership-map.json
+OWN-001: All seven repos lack explicit ownership metadata (CODEOWNERS/MAINTAINERS). -> Adopt org-wide owner manifest standard before META-0 scope freeze exit.
+OWN-002: Dual-frontend overlap (interface + futarchy-web + fao_interface) risks duplicated or conflicting migration work. -> Freeze canonical frontend per target subdomain and map deprecation timeline.
+OWN-003: Data-plane repos are runtime critical but have no named on-call owner. -> Assign data-plane DRI + backup and publish on-call/runbook links in repo docs.
+```
+

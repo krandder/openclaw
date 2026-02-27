@@ -1,7 +1,7 @@
 {
   "meta": {
     "taskId": "T604",
-    "generatedAtUtc": "2026-02-26T05:29:00Z",
+    "generatedAtUtc": "2026-02-27T17:03:00Z",
     "sourcePlan": "/tmp/futarchy-web-redo-epic-meta-tasks.md",
     "scope": [
       "futarchy-fi/FAO",
@@ -11,12 +11,15 @@
       "futarchy-fi/futarchy-charts",
       "futarchy-fi/futarchy-subgraphs",
       "futarchy-fi/futarchy-orchestrator"
-    ]
+    ],
+    "reviewRound": "round-2-changes-requested-response"
   },
   "repos": [
     {
       "repo": "futarchy-fi/FAO",
-      "boundary": ["contracts"],
+      "boundary": [
+        "contracts"
+      ],
       "purpose": "Core FAO smart contracts: token, sale/treasury/ragequit, liquidity manager, proposal source, adapters.",
       "runtimeCriticality": "high",
       "currentOwner": {
@@ -25,7 +28,12 @@
         "ownershipConfidence": "medium"
       },
       "deploymentCoupling": {
-        "coupledTo": ["fao.futarchy.ai", "townhall.futarchy.ai", "markets.futarchy.ai", "futarchy-fi/futarchy-orchestrator"],
+        "coupledTo": [
+          "fao.futarchy.ai",
+          "townhall.futarchy.ai",
+          "markets.futarchy.ai",
+          "futarchy-fi/futarchy-orchestrator"
+        ],
         "notes": "On-chain contracts are upstream dependency for all trading/governance surfaces."
       },
       "migrationRelevance": "critical",
@@ -47,7 +55,9 @@
     },
     {
       "repo": "futarchy-fi/interface",
-      "boundary": ["frontend"],
+      "boundary": [
+        "frontend"
+      ],
       "purpose": "Legacy/public market frontend currently tied to app.futarchy.fi lineage.",
       "runtimeCriticality": "high",
       "currentOwner": {
@@ -56,7 +66,12 @@
         "ownershipConfidence": "low"
       },
       "deploymentCoupling": {
-        "coupledTo": ["app.futarchy.fi", "futarchy-fi/futarchy-charts", "futarchy-fi/futarchy-subgraphs", "futarchy-fi/FAO"],
+        "coupledTo": [
+          "app.futarchy.fi",
+          "futarchy-fi/futarchy-charts",
+          "futarchy-fi/futarchy-subgraphs",
+          "futarchy-fi/FAO"
+        ],
         "notes": "User-facing runtime depends on market data/indexers and contract addresses."
       },
       "migrationRelevance": "high",
@@ -78,7 +93,9 @@
     },
     {
       "repo": "futarchy-fi/futarchy-web",
-      "boundary": ["frontend"],
+      "boundary": [
+        "frontend"
+      ],
       "purpose": "Primary app lineage for current Futarchy web flows and unresolved product backlog.",
       "runtimeCriticality": "high",
       "currentOwner": {
@@ -87,7 +104,12 @@
         "ownershipConfidence": "medium"
       },
       "deploymentCoupling": {
-        "coupledTo": ["app.futarchy.fi", "futarchy-fi/futarchy-charts", "futarchy-fi/futarchy-subgraphs", "futarchy-fi/FAO"],
+        "coupledTo": [
+          "app.futarchy.fi",
+          "futarchy-fi/futarchy-charts",
+          "futarchy-fi/futarchy-subgraphs",
+          "futarchy-fi/FAO"
+        ],
         "notes": "Directly coupled to production market UI behavior and data plane dependencies."
       },
       "migrationRelevance": "critical",
@@ -109,7 +131,9 @@
     },
     {
       "repo": "futarchy-fi/fao_interface",
-      "boundary": ["frontend"],
+      "boundary": [
+        "frontend"
+      ],
       "purpose": "FAO-specific Next.js app candidate for fao.futarchy.ai surface.",
       "runtimeCriticality": "medium",
       "currentOwner": {
@@ -118,7 +142,11 @@
         "ownershipConfidence": "low"
       },
       "deploymentCoupling": {
-        "coupledTo": ["fao.futarchy.ai", "futarchy-fi/FAO", "futarchy-fi/futarchy-subgraphs"],
+        "coupledTo": [
+          "fao.futarchy.ai",
+          "futarchy-fi/FAO",
+          "futarchy-fi/futarchy-subgraphs"
+        ],
         "notes": "Likely FAO portal surface; currently appears scaffolded with limited explicit ops docs."
       },
       "migrationRelevance": "high",
@@ -140,7 +168,10 @@
     },
     {
       "repo": "futarchy-fi/futarchy-charts",
-      "boundary": ["data", "infra"],
+      "boundary": [
+        "data",
+        "infra"
+      ],
       "purpose": "Market data API + library layer (registry/candles adapters, cache/warmer, checkpoint integration).",
       "runtimeCriticality": "high",
       "currentOwner": {
@@ -149,7 +180,11 @@
         "ownershipConfidence": "medium"
       },
       "deploymentCoupling": {
-        "coupledTo": ["markets.futarchy.ai", "townhall.futarchy.ai", "futarchy-fi/futarchy-subgraphs"],
+        "coupledTo": [
+          "markets.futarchy.ai",
+          "townhall.futarchy.ai",
+          "futarchy-fi/futarchy-subgraphs"
+        ],
         "notes": "Provides low-latency data to frontends; tightly coupled to checkpoint/subgraph endpoint health."
       },
       "migrationRelevance": "critical",
@@ -171,7 +206,10 @@
     },
     {
       "repo": "futarchy-fi/futarchy-subgraphs",
-      "boundary": ["data", "infra"],
+      "boundary": [
+        "data",
+        "infra"
+      ],
       "purpose": "Checkpoint/subgraph indexing stack for proposals, pools, swaps, OHLCV candles, metadata.",
       "runtimeCriticality": "high",
       "currentOwner": {
@@ -180,7 +218,12 @@
         "ownershipConfidence": "low"
       },
       "deploymentCoupling": {
-        "coupledTo": ["futarchy-fi/futarchy-charts", "markets.futarchy.ai", "townhall.futarchy.ai", "fao.futarchy.ai"],
+        "coupledTo": [
+          "futarchy-fi/futarchy-charts",
+          "markets.futarchy.ai",
+          "townhall.futarchy.ai",
+          "fao.futarchy.ai"
+        ],
         "notes": "Primary indexing backbone consumed by charts and frontends for live state/timeline data."
       },
       "migrationRelevance": "critical",
@@ -202,7 +245,10 @@
     },
     {
       "repo": "futarchy-fi/futarchy-orchestrator",
-      "boundary": ["contracts", "infra"],
+      "boundary": [
+        "contracts",
+        "infra"
+      ],
       "purpose": "Deployment/orchestration tooling for Futarchy factory/aggregator stack and canonical address lifecycle.",
       "runtimeCriticality": "medium",
       "currentOwner": {
@@ -211,7 +257,12 @@
         "ownershipConfidence": "low"
       },
       "deploymentCoupling": {
-        "coupledTo": ["futarchy-fi/FAO", "markets.futarchy.ai", "townhall.futarchy.ai", "fao.futarchy.ai"],
+        "coupledTo": [
+          "futarchy-fi/FAO",
+          "markets.futarchy.ai",
+          "townhall.futarchy.ai",
+          "fao.futarchy.ai"
+        ],
         "notes": "Release/deploy control plane; errors can misconfigure all downstream environments."
       },
       "migrationRelevance": "high",
@@ -251,5 +302,15 @@
       "impact": "Higher MTTR for indexer/data outages.",
       "mitigation": "Assign data-plane DRI + backup and publish on-call/runbook links in repo docs."
     }
-  ]
+  ],
+  "verification": {
+    "repoCount": 7,
+    "allOwnershipGapsMarked": true,
+    "scopeMatchesSourcePlan": true,
+    "programRiskIds": [
+      "OWN-001",
+      "OWN-002",
+      "OWN-003"
+    ]
+  }
 }
