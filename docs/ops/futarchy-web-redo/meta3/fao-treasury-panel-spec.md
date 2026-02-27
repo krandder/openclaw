@@ -281,8 +281,13 @@ Retention:
 
 ---
 
-## 12) Acceptance check for T660
+## 12) Acceptance mapping (T660)
 
-- Metric definitions and data-source mapping: **Yes** (sections 2–3)
-- Freshness/staleness signaling: **Yes** (sections 4–5)
-- Discrepancy escalation behavior: **Yes** (section 6)
+- **Metric definitions and data-source mapping**
+  - Covered in sections 2 and 3
+
+- **Freshness/staleness signaling**
+  - Covered in sections 4 and 5
+
+- **Discrepancy escalation behavior**
+  - Covered in section 6
