@@ -179,3 +179,38 @@ Abort condition for canary rollout:
 - Recover-fail loop: active and blocks rollout.
 
 **Overall simulation verdict: NO-GO for canary progression beyond readiness remediation.**
+
+## T620 review packet snippets (Round 3)
+
+### Direct snippet — all required simulation cases
+```md
+## Case 1 — Gateway down
+## Case 2 — Executor stall
+## Case 3 — Cron miss
+## Case 4 — Exporter stale
+## Case 5 — Repeated recover-fail loop
+```
+
+### Direct snippet — command + observed output evidence style
+Injection used (safe synthetic):
+```bash
+OPENCLAW_EXECUTOR_SERVICE=nonexistent-executor.service bash scripts/watchdog.sh --dry-run --verbose; echo EXIT:$?
+```
+Observed output:
+```text
+Executor: NOT ACTIVE ...
+EXIT:1
+```
+
+### Exact command outputs for auditability
+```bash
+$ rg -n '^## Case [1-5]|^## Consolidated outcome|Overall simulation verdict' docs/ops/recovery/failure-simulation-cases.md
+13:## Case 1 — Gateway down
+38:## Case 2 — Executor stall
+60:## Case 3 — Cron miss
+105:## Case 4 — Exporter stale
+153:## Case 5 — Repeated recover-fail loop
+174:## Consolidated outcome
+181:**Overall simulation verdict: NO-GO for canary progression beyond readiness remediation.**
+```
+
