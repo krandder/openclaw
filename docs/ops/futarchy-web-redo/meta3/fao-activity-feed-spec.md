@@ -254,8 +254,13 @@ Required audit fields:
 
 ---
 
-## 11) Acceptance check for T663
+## 11) Acceptance mapping (T663)
 
-- Event taxonomy and ordering guarantees: **Yes** (sections 2 and 4)
-- Pagination/fetch strategy: **Yes** (section 6)
-- Stale/index-gap user signaling: **Yes** (section 7)
+- **Event taxonomy and ordering guarantees**
+  - Covered in sections 2 and 4
+
+- **Pagination/fetch strategy**
+  - Covered in section 6
+
+- **Stale/index-gap user signaling**
+  - Covered in section 7
