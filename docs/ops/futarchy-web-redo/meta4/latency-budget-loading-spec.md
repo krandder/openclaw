@@ -251,7 +251,7 @@ Required event keys:
 
 ---
 
-## 11) Acceptance check for T687
+## 11) Acceptance mapping (T687)
 
 - Budget targets by view/action: **Yes** (section 3)
 - Skeleton/fallback rules: **Yes** (sections 4 and 5)
