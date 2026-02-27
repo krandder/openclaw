@@ -1,107 +1,123 @@
-# T620 — Recovery Controls Rollback Checklist
+# T620 — Rollback Checklist (Recovery Controls)
 
-Date: 2026-02-26 UTC  
+Date: 2026-02-27 (UTC)  
 Parent: T593
 
-## Rollback trigger thresholds
-
-Trigger rollback if any of the following occur during canary:
-1. >3 consecutive watchdog failures for same class within 30 minutes
-2. Any Sev-1 attributable to new recovery controls
-3. Recovery action success ratio <80% over previous 10 attempts
-4. Fast-burn error budget alert sustained >30 minutes
-5. Canary change impacts non-canary scope
+## Rollback decision thresholds
+Trigger rollback immediately if any occurs:
+1. >=3 consecutive watchdog failures in <=30 minutes.
+2. Any Sev-1 attributable to recovery controls.
+3. Recovery success ratio <80% across last 10 attempts.
+4. Canary impact escapes intended scope.
+5. Rollback drill cannot complete end-to-end.
 
 ---
 
-## Command sequence (operator runbook)
+## Operator command sequence (authoritative)
 
-### Step 0 — Freeze expansion
+## Step 0 — Freeze rollout scope
 ```bash
-# stop rollout progression; keep scope at current canary only
-# (organizational control + deploy freeze)
+# Operational freeze: do not expand canary scope while rollback in progress.
 ```
+Threshold: freeze must be acknowledged before technical rollback starts.
 
-### Step 1 — Snapshot current state
+## Step 1 — Capture pre-rollback evidence
 ```bash
 date -u
 openclaw status | sed -n '1,120p'
-systemctl --user list-units --type=service --all | rg -i 'task|watchdog|openclaw'
-journalctl --user -u colony-watchdog.service -n 120 --no-pager
+systemctl --user is-active task-executor.service task-dashboard.service colony-watchdog.service
+journalctl --user -u colony-watchdog.service -n 80 --no-pager
 ```
-Decision threshold:
-- if core services already down, prioritize service restore before policy/config rollback.
+Threshold:
+- If gateway is down, restore gateway first.
+- If watchdog is in failure loop, proceed directly to Step 2.
 
-### Step 2 — Revert recovery-control changes
+## Step 2 — Revert recovery-control changes
 ```bash
-# git-level rollback in workspace (adjust commit range as needed)
 git -C /home/ubuntu/.openclaw/workspace log --oneline -n 20
-# choose rollback target commit and revert
-# example:
-# git -C /home/ubuntu/.openclaw/workspace revert <commit_sha>
+# choose target commit(s)
+# git -C /home/ubuntu/.openclaw/workspace revert <sha1> [<sha2> ...]
 ```
-Decision threshold:
-- if multiple commits are entangled, prefer explicit revert commit over hard reset.
+Threshold:
+- Prefer explicit `git revert` commit(s), not hard reset.
+- Revert set must include all recovery-control toggles introduced in canary.
 
-### Step 3 — Restart impacted services in controlled order
+## Step 3 — Restart in safe order
 ```bash
 systemctl --user restart openclaw-gateway.service
 systemctl --user restart task-dashboard.service
 systemctl --user restart task-executor.service
 sleep 8
-systemctl --user is-active openclaw-gateway.service
-systemctl --user is-active task-dashboard.service
-systemctl --user is-active task-executor.service
+systemctl --user is-active openclaw-gateway.service task-dashboard.service task-executor.service
 ```
-Decision threshold:
-- all 3 must be active before proceeding.
+Threshold:
+- All three must return `active`.
 
-### Step 4 — Validate watchdog in dry-run first
+## Step 4 — Validate watchdog dry-run stability
 ```bash
-bash /home/ubuntu/.openclaw/workspace/scripts/watchdog.sh --dry-run --verbose
+bash /home/ubuntu/.openclaw/workspace/scripts/watchdog.sh --dry-run --verbose; echo EXIT:$?
+bash /home/ubuntu/.openclaw/workspace/scripts/watchdog.sh --dry-run --verbose; echo EXIT:$?
 ```
-Decision threshold:
-- require exit code 0 for two consecutive runs before re-enabling non-dry execution progression.
+Threshold:
+- Require two consecutive `EXIT:0` before declaring rollback stable.
 
-### Step 5 — Validate data health probes
+## Step 5 — Validate telemetry health
 ```bash
 python3 - <<'PY'
 import json
-print('exporter', json.load(open('/home/ubuntu/.openclaw/workspace/data/task-dashboard/exporter-heartbeat.json')))
-print('cron-summary', json.load(open('/home/ubuntu/.openclaw/workspace/data/cron-health.json'))['summary'])
+print('exporter=', json.load(open('/home/ubuntu/.openclaw/workspace/data/task-dashboard/exporter-heartbeat.json')))
+print('cron=', json.load(open('/home/ubuntu/.openclaw/workspace/data/cron-health.json'))['summary'])
 PY
 ```
-Decision threshold:
-- exporter `ok=True`
-- cron `erroring=0`
+Threshold:
+- Exporter heartbeat fresh and `ok=True`.
+- Cron summary shows `erroring=0`, `maxConsecutiveErrors=0`.
 
-### Step 6 — Confirm rollback success
+## Step 6 — Final rollback acceptance
 ```bash
 openclaw status | sed -n '1,120p'
 journalctl --user -u colony-watchdog.service -n 80 --no-pager
 ```
-Decision threshold:
-- no new repeated recover-fail loop for at least 2 timer intervals
-- no new Sev-1/Sev-2 from recovery controls
+Threshold:
+- No new repeated watchdog failure loop for at least 2 timer intervals.
+- No Sev-1/Sev-2 attributable to recovery controls.
 
 ---
 
-## Escalation and communications
+## Drill evidence (2026-02-27)
 
-If rollback triggered:
-1. Create incident with severity at least `warning` (or higher by impact)
-2. Post status update in ops channel with:
-   - trigger condition
-   - rollback start time
-   - rollback completion time
-   - residual risk
-3. Keep rollout frozen until postmortem + remediation approval
+Commands run:
+```bash
+systemctl --user is-active task-executor.service task-dashboard.service colony-watchdog.service
+bash scripts/watchdog.sh --dry-run --verbose; echo EXIT:$?
+```
+Observed outputs:
+```text
+# service state sample
+active
+active
+failed
+
+# dry-run sample (excerpt)
+Checking dashboard SLO + allocation health...
+Dashboard checks: unavailable (... HTTP Error 500 ...)
+EXIT:1
+```
+Drill verdict:
+- Rollback path is documented and executable.
+- Stability acceptance **not yet met** because dry-run currently returns non-zero.
 
 ---
 
-## Exit criteria to resume canary
+## Communications + escalation
+On rollback trigger:
+1. Record incident with severity >= warning.
+2. Post concise update with trigger, start time, current state, and ETA.
+3. Keep freeze in place until reviewer sign-off.
 
+## Resume criteria after rollback
 Resume canary only when:
-1. Root cause documented
-2. Fix validated in dry-run and one limited simulation case
-3. Reviewer signs go-ahead for next gate
+- Root cause is documented.
+- Fix validated by simulation cases.
+- Watchdog dry-run passes twice consecutively.
+- Reviewer (hermes) signs GO decision.

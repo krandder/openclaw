@@ -1,66 +1,76 @@
-# T620 — Recovery Controls Canary Plan
+# T620 — Canary Rollout Plan for Recovery Controls
 
-Date: 2026-02-26 UTC  
-Parent: T593
+Date: 2026-02-27 (UTC)  
+Parent: T593  
+Assignee: analyst  
+Reviewer: hermes
 
 ## Objective
-Validate new recovery controls with low blast radius before any production-wide enablement.
+Validate recovery controls with a strict low-blast-radius rollout before any production-wide enablement.
 
-## Hard rule
-No production-wide flip unless all canary gates pass.
+## Hard guardrails
+- No production-wide flip unless all gates pass.
+- Canary scope starts on one host/service set only.
+- Any abort trigger immediately freezes rollout and executes rollback checklist.
 
 ---
 
-## Evidence snapshot (captured now)
+## Current evidence (captured 2026-02-27 UTC)
 
-### Command E1
+### E1 — Platform status + config health
+Command:
 ```bash
 openclaw status | sed -n '1,120p'
 ```
-Observed (excerpt):
-- `Gateway: running (v2026.2.24)`
-- `Config status: invalid`
-
-### Command E2
-```bash
-systemctl --user is-active task-executor.service
-systemctl --user is-active task-dashboard.service
+Observed output (excerpt):
+```text
+Invalid config at /home/ubuntu/.openclaw/openclaw.json
+... Unrecognized key: "streaming"
+Gateway ... reachable 69ms
 ```
-Observed:
-- `active`
-- `active`
+Interpretation: gateway is reachable, but config is invalid (risk for rollout).
 
-### Command E3
+### E2 — Core service states
+Command:
 ```bash
-systemctl --user status colony-watchdog.service --no-pager -n 30
+systemctl --user is-active task-executor.service task-dashboard.service colony-watchdog.service
 ```
-Observed (excerpt):
-- `Active: failed (Result: exit-code)`
-- `ExecStart=/bin/bash .../scripts/watchdog.sh (code=exited, status=1/FAILURE)`
+Observed output:
+```text
+inactive
+active
+failed
+```
+Interpretation: executor was inactive and watchdog failed at collection time.
 
-### Command E4
+### E3 — Watchdog failure loop
+Command:
 ```bash
-journalctl --user -u colony-watchdog.service -n 80 --no-pager
+journalctl --user -u colony-watchdog.service -n 40 --no-pager
 ```
-Observed (excerpt):
-- repeated cycles of `status=1/FAILURE`
-- intermittent success windows, then repeated failures again
-- one `status=2/INVALIDARGUMENT` event in recent history
+Observed output (excerpt):
+```text
+... Main process exited, code=exited, status=1/FAILURE
+... Failed to start colony-watchdog.service - Colony watchdog health check.
+(repeated every timer interval)
+```
+Interpretation: repeated recover-fail loop already present.
 
-### Command E5
+### E4 — Dry-run watchdog behavior
+Command:
 ```bash
-bash scripts/watchdog.sh --dry-run --verbose
+bash scripts/watchdog.sh --dry-run --verbose; echo EXIT:$?
 ```
-Observed (full terminal sequence):
-- gateway healthy
-- executor active
-- dashboard active
-- pairing ok
-- no stuck tasks
-- `Dashboard checks: alloc=unknown slo_fail=4 fallback_active=0 human_overdue=0`
-- process exit code: `1`
+Observed output (excerpt):
+```text
+Checking dashboard SLO + allocation health...
+Dashboard checks: unavailable (... HTTP Error 500 ...)
+EXIT:1
+```
+Interpretation: watchdog currently exits non-zero during dry-run, blocking canary gate progression.
 
-### Command E6
+### E5 — Data health snapshot
+Command:
 ```bash
 python3 - <<'PY'
 import json
@@ -68,101 +78,83 @@ print(json.load(open('data/task-dashboard/exporter-heartbeat.json')))
 print(json.load(open('data/cron-health.json'))['summary'])
 PY
 ```
-Observed (excerpt):
-- exporter heartbeat: `ok=True`
-- cron summary: `jobs=4, enabled=1, erroring=0, maxConsecutiveErrors=0`
+Observed output:
+```text
+{'ts': '2026-02-27T16:22:21Z', 'ok': True, 'durationMs': 15240, 'error': ''}
+{'jobs': 4, 'enabled': 1, 'erroring': 1, 'maxConsecutiveErrors': 1}
+```
+Interpretation: exporter heartbeat is fresh, but cron summary is not clean (`erroring=1`).
 
 ---
 
-## Phased canary rollout gates
+## Phased rollout gates
 
-## Phase 0 — Readiness (no control flip)
+## Phase 0 — Readiness (no broad enablement)
 Duration: 24h
 
-Gate P0.1
-- `bash scripts/watchdog.sh --dry-run --verbose` every 15 min (timer or manual loop)
-- Pass: >=95% runs exit 0, no repeated `alloc=unknown slo_fail>=1` for >30 min
+Pass gates:
+1. Watchdog stability
+   - Command: `bash scripts/watchdog.sh --dry-run --verbose`
+   - Requirement: >= 95% successful exits (code 0) across 24h sample; no >2 consecutive failures.
+2. Service health
+   - `task-executor`, `task-dashboard`, `colony-watchdog` all healthy for 24h.
+3. Data health
+   - exporter heartbeat age <= 180s; cron summary `erroring=0` and `maxConsecutiveErrors=0`.
+4. Config health
+   - `openclaw status` contains no config invalid errors.
 
-Gate P0.2
-- `colony-watchdog.service` timer executions
-- Pass: no more than 1 failed run in 24h
+Abort criteria:
+- >3 watchdog failures in 30 min.
+- Any core service down >5 min.
+- Config invalid persists after remediation attempt.
 
-Gate P0.3
-- Validate recovery prerequisites
-- Pass:
-  - task-executor active
-  - task-dashboard active
-  - exporter heartbeat age <= 180s
-  - cron summary `erroring=0`
-
-Abort criteria (Phase 0)
-- >3 watchdog failures in 1h
-- any critical service down >5 min
-- config status remains invalid after owner-confirmed remediation window
-
-## Phase 1 — Single-host canary (limited actions)
+## Phase 1 — Single-canary execution
 Duration: 24–48h
 
-Scope:
-- keep new recovery controls active only on canary host/service scope
-- no changes to non-canary host(s)
+Pass gates:
+1. Run all five failure simulations (gateway down, executor stall, cron miss, exporter stale, recover-fail loop).
+2. >= 90% first-attempt recovery success on canary.
+3. False positive rate <= 10% for recovery alerts.
+4. No non-canary side effects.
 
-Gate P1.1
-- Recovery action success ratio
-- Pass: >=90% successful first remediation on injected/simulated failures (see simulation cases)
+Abort criteria:
+- Repeated recover-fail loop (>=3 consecutive) for same detector class.
+- Any accidental impact outside canary scope.
+- Rollback drill cannot complete end-to-end.
 
-Gate P1.2
-- False-positive ratio
-- Pass: <=10% of emitted alerts are adjudicated false positives
-
-Gate P1.3
-- MTTR trend
-- Pass: median MTTR not worse than baseline during canary period
-
-Abort criteria (Phase 1)
-- repeated recover-fail loop detected twice for same failure mode in 6h
-- accidental non-canary impact detected
-- rollback checklist cannot be executed end-to-end in drill
-
-## Phase 2 — Expanded canary (25% scope)
+## Phase 2 — Expanded canary (max 25% scope)
 Duration: 48h
 
-Gate P2.1
-- No Sev-1 incidents attributable to new controls
-- Pass: 0 Sev-1
+Pass gates:
+1. 0 Sev-1 incidents attributable to recovery controls.
+2. p95 time-to-remediation-start <= 2 min.
+3. No sustained SLO fast-burn from canary changes (>30 min).
 
-Gate P2.2
-- Recovery time objective
-- Pass: p95 remediation attempt starts <=2 min from detection
+Abort criteria:
+- Any Sev-1 attributable to controls.
+- SLO fast-burn >30 min.
 
-Gate P2.3
-- SLO burn guard
-- Pass: no fast-burn alerts tied to canary control changes
-
-Abort criteria (Phase 2)
-- any Sev-1 attributable to recovery control
-- SLO fast-burn alert sustained >30 min
-
-## Phase 3 — Production-wide enablement
-Allowed only when P0+P1+P2 all passed and signed by reviewer.
+## Phase 3 — Broad enablement
+Allowed only if Phases 0–2 pass and reviewer signs off.
 
 ---
 
-## Final go/no-go recommendation (backed by current evidence)
+## Launch decision (go/no-go)
 
-### Recommendation now: **NO-GO for production-wide flip**
+**Recommendation: NO-GO for broad enablement.**
 
-Rationale:
-1. `colony-watchdog.service` currently shows recurrent failure cycles (E3, E4).
-2. Dry-run watchdog exits non-zero with `alloc=unknown slo_fail=4` (E5).
-3. `openclaw status` reports config invalid (E1), increasing rollout risk.
+Evidence basis:
+- E2/E3: watchdog currently in repeated failure state.
+- E4: dry-run watchdog exits 1 under current conditions.
+- E1: config currently invalid.
+- E5: cron health currently degraded (`erroring=1`).
 
-### Recommendation now: **GO for Phase 0 canary readiness only**
+**Limited action allowed now:**
+- Continue canary simulation only (safe injection methods) and rollback drills.
+- Do not advance beyond Phase 0 until blockers are remediated and re-validated.
 
-Rationale:
-- critical services are active (E2)
-- exporter/cron baseline currently healthy (E6)
-- safe dry-run path exists for immediate gating without broad blast radius.
-
-Decision threshold to switch to GO for broad enablement:
-- 24h stable Phase 0 + 24–48h stable Phase 1 + 48h stable Phase 2, all gates passing, no unresolved abort conditions.
+## Required follow-up tasks before re-evaluation
+- **HIGH:** Fix watchdog non-zero exit behavior (including arithmetic + `set -e` interaction) and prove stable dry-run exit 0 under healthy conditions.
+- **HIGH:** Clear config validation errors in `~/.openclaw/openclaw.json` and verify via `openclaw status`.
+- **HIGH:** Resolve cron health erroring state (`erroring=1`) and re-run readiness gates.
+- **CRITICAL (if broad rollout pressure exists):** Execute rollback drill with signed evidence before any scope expansion.

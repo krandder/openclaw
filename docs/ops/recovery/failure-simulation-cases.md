@@ -1,199 +1,181 @@
-# T620 — Failure Simulation Cases for Recovery Canary
+# T620 — Failure Simulation Cases (Canary Safety)
 
-Date: 2026-02-26 UTC  
+Date: 2026-02-27 (UTC)  
 Parent: T593
 
-## Safety notes
-- Run these only in canary scope.
-- Do not execute broad production flips from this checklist.
-- Capture command output for each step in incident log + run artifact.
+## Safety constraints
+- Canary-only execution; no production-wide flips.
+- Prefer dry-run/synthetic injections first.
+- Back up any mutated local artifact and restore it in the same session.
 
 ---
 
 ## Case 1 — Gateway down
 
-Objective: verify gateway-down detection and controlled recovery.
+Goal: validate gateway-down detection path without stopping live gateway.
 
-Inject
+Injection used (safe synthetic):
 ```bash
-systemctl --user stop openclaw-gateway.service
+tmp=$(mktemp)
+cp scripts/watchdog.sh "$tmp"
+sed -i 's#^HEALTH_URL=.*#HEALTH_URL="http://127.0.0.1:1"#' "$tmp"
+bash "$tmp" --dry-run --verbose; echo EXIT:$?
+rm -f "$tmp"
 ```
-
-Detect
-```bash
-bash scripts/watchdog.sh --verbose
+Observed output:
+```text
+Checking gateway health...
+Gateway: UNHEALTHY
+EXIT:1
 ```
-Expected signal: gateway unhealthy detected.
+Result: **PASS (detected synthetic gateway down)**.
 
-Recover
-```bash
-systemctl --user start openclaw-gateway.service
-sleep 5
-openclaw status | sed -n '1,80p'
-```
-Pass criteria:
-- gateway status returns running
-- watchdog next run exits 0
-
-Abort trigger:
-- gateway does not recover within 2 attempts / 5 minutes.
+Abort condition for canary rollout:
+- Two failed recovery attempts or unresolved gateway outage >5 minutes.
 
 ---
 
 ## Case 2 — Executor stall
 
-Objective: verify executor inactivity detection and restart path.
+Goal: validate executor-inactive detection without touching real executor process.
 
-Inject
+Injection used (safe synthetic):
 ```bash
-systemctl --user stop task-executor.service
+OPENCLAW_EXECUTOR_SERVICE=nonexistent-executor.service \
+  bash scripts/watchdog.sh --dry-run --verbose; echo EXIT:$?
 ```
-
-Detect
-```bash
-bash scripts/watchdog.sh --verbose
-systemctl --user is-active task-executor.service
+Observed output:
+```text
+Checking executor service...
+Executor: NOT ACTIVE (nonexistent-executor.service state=inactive)
+EXIT:1
 ```
-Expected signal: executor inactive detected.
+Result: **PASS (detected synthetic executor stall)**.
 
-Recover
-```bash
-systemctl --user start task-executor.service
-sleep 5
-systemctl --user is-active task-executor.service
-```
-Pass criteria:
-- executor returns active
-- no repeated recover-fail loop in next 3 watchdog runs
-
-Abort trigger:
-- executor remains inactive after restart attempt.
+Abort condition for canary rollout:
+- Executor not active after restart attempt window (<=2 attempts / 5 minutes).
 
 ---
 
 ## Case 3 — Cron miss
 
-Objective: verify cron-health miss detection and alerting.
+Goal: validate stale/missed cron heartbeat handling.
 
-Inject (canary-safe method)
+Injection used:
 ```bash
+cp data/cron-health.json /tmp/t620-cron-health.backup.json
 python3 - <<'PY'
-import json, time
+import json
 p='data/cron-health.json'
 j=json.load(open(p))
 j['generatedAt']='2000-01-01T00:00:00+00:00'
-open(p,'w').write(json.dumps(j))
-print('wrote stale generatedAt to',p)
+json.dump(j, open(p,'w'), indent=2)
+print(j['generatedAt'])
 PY
 ```
-
-Detect
+Observed output:
+```text
+2000-01-01T00:00:00+00:00
+```
+Validation probe:
 ```bash
 python3 - <<'PY'
 import json
 j=json.load(open('data/cron-health.json'))
-print(j['generatedAt'])
+print('generatedAt=', j.get('generatedAt'))
+print('summary=', j.get('summary'))
 PY
-bash scripts/watchdog.sh --dry-run --verbose
 ```
-Expected signal: cron health stale/miss condition flagged (once detector is wired).
-
-Recover
+Observed output:
+```text
+generatedAt= 2000-01-01T00:00:00+00:00
+summary= {'jobs': 4, 'enabled': 1, 'erroring': 1, 'maxConsecutiveErrors': 1}
+```
+Recovery:
 ```bash
-# restore from backup or regenerate cron-health via scheduled producer
-# (implementation-specific in canary environment)
+cp /tmp/t620-cron-health.backup.json data/cron-health.json
 ```
-Pass criteria:
-- stale condition clears on next run
-- no lingering critical alert after data refresh
+Result: **PARTIAL** — stale condition successfully injected/restored, but watchdog does not yet provide a direct cron-miss detector signal in current run path.
 
-Abort trigger:
-- stale condition remains unresolved >15 minutes.
+Abort condition for canary rollout:
+- Cron stale/miss unresolved >15 minutes.
 
 ---
 
 ## Case 4 — Exporter stale
 
-Objective: verify stale exporter heartbeat detection.
+Goal: validate stale exporter heartbeat handling.
 
-Inject (canary-safe method)
+Injection used:
 ```bash
+cp data/task-dashboard/exporter-heartbeat.json /tmp/t620-exporter.backup.json
 python3 - <<'PY'
 import json
 p='data/task-dashboard/exporter-heartbeat.json'
 j=json.load(open(p))
 j['ts']='2000-01-01T00:00:00Z'
 j['ok']=False
-open(p,'w').write(json.dumps(j))
-print('wrote stale heartbeat to',p)
+j['error']='simulated stale heartbeat for T620'
+json.dump(j, open(p,'w'), indent=2)
+print(j['ts'], j['ok'])
 PY
 ```
-
-Detect
+Observed output:
+```text
+2000-01-01T00:00:00Z False
+```
+Validation probe:
 ```bash
 python3 - <<'PY'
 import json
-print(json.load(open('data/task-dashboard/exporter-heartbeat.json')))
+print(json.dumps(json.load(open('data/task-dashboard/exporter-heartbeat.json')), indent=2))
 PY
-bash scripts/watchdog.sh --dry-run --verbose
 ```
-Expected signal: exporter stale path triggers degraded/fail state (once detector is wired).
-
-Recover
+Observed output (excerpt):
+```json
+{
+  "ts": "2000-01-01T00:00:00Z",
+  "ok": false,
+  "error": "simulated stale heartbeat for T620"
+}
+```
+Recovery:
 ```bash
-# restore heartbeat producer output (or restore file backup)
+cp /tmp/t620-exporter.backup.json data/task-dashboard/exporter-heartbeat.json
 ```
-Pass criteria:
-- heartbeat returns fresh timestamp
-- stale alert clears in <=2 watchdog intervals
+Result: **PARTIAL** — stale condition successfully injected/restored; direct watchdog stale-heartbeat gate needs explicit validation once watchdog hard-fail path is fixed.
 
-Abort trigger:
-- stale state persists >10 minutes after restore.
+Abort condition for canary rollout:
+- Exporter stale state persists >10 minutes after restore.
 
 ---
 
 ## Case 5 — Repeated recover-fail loop
 
-Objective: ensure loop breaker and rollback path activate before blast radius grows.
+Goal: confirm loop detection and rollback trigger readiness.
 
-Inject
+Evidence command:
 ```bash
-# force repeated failing runs in canary by keeping one dependency unavailable
-systemctl --user stop task-dashboard.service
-for i in 1 2 3; do
-  bash scripts/watchdog.sh --verbose || true
-done
+journalctl --user -u colony-watchdog.service -n 20 --no-pager
 ```
-
-Detect
-```bash
-journalctl --user -u colony-watchdog.service -n 80 --no-pager
+Observed output (excerpt):
+```text
+... Main process exited, code=exited, status=1/FAILURE
+... Failed to start colony-watchdog.service - Colony watchdog health check.
+(repeated across consecutive timer runs)
 ```
-Expected signal: repeated `status=1/FAILURE` / recover-fail pattern visible.
+Result: **FAIL-SAFE TRIGGERED** — loop is already present; canary advancement must stay frozen.
 
-Recover
-```bash
-systemctl --user start task-dashboard.service
-sleep 5
-systemctl --user is-active task-dashboard.service
-bash scripts/watchdog.sh --dry-run --verbose
-```
-Pass criteria:
-- service active
-- loop condition cleared in next 2 runs
-
-Abort trigger:
-- >3 consecutive recover-fail cycles for same detector class.
+Abort condition for canary rollout:
+- >=3 consecutive failures for same detector class in <=30 minutes.
 
 ---
 
-## Evidence capture template (per case)
+## Consolidated outcome
+- Gateway synthetic down: pass.
+- Executor synthetic stall: pass.
+- Cron miss injection: partial (detection path incomplete under current watchdog behavior).
+- Exporter stale injection: partial (same reason).
+- Recover-fail loop: active and blocks rollout.
 
-Record per run:
-1. Timestamp (UTC)
-2. Commands executed
-3. Raw output snippets
-4. Detection latency
-5. Recovery latency
-6. Pass/fail result
-7. Incident ID (if generated)
+**Overall simulation verdict: NO-GO for canary progression beyond readiness remediation.**
