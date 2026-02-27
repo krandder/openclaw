@@ -286,8 +286,13 @@ Retention:
 
 ---
 
-## 13) Acceptance check for T665
+## 13) Acceptance mapping (T665)
 
-- Trigger conditions for banners/disclosures: **Yes** (section 3)
-- Severity taxonomy and copy framework: **Yes** (sections 4–6)
-- Auditable change-log linkage: **Yes** (section 7)
+- **Trigger conditions for banners/disclosures**
+  - Covered in section 3
+
+- **Severity taxonomy and copy framework**
+  - Covered in sections 4, 5, and 6
+
+- **Auditable change-log linkage**
+  - Covered in section 7
