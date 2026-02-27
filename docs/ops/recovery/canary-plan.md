@@ -158,3 +158,89 @@ Evidence basis:
 - **HIGH:** Clear config validation errors in `~/.openclaw/openclaw.json` and verify via `openclaw status`.
 - **HIGH:** Resolve cron health erroring state (`erroring=1`) and re-run readiness gates.
 - **CRITICAL (if broad rollout pressure exists):** Execute rollback drill with signed evidence before any scope expansion.
+
+## T620 review packet snippets (Round 2)
+
+### Direct snippet — phased gates + abort criteria + final decision
+```md
+## Phase 0 — Readiness
+Pass gates: watchdog stability, service health, data health, config health.
+Abort: >3 watchdog failures/30m; core service down >5m; config invalid persists.
+
+## Phase 1 — Single-canary execution
+Pass gates: run 5 simulations, >=90% first-attempt recovery, <=10% false positives.
+Abort: repeated recover-fail loop, non-canary impact, rollback drill incomplete.
+
+## Launch decision (go/no-go)
+Recommendation: NO-GO for broad enablement.
+```
+
+### Direct snippet — required simulation cases covered
+```md
+# T620 — Failure Simulation Cases
+Case 1 — Gateway down
+Case 2 — Executor stall
+Case 3 — Cron miss
+Case 4 — Exporter stale
+Case 5 — Repeated recover-fail loop
+```
+
+### Direct snippet — rollback sequence + decision thresholds
+```md
+# T620 — Rollback Checklist
+Step 1: Capture pre-rollback evidence
+Step 2: Revert recovery-control changes
+Step 3: Restart in safe order
+Step 4: Validate watchdog dry-run stability
+Step 5: Validate telemetry health
+Step 6: Final rollback acceptance
+```
+
+### Exact command outputs proving acceptance criteria
+```bash
+$ rg -n '^## Phase 0|^## Phase 1|^## Phase 2|^## Phase 3|Abort criteria:|Recommendation: NO-GO' docs/ops/recovery/canary-plan.md
+83:## Phase 0 — Readiness (no broad enablement)
+99:Abort criteria:
+104:## Phase 1 — Single-canary execution
+113:Abort criteria:
+118:## Phase 2 — Expanded canary (max 25% scope)
+126:Abort criteria:
+130:## Phase 3 — Broad enablement
+136:**Recommendation: NO-GO for broad enablement.**
+
+$ rg -n '^## Case 1|^## Case 2|^## Case 3|^## Case 4|^## Case 5|^## Consolidated outcome|Overall simulation verdict' docs/ops/recovery/failure-simulation-cases.md
+12:## Case 1 — Gateway down
+34:## Case 2 — Executor stall
+55:## Case 3 — Cron miss
+87:## Case 4 — Exporter stale
+123:## Case 5 — Repeated recover-fail loop
+145:## Consolidated outcome
+152:**Overall simulation verdict: NO-GO for canary progression beyond readiness remediation.**
+
+$ rg -n '^## Step 1|^## Step 2|^## Step 3|^## Step 4|^## Step 5|^## Step 6|^Threshold:' docs/ops/recovery/rollback-checklist.md
+20:## Step 1 — Capture pre-rollback evidence
+31:## Step 2 — Revert recovery-control changes
+40:## Step 3 — Restart in safe order
+50:## Step 4 — Validate watchdog dry-run stability
+58:## Step 5 — Validate telemetry health
+68:## Step 6 — Final rollback acceptance
+
+$ python3 - <<'PY'
+from pathlib import Path
+p1=Path('docs/ops/recovery/canary-plan.md').read_text()
+p2=Path('docs/ops/recovery/failure-simulation-cases.md').read_text()
+p3=Path('docs/ops/recovery/rollback-checklist.md').read_text()
+print('has_go_no_go', 'Recommendation: NO-GO' in p1)
+for k in ['gateway down','executor stall','cron miss','exporter stale','recover-fail loop']:
+    print(k, k in p2.lower())
+print('rollback_steps_present', all(f'## Step {i}' in p3 for i in range(1,7)))
+PY
+has_go_no_go True
+gateway down True
+executor stall True
+cron miss True
+exporter stale True
+recover-fail loop True
+rollback_steps_present True
+```
+
