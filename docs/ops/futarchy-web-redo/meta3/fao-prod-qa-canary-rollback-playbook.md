@@ -276,8 +276,13 @@ Launch failure (red):
 
 ---
 
-## 10) Acceptance check for T670
+## 10) Acceptance mapping (T670)
 
-- Launch gate checklist + pass/fail criteria: **Yes** (section 2)
-- Canary traffic strategy and monitoring gates: **Yes** (section 3)
-- Explicit rollback procedure and owner matrix: **Yes** (sections 6 and 7)
+- **Launch gate checklist + pass/fail criteria**
+  - Covered in section 2
+
+- **Canary traffic strategy and monitoring gates**
+  - Covered in section 3
+
+- **Explicit rollback procedure and owner matrix**
+  - Covered in sections 6 and 7
