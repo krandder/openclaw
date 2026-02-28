@@ -1,65 +1,98 @@
-# WEBREDO-M1-12 — Shared Telemetry Hooks (Events/Traces/Tx Funnel) Plan
+# WEBREDO-M1-12 — Shared Telemetry Hooks Plan (Events, Traces, Tx Funnel)
 
-Date: 2026-02-26  
+Date: 2026-02-28 UTC  
 Task: T632  
-Parent: T596 (META-1)
+Parent: T596 (META-1)  
+Reviewer: hermes
 
 ## Objective
 
-Define a shared telemetry hook strategy across all Futarchy apps (`landing`, `townhall`, `markets`, `fao`) to provide:
+Define a single telemetry contract used by all Futarchy Web Redo apps (`landing`, `townhall`, `markets`, `fao`) so launch decisions are based on consistent, privacy-safe, and debuggable observability.
 
-- canonical product event tracking,
-- distributed traces for critical flows,
-- transaction funnel observability for launch-readiness gates,
-- privacy-safe data collection and redaction.
+This plan standardizes:
+
+- canonical product event schema and naming,
+- trace/span propagation for cross-service diagnosis,
+- transaction funnel instrumentation,
+- redaction and consent controls,
+- KPI mapping for launch gates and canary progression.
 
 ---
 
-## 1) Shared package boundary
+## 1) Shared hook strategy and package boundary
 
-Target package: `packages/telemetry`
+**Shared package target:** `packages/telemetry`
 
-Modules:
+### 1.1 Modules
 
 - `src/events/`
-  - event schema types, validators, emitters
+  - event envelope types and schema validators
+  - emit helpers (`emitEvent`, `emitErrorEvent`, `emitExposureEvent`)
 - `src/traces/`
-  - trace/span helpers (frontend + server)
+  - `startIntentTrace`, span helpers, propagation wrappers
 - `src/funnel/`
-  - tx funnel stage hooks and outcome aggregation
+  - transaction stage emitters + transition guard (`emitFunnelStage`)
 - `src/privacy/`
-  - redaction, field allowlist, consent enforcement
+  - field allowlists, denylist scrubbing, pseudonymization helpers
 - `src/context/`
-  - request/session/wallet/surface context enrichers
+  - session/request/wallet/chain enrichment
+- `src/sinks/`
+  - sink adapters (analytics, logs, tracing backend)
 - `src/testing/`
-  - schema fixtures, sink mocks, redaction tests
+  - fixtures, schema contract tests, redaction tests
 
-App rule:
-- no direct vendor SDK emission in feature code; all telemetry goes through shared hooks.
+### 1.2 Enforcement rule
+
+App feature code must not call vendor analytics SDKs directly. All telemetry leaves app code only through shared hooks.
 
 ---
 
-## 2) Canonical event schema + naming conventions
+## 2) Canonical event schema
 
-## 2.1 Event envelope (required)
+## 2.1 Required event envelope
 
-Every event includes:
+```json
+{
+  "event_name": "tx.submit.success",
+  "event_version": "1.0.0",
+  "emitted_at": "2026-02-28T22:00:00Z",
+  "surface": "markets",
+  "environment": "prod",
+  "session_id": "sess_...",
+  "request_id": "req_...",
+  "trace_id": "...",
+  "span_id": "...",
+  "intent_id": "intent_...",
+  "user_ref": "u_...",
+  "wallet_mode": "eoa",
+  "chain_id": 8453,
+  "app_version": "markets@1.12.0",
+  "flag_snapshot": {
+    "txKernelV2": "on"
+  },
+  "properties": {}
+}
+```
 
-- `eventName` (canonical, namespaced)
-- `eventVersion` (semver-ish string, e.g., `1.0`)
-- `timestamp`
-- `surface` (`landing|townhall|markets|fao|shared`)
-- `environment` (`local|staging|prod`)
-- `sessionId`
-- `requestId` (if available)
-- `chainId` (if applicable)
-- `walletMode` (`eoa|safe|walletconnect|none`)
-- `userRef` (pseudonymous stable hash, never raw wallet/email)
-- `properties` (event-specific typed payload)
+## 2.2 Field rules
 
-## 2.2 Naming convention
+- `event_version` follows semver; breaking schema changes require major bump.
+- `user_ref` is pseudonymous (salted hash), never raw wallet/email.
+- `properties` must be schema-typed per `event_name`; unknown fields rejected.
+- `flag_snapshot` stores evaluated variant names/values for experiment debugging.
 
-Pattern:
+## 2.3 Event classes
+
+- **Lifecycle**: user/system milestones (`wallet.connection.success`)
+- **Error**: normalized failures (`tx.submit.failure` + `error_code`)
+- **Performance**: latency/retry/resource metrics (`chart.render.complete`)
+- **Exposure**: feature flag and experiment assignment (`feature.exposure.assigned`)
+
+---
+
+## 3) Naming conventions (canonical)
+
+## 3.1 Pattern
 
 `<domain>.<entity>.<action>[.<result>]`
 
@@ -69,32 +102,28 @@ Examples:
 - `wallet.connection.success`
 - `wallet.connection.failure`
 - `tx.intent.created`
-- `tx.approval.submitted`
-- `tx.confirmation.timeout`
-- `market.chart.viewport_changed`
+- `tx.simulation.failure`
 - `proposal.publish.success`
+- `market.chart.viewport_changed`
 
-Rules:
-- lowercase snake-less dot notation
-- explicit success/failure end-state events for critical actions
-- no ambiguous names like `button_clicked` in production schema
+## 3.2 Conventions
 
-## 2.3 Event classes
-
-- lifecycle events (connect, create, submit, confirm)
-- error events (normalized taxonomy code attached)
-- performance events (duration, retries, queue lag)
-- exposure events (feature flags/variant assignment)
+- lowercase dot notation only.
+- verbs are explicit (`start`, `submit`, `confirm`, `reconcile`) rather than generic (`click`, `update`) for critical flows.
+- terminal outcomes use `.success` / `.failure` for launch-critical actions.
+- avoid UI-only noisy names in canonical schema (e.g., `button_clicked`).
 
 ---
 
-## 3) Trace model and propagation
+## 4) Trace model (events + spans)
 
-Trace IDs:
-- generated at action intent boundary
-- propagated across frontend->api->worker boundaries when possible
+## 4.1 Trace lifecycle
 
-Required span hierarchy for tx flow:
+- Create `trace_id` at intent boundary (user action or system trigger).
+- Propagate across frontend -> API -> worker/indexer boundaries when available.
+- Attach `trace_id` and active `span_id` to every event emitted inside the flow.
+
+## 4.2 Required span hierarchy for write/tx paths
 
 - `tx.intent`
   - `tx.precheck`
@@ -104,21 +133,23 @@ Required span hierarchy for tx flow:
   - `tx.confirm`
   - `tx.reconcile`
 
-Trace attributes:
-- `intentId`, `idempotencyKey`
-- `domain`, `action`, `chainId`, `walletMode`
-- `attempt`, `retryCount`, `timeoutMs`
-- `errorCode` if failed
+## 4.3 Required span attributes
 
-Sampling policy:
-- 100% for failed tx flows and high-risk write actions
-- configurable sampling for high-volume read/UI events
+- `intent_id`, `idempotency_key`, `attempt`, `retry_count`
+- `domain`, `action`, `chain_id`, `wallet_mode`
+- `timeout_ms`, `error_code` (if failed)
+
+## 4.4 Sampling
+
+- 100% capture for failures and launch-critical write paths.
+- Configurable sampling for high-volume read/UI traces.
+- Preserve sample-rate metadata to support weighted analysis.
 
 ---
 
-## 4) Transaction funnel observability model
+## 5) Transaction funnel observability contract
 
-Canonical funnel stages:
+## 5.1 Canonical stage list
 
 1. `intent_created`
 2. `precheck_passed`
@@ -130,168 +161,164 @@ Canonical funnel stages:
 8. `confirmed_onchain`
 9. `reconciled`
 
-Drop-off stage events (must be explicit):
+## 5.2 Explicit drop-off/termination stages
+
 - `dropped_precheck`
 - `dropped_simulation`
 - `dropped_approval`
 - `dropped_submit`
 - `dropped_confirmation`
 - `dropped_reconciliation`
+- `aborted_user_rejected`
 
-Funnel dimensions:
-- surface, chainId, walletMode, connector, featureFlagSnapshot, appVersion
+## 5.3 Funnel dimensions (required)
 
----
+- `surface`, `chain_id`, `wallet_mode`, `connector`
+- `app_version`, `flag_snapshot`
+- `market_type` (where applicable)
 
-## 5) Privacy and redaction rules
+## 5.4 Integrity invariants
 
-## 5.1 Never capture (hard deny)
-
-- private keys, seed phrases, signatures raw bytes
-- raw email/phone/name/PII
-- full wallet addresses in raw form for analytics sinks (store pseudonymous hash only, unless explicit security/audit sink with strict controls)
-- full query params containing secrets
-
-## 5.2 Conditional capture (redacted/hashed)
-
-- wallet/account identifiers -> salted hash (`userRef`)
-- tx hash -> allowed (non-secret), but avoid linkage to personal identifiers
-- error payloads -> strip raw provider blobs; keep normalized code + short diagnostics
-
-## 5.3 Redaction pipeline
-
-- schema allowlist of permitted properties per event
-- automatic key-pattern scrubbing (`*secret*`, `*token*`, `*key*`, `signature`, etc.)
-- max payload size limits with truncation markers
-
-## 5.4 Consent and regional controls
-
-- telemetry mode respects consent flags where required
-- disable or reduce non-essential analytics by region/profile when policy dictates
+- stage order is monotonic (no backward transitions).
+- impossible transitions are rejected at emitter-level.
+- duplicate stage emits include idempotency marker and are deduped downstream.
 
 ---
 
-## 6) Dashboard KPI mapping (launch gates)
+## 6) Privacy, redaction, and consent policy
 
-## 6.1 Launch gate dashboards (must-have)
+## 6.1 Hard-deny capture list (never emit)
 
-### A) Wallet/connect reliability
+- private keys, seed phrases, auth tokens, signatures (raw bytes)
+- names, emails, phone numbers, free-text PII
+- full wallet addresses in analytics sinks
+- raw RPC payloads containing secrets
+
+## 6.2 Conditional capture policy
+
+- wallet/account identifiers -> `user_ref` (salted hash)
+- transaction hash allowed for operational debugging
+- provider error blobs reduced to normalized fields: `error_code`, `error_family`, `error_hint`
+
+## 6.3 Redaction pipeline (hook-level)
+
+1. Schema allowlist gate per `event_name`
+2. Key-pattern scrub (`*token*`, `*secret*`, `*key*`, `signature`, etc.)
+3. Value sanitizer for long blobs/hex payloads
+4. Payload size cap + truncation marker (`payload_truncated=true`)
+
+## 6.4 Consent and region controls
+
+- non-essential analytics respect consent state.
+- region policy can disable optional tracking classes.
+- operational safety events remain enabled for reliability/SRE use, with minimal payload.
+
+---
+
+## 7) Dashboard KPI mapping and launch gates
+
+Dashboards should be defined directly from canonical events/funnel stages so launch reviews are reproducible.
+
+## 7.1 Dashboard A — Wallet/Session Reliability
+
+Mapped events:
+
+- `wallet.connection.start|success|failure`
+- `wallet.chain_switch.start|success|failure`
+- `auth.session.refresh.success|failure`
 
 KPIs:
-- connect success rate
-- chain mismatch correction success rate
-- connect median latency
-- request-pending error rate
 
-### B) Tx funnel health
+- wallet connect success rate
+- chain mismatch resolution rate
+- connect latency p50/p95
+- session refresh failure rate
+
+## 7.2 Dashboard B — Tx Funnel Health (primary launch gate)
+
+Mapped stages/events:
+
+- funnel stages in Section 5
+- `tx.submit.failure`, `tx.confirmation.timeout`, `tx.reconcile.failure`
 
 KPIs:
-- stage conversion rates (1->9)
+
+- stage-to-stage conversion rates (1→9)
 - approval drop-off rate
 - submit failure rate
 - confirmation timeout rate
 - reconciliation lag p50/p95
 
-### C) Data and UX responsiveness
+## 7.3 Dashboard C — UX/Data Performance
+
+Mapped events:
+
+- `market.chart.render.complete`
+- `data.fetch.success|failure`
+- `ui.error_banner.shown`
 
 KPIs:
-- chart render/update latency p50/p95
+
+- chart render latency p50/p95
 - stale/degraded data exposure rate
-- UI error banner frequency
+- user-visible error banner frequency
 
-### D) Safe-specific operational view
+## 7.4 Dashboard D — Safe / Multisig Operations
+
+Mapped events:
+
+- `safe.tx.queued`, `safe.tx.executed`, `safe.tx.timeout`
 
 KPIs:
-- safe pending execution duration p50/p95
-- safe indexing timeout rate
+
+- pending execution duration p50/p95
+- safe timeout rate
 - safe execution completion rate
 
-## 6.2 Gate thresholds (example defaults)
+## 7.5 Launch gate defaults (for canary progression)
 
-Pre-launch canary progression requires:
-- tx submit->confirm success >= 97%
-- confirmation timeout < 1.5%
+- tx `submitted -> confirmed_onchain` success >= 97%
+- confirmation timeout rate < 1.5%
 - wallet connect success >= 98%
-- no sustained critical error code > threshold over 30m window
+- no sustained critical error burst for 30 minutes
 
-(Exact thresholds refined with product/ops SLO owners.)
-
----
-
-## 7) Error taxonomy integration
-
-Telemetry error events must include normalized code aligned with shared taxonomy:
-
-- `USER_REJECTED`
-- `CHAIN_MISMATCH`
-- `RPC_UNAVAILABLE`
-- `SIMULATION_REVERT`
-- `ONCHAIN_REVERT`
-- `CONFIRMATION_TIMEOUT`
-- `INDEXING_LAG`
-- `SAFE_PENDING`
-- `SAFE_TIMEOUT`
-
-This enables consistent dashboards and alerting across apps.
+Thresholds are default baselines; final values are owned by product + ops SLO review.
 
 ---
 
-## 8) Alerting and incident hooks
+## 8) Error taxonomy alignment
 
-Alert classes:
-- funnel conversion degradation alerts
-- timeout spike alerts
-- high-severity error code burst alerts
-- telemetry ingestion failure alerts
+All failure-class events include normalized taxonomy fields:
 
-Incident linking:
-- alerts include `eventName`, `surface`, `chainId`, `featureFlagSnapshot`, trace examples
-- incident IDs can be attached to subsequent recovery telemetry for correlation
+- `error_code` (e.g., `USER_REJECTED`, `CHAIN_MISMATCH`, `SIMULATION_REVERT`, `CONFIRMATION_TIMEOUT`)
+- `error_family` (`user`, `network`, `chain`, `indexer`, `system`)
+- `recoverability` (`retryable`, `non_retryable`, `user_action_required`)
+
+This keeps dashboards, alerts, and incident triage consistent across apps.
 
 ---
 
-## 9) Test and validation strategy
+## 9) Validation and test strategy
 
-## 9.1 Schema contract tests
-
-- each canonical event has fixture + validator tests
-- unknown/disallowed properties rejected
-- event version compatibility tests
-
-## 9.2 Privacy/redaction tests
-
-- secret/PII fixtures ensure redaction pipeline strips forbidden fields
-- payload size truncation tests
-
-## 9.3 Funnel integrity tests
-
-- stage ordering checks
-- no impossible transitions (e.g., reconciled without submitted)
-- replay/idempotency ensures duplicate events are deduplicated or marked
-
-## 9.4 Trace propagation tests
-
-- ensure trace IDs persist across async boundaries where instrumentation is available
+- **Schema contract tests**: validate envelope + per-event property schema.
+- **Privacy tests**: fixture-based checks for denylist and scrub logic.
+- **Funnel integrity tests**: ordering + transition guard checks.
+- **Trace propagation tests**: verify `trace_id` continuity through async boundaries.
+- **Golden payload snapshots**: lock canonical event shape for regression detection.
 
 ---
 
-## 10) Adoption strategy
+## 10) Rollout plan
 
-Phase 1:
-- instrument tx funnel + wallet flows first (highest risk)
-
-Phase 2:
-- add chart/data performance and proposal lifecycle events
-
-Phase 3:
-- enforce telemetry hook usage lint rule and remove direct vendor calls from app code
+1. Instrument wallet + tx write path first (highest launch risk).
+2. Add market data/chart and proposal lifecycle instrumentation.
+3. Enable lint/CI rule banning direct analytics SDK use in feature packages.
+4. Run staging replay to validate KPI parity before production rollout.
 
 ---
 
-## 11) Acceptance mapping
+## 11) Acceptance mapping (T632)
 
-This plan satisfies T632 acceptance by defining:
-
-- **Canonical event schema + naming conventions**: standardized envelope, namespace, versioning, and examples.
-- **Privacy/redaction rules**: explicit denylist, hashing/redaction pipeline, consent-aware behavior.
-- **Dashboard KPI mapping for launch gates**: required dashboards, KPI set, and gate-oriented thresholds.
+- **Canonical event schema and naming conventions**: Sections 2–3 define the envelope, field constraints, and naming standard.
+- **Privacy/redaction rules**: Section 6 defines denylist, pseudonymization, scrubbing, and consent handling.
+- **Dashboard KPI mapping for launch gates**: Section 7 provides dashboard-to-event mapping and explicit canary gate metrics.
