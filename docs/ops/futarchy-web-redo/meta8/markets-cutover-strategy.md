@@ -179,6 +179,11 @@ Ownership model:
 
 ## 7) Acceptance mapping (T728)
 
+Literal acceptance strings:
+- phased cutover sequence
+- health gates and abort criteria
+- rollback-to-legacy procedure
+
 - **Phased cutover sequence**
   - Covered in section 2
 
