@@ -1,265 +1,267 @@
-# WEBREDO-M1-10 — Feature-Flag System for Staged Rollout Plan
+# WEBREDO-M1-10 — Shared Feature-Flag Rollout Plan
 
-Date: 2026-02-26  
+Date: 2026-02-28  
 Task: T630  
 Parent: T596 (META-1)
 
 ## Objective
 
-Design a shared feature-flag system for all Futarchy apps/packages enabling:
+Define a **single shared feature-flag system** for all Futarchy web surfaces (`landing`, `townhall`, `markets`, `fao`) that supports:
 
-- progressive/canary rollout,
-- emergency disable (kill-switch) controls,
-- deterministic default-safe evaluation,
-- auditable flag changes with rollback paths.
+- staged rollout and canary control,
+- deterministic and default-safe evaluation,
+- emergency disable and rollback,
+- complete auditability of changes and exposure.
 
 ---
 
-## 1) Shared package boundary
+## 1) Shared package + operating boundary
 
 Target package: `packages/feature-flags`
 
-Modules:
+Core modules:
 
-- `src/model/`
-  - flag definitions, lifecycle states, ownership metadata
-- `src/evaluator/`
-  - deterministic rule evaluation and bucketing
-- `src/providers/`
-  - local/static provider
-  - remote control-plane provider (optional)
-- `src/audit/`
-  - immutable audit event emitter adapters
-- `src/safety/`
-  - default-safe fallback, kill-switch semantics
-- `src/testing/`
-  - deterministic fixtures and rule simulation harness
+- `src/registry/` — typed flag definitions, ownership, lifecycle metadata.
+- `src/evaluator/` — rule evaluation + deterministic bucketing.
+- `src/provider/` — config source chain (remote snapshot, local signed fallback, compile-time defaults).
+- `src/safety/` — default-safe fallback and kill-switch precedence.
+- `src/audit/` — immutable mutation audit events and rollout transition events.
+- `src/telemetry/` — exposure counters and fallback/killswitch signals.
+- `src/testing/` — simulation fixtures for rollout and rollback.
 
-Core API:
+Required shared APIs:
+
 - `isEnabled(flagKey, context)`
 - `getVariant(flagKey, context)`
 - `evaluateAll(context)`
 - `getFlagMetadata(flagKey)`
+- `setOverride(flagKey, value, reason, actor)` (ops/admin paths only; always audited)
+
+Rule: app code cannot evaluate ad-hoc environment toggles for launch-critical behavior; all runtime gates must use this package.
 
 ---
 
 ## 2) Flag lifecycle model
 
-Lifecycle states:
+## 2.1 Lifecycle states
 
-1. `proposed`
-2. `approved`
-3. `active_canary`
-4. `active_general`
-5. `stabilizing`
-6. `sunset_pending`
-7. `retired`
+1. `draft` — design not ready for runtime.
+2. `approved` — definition reviewed and allowed for staging use.
+3. `canary` — active under constrained targeting (allowlist/low percentage).
+4. `ramp` — progressive increase with explicit gates.
+5. `general` — broadly enabled (target 100% scope for intended audience).
+6. `sunset` — deprecating; reads allowed, new dependencies forbidden.
+7. `retired` — removed from runtime and code path.
 
-Required metadata per flag:
+## 2.2 Required metadata per flag
 
-- `key`
-- `owner` (team/person)
-- `type` (`boolean|multivariate|kill_switch|ops_guard`)
-- `surfaceScope` (`markets|townhall|fao|landing|shared`)
-- `createdAt`, `expiresAt` (TTL mandatory)
+- `key` (stable, namespaced)
+- `description`
+- `ownerTeam` + `ownerDri`
+- `surfaceScope` (`shared|landing|townhall|markets|fao`)
+- `flagType` (`boolean|variant|kill_switch|ops_guard`)
 - `riskClass` (`low|medium|high|critical`)
-- `defaultPolicy` (`safe_off|safe_on`)
-- `rollbackPlanRef`
-- `linkedMetrics` (SLO/telemetry keys)
+- `defaultPolicy` (`safe_off|safe_on`) with explicit justification
+- `createdAt`, `expiresAt` (TTL required for non-permanent flags)
+- `rollbackPlanRef` (runbook/issue link)
+- `linkedMetrics` (gate KPI identifiers)
+- `changeTicketRef` (required on lifecycle transitions beyond `draft`)
 
-Lifecycle rules:
-- no `active_general` without canary phase for `riskClass >= medium` (unless emergency patch override)
-- every non-permanent flag needs expiration/cleanup owner
-- `retired` flags removed from runtime evaluation path after deprecation window
+## 2.3 Lifecycle guardrails
+
+- `high/critical` flags must pass through `canary` before `general` (except emergency hotfix, which requires incident reference).
+- No promotion to `ramp/general` without gate metrics attached.
+- `sunset` flags must be deleted from code within cleanup SLA (default: 2 sprints).
+- CI fails if new flag is missing owner, TTL, default policy, or rollback plan.
 
 ---
 
-## 3) Targeting dimensions
+## 3) Targeting model (canary + progressive rollout)
 
-Supported targeting context dimensions:
+Targeting dimensions supported in context:
 
-- `surface` (app name)
+- `surface` (`landing|townhall|markets|fao`)
 - `environment` (`local|staging|prod`)
 - `chainId`
-- `walletMode` (`eoa|safe|walletconnect`)
-- `accountHashBucket` (privacy-safe stable hash)
-- `region` (if available and compliant)
-- `clientVersion`/`appVersion`
-- `role` (`admin|operator|user`)
+- `walletMode` (`eoa|safe|walletconnect|none`)
+- `role` (`admin|operator|user|anonymous`)
+- `accountBucket` (stable privacy-safe hash bucket)
+- `region` (if policy-compliant)
+- `appVersion` / `clientVersion`
 - `requestType` (`read|write|high_risk_write`)
 
-Rule precedence:
-1. emergency kill-switch overrides
+Evaluation precedence:
+
+1. emergency kill-switches
 2. explicit deny rules
 3. explicit allow rules
-4. percentage rollout rules
-5. default policy fallback
+4. percentage rollout rules (stable bucket)
+5. default policy (`safe_off` preferred)
 
-Determinism requirement:
-- same `(flag, context)` must evaluate identically for session duration unless flagged refresh epoch changes.
+Determinism requirements:
 
----
-
-## 4) Default-safe behavior
-
-Principle: **fail closed for risky capabilities**.
-
-When provider/config unavailable:
-- for `riskClass high|critical` flags: evaluate to `safe_off`
-- for low-risk UX flags: configurable `safe_on` allowed only if explicitly set
-
-When flag undefined:
-- evaluation returns default from compile-time registry
-- runtime cannot create implicit unknown flags
-
-When context missing:
-- evaluator uses conservative fallback branch and emits `context_incomplete` telemetry
+- For a given `(flagKey, context, snapshotVersion)`, evaluation must be deterministic.
+- Percentage rollout uses stable hash to avoid user flapping.
+- Telemetry includes `snapshotVersion` for traceability.
 
 ---
 
-## 5) Canary and progressive rollout model
+## 4) Default-safe behavior (required)
 
-Rollout modes:
+Principle: **fail closed for risky behavior**.
 
-- fixed allowlist (accounts/roles)
-- percentage rollout by stable hash bucket
-- environment-gated rollout (staging -> prod)
-- chain-gated rollout (e.g., gnosis first)
+When provider data is unavailable, stale, invalid, or unsigned:
 
-Suggested progression for medium/high risk flags:
+- `high|critical` flags -> force `safe_off`
+- `kill_switch` flags -> preserve last-known-safe `off-path` behavior
+- `low-risk` UX flags may use `safe_on` only if explicitly declared in registry
 
-1. `staging 100%`
-2. `prod allowlist` (internal/operators)
-3. `prod 1%`
-4. `prod 5%`
-5. `prod 25%`
-6. `prod 100%`
+When flag is unknown:
 
-Advancement gate:
-- error and latency metrics under thresholds for minimum observation window
-- no unresolved critical incidents linked to flag
+- return compile-time registry default
+- emit `flag_unknown` telemetry
+- never auto-create runtime flags from remote payload
 
----
+When context is incomplete:
 
-## 6) Emergency disable and rollback controls
-
-## 6.1 Kill-switch classes
-
-- global kill switch (`shared`) for catastrophic regressions
-- domain kill switch (`tx_orchestration`, `wallet_flow`, `chart_live_updates`, etc.)
-- operation kill switch (`high_risk_write`)
-
-## 6.2 Rollback controls
-
-- instant remote toggle to `off` for target flag
-- optional rollback bundle (set of dependent flags) applied atomically
-- fallback static config if remote provider unreachable
-
-## 6.3 Safety behavior
-
-- kill-switch evaluation path must not depend on optional remote call success
-- local emergency override file/env is allowed for ops with strict audit logging
+- evaluate via conservative branch (deny high-risk write)
+- emit `context_incomplete` signal
 
 ---
 
-## 7) Auditability requirements
+## 5) Canary and ramp protocol
 
-Every flag change emits immutable audit event with:
+Recommended progression for medium/high-risk changes:
+
+1. `staging` at 100%
+2. `prod` operator allowlist
+3. `prod` 1%
+4. `prod` 5%
+5. `prod` 25%
+6. `prod` 50%
+7. `prod` 100%
+
+Promotion gate (all must pass over observation window):
+
+- error rate below threshold
+- p95 latency within SLO budget
+- no unresolved critical incident linked to flag
+- no increase in tx-funnel drop-off (where applicable)
+
+Any gate failure freezes progression and opens rollback decision.
+
+---
+
+## 6) Emergency disable + rollback controls
+
+## 6.1 Kill-switch layers
+
+- **global kill switch**: disables hazardous write paths platform-wide.
+- **domain kill switch**: e.g., tx orchestration, approvals, quote submission.
+- **operation kill switch**: specific high-risk action class.
+
+## 6.2 Rollback mechanics
+
+- Instant flag disable from control plane (single-flag rollback).
+- Atomic rollback bundles for coupled flags (all-or-nothing apply).
+- Local signed fallback snapshot available if remote control plane fails.
+- Optional env/file emergency override for break-glass operations (time-limited and audited).
+
+## 6.3 Operational constraints
+
+- Kill-switch path must work even during partial outage.
+- Rollback action must include reason, actor, incident/change reference.
+- Emergency overrides auto-expire unless renewed with justification.
+
+---
+
+## 7) Auditability and observability
+
+All flag mutations emit immutable audit records with:
 
 - `flagKey`
-- previous/new value or rule set hash
-- actor identity (human/service)
-- reason/change ticket
+- previous/new rule hash and effective scope
+- actor identity (human/service principal)
+- reason + ticket/incident reference
 - timestamp
-- environment/surface scope
-- rollout stage transition
+- environment/surface
+- lifecycle transition (if any)
 
-Audit sinks:
-- append-only audit log store
-- incident correlation ID when change is emergency-driven
+Mandatory telemetry:
 
-Evaluation telemetry:
-- aggregate exposure counts per variant
+- exposure counts per flag/variant/surface
 - fallback/default-safe invocation counts
-- kill-switch trigger counts
+- kill-switch activation counts and duration
+- stale snapshot detections
+- rollout-stage KPI outcomes
+
+Retention and access controls:
+
+- audit log is append-only (no silent rewrite)
+- access restricted to authorized ops/security roles
+- audit export supports incident postmortems
 
 ---
 
-## 8) Runtime architecture
+## 8) Runtime config and provider chain
 
-Provider chain:
+Provider resolution order:
 
-1. in-memory cache (current epoch)
-2. remote provider snapshot (if enabled)
+1. in-memory active snapshot
+2. remote signed snapshot
 3. local signed snapshot fallback
 4. compile-time defaults
 
-Refresh policy:
-- polling with jitter (server)
-- event-stream or polling (client-safe subset)
-- stale snapshot threshold emits `flags_stale` signal
+Runtime requirements:
 
-Consistency model:
-- per-request evaluation uses a single snapshot version
-- snapshot version attached to telemetry for traceability
+- snapshot signature/version validation before activation
+- bounded refresh interval + jitter
+- per-request snapshot pinning (no mid-request drift)
+- stale threshold emits alert and enters degraded-safe mode
 
 ---
 
-## 9) Governance and hygiene
+## 9) Governance + hygiene
 
-- each flag has named owner + expiry date
-- weekly stale-flag report (expired or orphaned)
-- CI check fails if new flag lacks owner/expiry/defaultPolicy/rollbackPlanRef
-- `retired` flags must be removed from code within defined cleanup SLA
+- Flag review included in release checklist for affected surfaces.
+- Weekly stale-flag report (expired, ownerless, long-lived canary).
+- Monthly cleanup review for flags in `sunset` > SLA.
+- New feature PRs must declare whether they introduce/consume flags.
 
 ---
 
-## 10) Test strategy
+## 10) Verification strategy
 
 ## 10.1 Evaluator tests
 
-- deterministic rule evaluation snapshots
-- precedence tests (kill-switch > deny > allow > percentage > default)
-- missing-context and provider-failure default-safe tests
+- precedence tests (`kill > deny > allow > percentage > default`)
+- deterministic bucket assignment tests
+- missing-context and unknown-flag safety tests
 
 ## 10.2 Rollout tests
 
-- bucket consistency tests across sessions
-- staged rollout progression simulation
-- rollback bundle atomicity tests
+- staged ramp simulation with gate pass/fail branches
+- canary freeze behavior on SLO breach
+- rollback bundle atomicity
 
-## 10.3 Audit tests
+## 10.3 Resilience tests
 
-- every mutation creates audit record
+- remote provider outage -> fallback snapshot/default-safe mode
+- invalid signature -> reject snapshot + alert
+- stale snapshot -> degraded-safe mode + telemetry
+
+## 10.4 Audit tests
+
+- every mutation creates immutable audit event
 - mutation without reason/ticket rejected
-- emergency override path generates high-priority audit event
-
-## 10.4 Resilience tests
-
-- remote provider outage -> fallback snapshot/default behavior
-- stale snapshot alerts and degraded-mode signaling
+- emergency path tagged and high-priority logged
 
 ---
 
-## 11) Adoption strategy
+## 11) Acceptance mapping
 
-Phase 1:
-- ship shared package with local/static provider and compile-time defaults
+This plan satisfies T630 acceptance:
 
-Phase 2:
-- integrate remote provider for staging, then prod canary
-- wire telemetry and audit sinks
-
-Phase 3:
-- enforce no ad hoc per-app flags outside shared package
-- migrate existing env-toggle patterns to managed flags
-
----
-
-## 12) Acceptance mapping
-
-This plan satisfies T630 acceptance by defining:
-
-- **Flag lifecycle model**: explicit state progression with metadata and governance rules.
-- **Targeting + default-safe behavior**: supported dimensions, precedence, deterministic evaluation, fail-closed defaults.
-- **Auditability + rollback controls**: immutable change logs, kill-switch controls, atomic rollback, and resilience behavior.
+- **Flag lifecycle model**: defined state machine (`draft -> ... -> retired`), metadata contract, and transition guardrails.
+- **Targeting dimensions + default-safe behavior**: explicit context dimensions, deterministic precedence, and fail-closed rules.
+- **Auditability + rollback controls**: immutable audit trail, kill-switch layers, atomic rollback bundles, and outage-safe fallback path.
