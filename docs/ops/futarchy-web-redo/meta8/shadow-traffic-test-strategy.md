@@ -177,6 +177,11 @@ Any deviation from threshold/control policy requires:
 
 ## 7) Acceptance mapping (T726)
 
+Literal acceptance strings:
+- eligibility criteria for shadowing
+- data privacy and side-effect prevention controls
+- success/failure thresholds and rollback triggers
+
 - **Eligibility criteria for shadowing**
   - Covered in section 2
 
