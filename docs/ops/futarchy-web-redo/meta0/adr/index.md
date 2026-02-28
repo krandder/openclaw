@@ -1,11 +1,17 @@
 # META-0 ADR Index — Futarchy Web Redo
 
-Date: 2026-02-26  
+Date: 2026-02-28  
 Task: T615
 
 ## ADR status legend
 - **Accepted**: decision baseline is approved for execution (pending normal review confirmation where noted).
 - **Proposed (Pending)**: unresolved decision; requires explicit reviewer/counsel arbitration before treated as final.
+
+## Foundational decision coverage (META-0)
+- **Ownership boundaries:** ADR-001
+- **Canonical data contracts:** ADR-002
+- **Module disposition strategy:** ADR-003
+- **Rollout assumptions / cutover policy:** ADR-004
 
 ## ADR set
 
@@ -21,7 +27,7 @@ Task: T615
   - Status: **Accepted**  
   - Impacted subdomains: `futarchy.ai`, `townhall.futarchy.ai`, `fao.futarchy.ai`, `markets.futarchy.ai`
 
-- [ADR-004: Subdomain Cutover Sequencing and Traffic Migration](./ADR-004-subdomain-cutover-sequencing.md)  
+- [ADR-004: Rollout Assumptions and Subdomain Cutover Sequencing](./ADR-004-subdomain-cutover-sequencing.md)  
   - Status: **Proposed (Pending reviewer arbitration)**  
   - Impacted subdomains: `futarchy.ai`, `townhall.futarchy.ai`, `fao.futarchy.ai`, `markets.futarchy.ai`
 
@@ -36,7 +42,7 @@ Task: T615
 ## Summary of unresolved ADRs
 
 Unresolved/pending ADRs requiring arbitration before full lock:
-1. **ADR-004** (cutover sequencing): pending final reviewer decision on phased cutover policy.
+1. **ADR-004** (rollout assumptions + cutover sequencing): pending final reviewer decision on phased cutover policy.
 2. **ADR-006** (legal/risk framework): pending legal counsel approval of structure and gating assumptions.
 
 ## ADR template compliance check
@@ -47,4 +53,3 @@ Each ADR in this set contains:
 - alternatives considered
 - consequences
 - rollback/exit criteria
-
