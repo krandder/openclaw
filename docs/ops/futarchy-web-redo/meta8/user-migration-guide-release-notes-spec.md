@@ -190,6 +190,11 @@ QA checks before publish:
 
 ## 7) Acceptance mapping (T730)
 
+Literal acceptance strings:
+- persona-specific migration instructions
+- known-breaking-change disclosure format
+- support/escalation contact flow
+
 - **Persona-specific migration instructions**
   - Covered in section 2
 
