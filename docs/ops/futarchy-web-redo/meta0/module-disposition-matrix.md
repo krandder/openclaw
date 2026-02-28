@@ -1,6 +1,6 @@
 # T610 — Keep / Replace / Deprecate Matrix by Module
 
-Date: 2026-02-26 UTC  
+Date: 2026-02-28 UTC  
 Parent: T595 (META-0)  
 Source plan: `/tmp/futarchy-web-redo-epic-meta-tasks.md`
 
@@ -21,6 +21,26 @@ Effort scale:
 - **U1**: Route/journey friction inventory (`docs/ops/futarchy-web-redo/meta0/current-route-map-and-journeys.md`)
 - **B1**: Open-issue carry-over clustering (`docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md`)
 - **F1**: Recovery/detector baseline risks (`docs/ops/recovery/failure-taxonomy.md`, `docs/ops/recovery/detector-inventory.csv`)
+
+## Disposition matrix (summary)
+
+| Module | Domain | Disposition | Reliability risk | Effort | Primary blockers |
+|---|---|---|---|---|---|
+| FE-1 `interface` | Frontend | Deprecate | High | M | Markets parity, URL redirect map |
+| FE-2 `futarchy-web` shell | Frontend | Keep (migration base) | Medium-High | L | Shared wallet/data contracts |
+| FE-3 Markets terminal | Frontend | Replace | Critical | L/XL | Data-plane correctness, tx-state machine |
+| FE-4 Townhall surface | Frontend | Replace | Medium | L | Proposal APIs, auth/session model |
+| FE-5 `fao_interface` | Frontend | Keep (promote + harden) | Medium | M/L | DNS + contract QA + treasury health |
+| FE-6 Landing/content routes | Frontend | Replace | Medium | M | Canonical hub readiness + routing policy |
+| SC-1 FAO contracts | Contracts | Keep | High (change risk) | M | Owner/approver policy, address registry |
+| SC-2 Orchestrator scripts | Contracts/Control plane | Replace | High | M/L | Approval workflow, rollback automation |
+| DA-1 Subgraphs/indexers | Data | Keep (harden) | High | M/L | On-call ownership, lag/failure SLOs |
+| DA-2 Charts API | Data | Replace internals (stable API) | Critical | L | Indexer reliability, query-contract tests |
+| DA-3 Supabase paths | Data | Keep temporary, evaluate replace | Medium | M | Data ownership + schema inventory |
+| IF-1 Domain topology | Infra | Replace | High | M | DNS/TLS automation, rollout sequence |
+| IF-2 Frontend hosting model | Infra | Keep runtime, replace deploy model | Medium-High | M/L | CI/CD isolation, rollback playbooks |
+| IF-3 Wallet connectivity stack | Infra | Keep core, replace integration architecture | High | M | Shared tx engine + unified chain state |
+| IF-4 Recovery/watchdog loop | Infra | Keep (expand detectors) | Medium | S/M | Owner mapping, incident lifecycle hooks |
 
 ---
 
