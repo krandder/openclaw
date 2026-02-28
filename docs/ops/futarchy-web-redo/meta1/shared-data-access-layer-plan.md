@@ -1,175 +1,229 @@
 # WEBREDO-M1-08 — Shared Data-Access Layer Adapters Plan
 
-Date: 2026-02-26  
+Date: 2026-02-28  
 Task: T628  
 Parent: T596 (META-1)
 
 ## Objective
 
-Define a shared data-access layer that normalizes Subgraph, Checkpoint, and Supabase data into canonical domain models with deterministic fallback behavior, freshness/staleness signaling, and testable adapters.
+Define the shared data-access layer for Subgraph, Checkpoint, and Supabase so all apps consume the same contract-normalized domain models, deterministic fallback behavior, and explicit staleness/degraded signals.
+
+This plan is the META-1 implementation contract for:
+- canonical domain models + mapper contracts,
+- fallback precedence + freshness signaling,
+- adapter-level testability.
 
 ---
 
-## 1) Package boundary
+## 1) Scope and package boundary
 
 Target package: `packages/data-access`
 
-Modules:
+Planned modules:
+- `src/models/` — canonical model schemas and type versions
+- `src/contracts/` — mapper + adapter interfaces
+- `src/adapters/` — checkpoint/subgraph/supabase provider clients
+- `src/orchestrator/` — provider selection, fallback, merge policy
+- `src/freshness/` — lag calculations, stale/degraded classification
+- `src/errors/` — normalized error taxonomy
+- `src/cache/` — SWR + invalidation policy
+- `src/testing/` — fixture, contract, and fault-injection harness
 
-- `src/models/`
-  - canonical domain models and versioned schemas
-- `src/mappers/`
-  - source-specific mapper contracts (subgraph/checkpoint/supabase -> canonical)
-- `src/adapters/`
-  - source clients (`subgraphAdapter`, `checkpointAdapter`, `supabaseAdapter`)
-- `src/orchestrator/`
-  - fallback precedence, merge policy, freshness policy
-- `src/cache/`
-  - cache keys, TTL policy, stale-while-revalidate behavior
-- `src/errors/`
-  - normalized data-layer error taxonomy
-- `src/testing/`
-  - fixture loaders, contract tests, chaos/fault-injection harness
-
-Rule:
-- app code cannot parse raw provider payloads directly; it must consume canonical models returned by `data-access`.
+Boundary rule:
+- Product apps (Townhall/Markets/FAO) MUST NOT parse provider payloads directly.
+- Apps consume only canonical models wrapped in a standard envelope from `data-access`.
 
 ---
 
-## 2) Canonical domain models (source-normalized)
+## 2) Canonical contract-normalized model layer
 
-All models include:
-- `modelVersion`
-- `sourceMeta` (`source`, `sourceBlock`, `sourceTimestamp`, `fetchedAt`, `freshnessMs`)
-- `chainId`
-- canonical ids in lowercased checksum-safe format where applicable
+## 2.1 Envelope returned by every query
 
-## 2.1 Market model
+```ts
+export type DataSource = 'checkpoint' | 'subgraph' | 'supabase' | 'rpc';
 
-Fields (representative):
-- `marketId`
-- `proposalId`
-- `organizationId`
-- `status` (`open|finalized|resolved|void`)
-- `outcomes[]` (YES/NO or generalized)
-- `liquidity`
-- `volume24h`
-- `prices` (spot/twap where available)
-- `closeTimestamp`
-- `resolution` (`status`, `outcome`, `resolvedAt`)
+export interface FreshnessEnvelope {
+  freshnessState: 'fresh' | 'stale' | 'degraded' | 'unknown';
+  dataLagMs: number | null;
+  staleReasons: string[];
+  primarySource: DataSource | null;
+  providerAttemptOrder: DataSource[];
+  fallbackDepth: 0 | 1 | 2 | 3;
+  consistencyClass: 'strong' | 'eventual' | 'unknown';
+}
 
-## 2.2 Proposal model
+export interface SourceMeta {
+  source: DataSource;
+  sourceBlock?: number;
+  sourceTimestamp?: number; // epoch ms
+  fetchedAt: number; // epoch ms
+  modelVersion: string; // semver
+  chainId: number;
+}
 
-- `proposalId`
-- `displayNameQuestion`, `displayNameEvent`
-- `description`, `metadataUri`
-- `owner/editor`
-- lifecycle timestamps
-- linked market ids
+export interface DataEnvelope<T> {
+  data: T;
+  meta: SourceMeta;
+  freshness: FreshnessEnvelope;
+}
+```
 
-## 2.3 Trade/position model
+## 2.2 Canonical entities
 
-Trade:
-- `tradeId`
-- `txHash`
-- `account`
-- `side`, `amountIn`, `amountOut`, `price`
-- `timestamp`, `blockNumber`
+Each model is chain-aware and ID-normalized (lowercased canonical addresses; stable `<chainId>:<id>` composite keys where needed).
 
-Position:
-- `account`
-- `marketId`
-- `yesBalance`, `noBalance`, `collateral`
-- `costBasis` (if derivable)
-- `asOf`
+1. `CanonicalMarket`
+   - `marketId`, `proposalId`, `organizationId`
+   - `status` (`open|closed|finalized|resolved|void`)
+   - `outcomes[]` (YES/NO or multi-outcome)
+   - `liquidity`, `volume24h`, `prices` (`spot`, `twap`, `mark` optional)
+   - `closeTimestamp`, `resolution`
 
-## 2.4 Treasury/FAO model
+2. `CanonicalProposal`
+   - `proposalId`, title/question/event labels
+   - lifecycle timestamps (`createdAt`, `opensAt`, `closesAt`, `resolvedAt`)
+   - governance metadata (`author`, `metadataUri`, `snapshotRef`)
+   - linked `marketIds[]`
 
-- `tokenSupply`
-- `treasuryBalances[]`
-- `saleState`
-- participant aggregates
-- `asOf`
+3. `CanonicalTrade`
+   - `tradeId`, `txHash`, `marketId`, `account`
+   - `side`, `amountIn`, `amountOut`, `price`, `fee`
+   - `timestamp`, `blockNumber`
 
-## 2.5 Health/freshness model
+4. `CanonicalPosition`
+   - `account`, `marketId`
+   - `yesBalance`, `noBalance`, `collateral`
+   - `costBasis`, `unrealizedPnl` (when derivable), `asOf`
 
-- `providerHealth` per source
-- `maxDataLagMs`
-- `staleFlags[]`
-- `degradedMode` boolean
+5. `CanonicalTreasurySnapshot` (FAO)
+   - `tokenSupply`, `treasuryBalances[]`, `saleState`
+   - participant aggregates + `asOf`
+
+6. `CanonicalHealthSnapshot`
+   - per-provider health
+   - max lag metrics + degraded flags
+
+Normalization rules:
+- Timestamps -> epoch milliseconds (UTC)
+- Numeric policy -> bigint/string for lossless on-chain units; decimal UI conversion outside adapters
+- Enums -> canonical sets only (source-specific enums mapped before return)
+- Nullability -> explicit optional fields; no source-dependent shape drift
 
 ---
 
-## 3) Mapper contracts
+## 3) Mapper and adapter contracts
 
-Each source adapter must implement typed mapper contracts:
+## 3.1 Mapper interfaces (provider -> canonical)
 
-- `mapMarket(raw) -> CanonicalMarket`
-- `mapProposal(raw) -> CanonicalProposal`
-- `mapTrade(raw) -> CanonicalTrade`
-- `mapPosition(raw) -> CanonicalPosition`
+```ts
+export interface Mapper<TRaw, TCanonical> {
+  map(raw: TRaw, ctx: MappingContext): TCanonical;
+}
+
+export interface MarketMapper extends Mapper<unknown, CanonicalMarket> {}
+export interface ProposalMapper extends Mapper<unknown, CanonicalProposal> {}
+export interface TradeMapper extends Mapper<unknown, CanonicalTrade> {}
+export interface PositionMapper extends Mapper<unknown, CanonicalPosition> {}
+export interface TreasuryMapper extends Mapper<unknown, CanonicalTreasurySnapshot> {}
+```
 
 Mapper guarantees:
-- deterministic field defaults
-- units normalized (wei -> decimal string or bigint policy)
-- timestamp normalization to epoch ms UTC
-- enum normalization to canonical status set
+- deterministic defaults for missing optional provider fields,
+- schema validation before canonical return,
+- canonical status/enum translation,
+- explicit failure with taxonomy code for malformed payloads.
 
-Contract checks:
-- strict runtime validation (zod/io-ts equivalent)
-- reject or quarantine malformed payloads with source-aware error code
+## 3.2 Adapter interfaces (query surface)
 
----
+```ts
+export interface DataAccessAdapter {
+  source: DataSource;
+  getMarket(id: string, chainId: number): Promise<DataEnvelope<CanonicalMarket>>;
+  listMarkets(params: ListMarketsQuery): Promise<DataEnvelope<CanonicalMarket[]>>;
+  getProposal(id: string, chainId: number): Promise<DataEnvelope<CanonicalProposal>>;
+  listTrades(params: TradesQuery): Promise<DataEnvelope<CanonicalTrade[]>>;
+  getPosition(params: PositionQuery): Promise<DataEnvelope<CanonicalPosition>>;
+  getTreasury(chainId: number): Promise<DataEnvelope<CanonicalTreasurySnapshot>>;
+  getHealth(chainId: number): Promise<DataEnvelope<CanonicalHealthSnapshot>>;
+}
+```
 
-## 4) Fallback precedence and merge policy
-
-Default read precedence (by use case):
-
-## 4.1 Markets/trades (high-frequency)
-1. Checkpoint (if healthy and within freshness SLA)
-2. Subgraph
-3. Supabase cache/snapshot (if present)
-4. direct chain-read fallback (where minimal shape possible)
-
-## 4.2 Governance/proposal metadata
-1. Subgraph/registry index source
-2. Supabase metadata mirror
-3. direct contract reads for critical fields
-
-## 4.3 FAO treasury/holdings
-1. Subgraph/Checkpoint (if available)
-2. direct chain reads
-3. Supabase historical snapshot (read-only fallback)
-
-Merge policy:
-- prefer freshest source by `sourceTimestamp/sourceBlock`
-- never merge conflicting critical fields silently (`status`, `resolution`, `outcome`)
-- conflicting critical fields trigger `consistency_warning` and surface degraded state
+Contract constraint:
+- raw provider payloads cannot cross adapter boundary.
+- adapters may only export canonical entities wrapped in `DataEnvelope<T>`.
 
 ---
 
-## 5) Staleness and degraded-mode signaling
+## 4) Fallback precedence and consistency policy
 
-Each response returns freshness envelope:
-- `freshnessState`: `fresh|stale|degraded|unknown`
-- `dataLagMs`
-- `staleReasons[]` (e.g., `source_timeout`, `head_lag`, `inconsistent_sources`)
-- `primarySource`, `fallbackUsed`
+Deterministic provider priority defaults to:
+1. `checkpoint`
+2. `subgraph`
+3. `supabase`
+4. `rpc` (minimal emergency read shape where required)
 
-SLA defaults:
-- market spot/price data stale if > 20s
-- trade feed stale if > 60s
-- proposal metadata stale if > 10m
-- treasury summary stale if > 5m
+## 4.1 Query-class precedence profile
 
-UI contract:
-- stale state must be renderable without app-specific parser logic
-- degraded mode includes user-safe message key and telemetry code
+- Market/price/trade feed (high frequency): `checkpoint -> subgraph -> supabase -> rpc`
+- Proposal/governance metadata: `checkpoint -> subgraph -> supabase -> rpc` (allow subgraph first only if checkpoint lacks capability)
+- Treasury/FAO snapshots: `checkpoint -> subgraph -> supabase -> rpc`
+- Historical analytics: `supabase` may be primary only for explicitly historical, non-critical views
+
+## 4.2 Selection algorithm
+
+For each request:
+1. derive required capability set,
+2. evaluate provider in fixed order,
+3. skip providers failing hard gates (unavailable, schema mismatch, hard staleness, inconsistent critical fields),
+4. return first passing provider,
+5. annotate `providerAttemptOrder`, `primarySource`, and `fallbackDepth`.
+
+## 4.3 Critical-field conflict handling
+
+Fields considered critical:
+- market/proposal status,
+- resolution outcome,
+- finalized/closed state,
+- chain/time identity keys.
+
+Policy:
+- do not silently merge conflicting critical fields across providers,
+- emit `INCONSISTENT_CRITICAL_FIELDS`,
+- mark envelope as `degraded`,
+- include operator/debug context in telemetry.
 
 ---
 
-## 6) Error taxonomy (data layer)
+## 5) Staleness signaling and freshness budgets
 
+## 5.1 Response contract
+
+Every response includes freshness metadata (`FreshnessEnvelope`) so UI can render warnings without source-specific logic.
+
+## 5.2 Baseline freshness budgets
+
+- Registry/proposal/market snapshot: p95 <= 60s (hard max 180s)
+- Candle/trade stream-like data: p95 <= 90s (hard max 240s)
+- Treasury aggregate: preferred <= 5m (hard max 15m)
+
+Classification:
+- `fresh`: within preferred budget
+- `stale`: beyond preferred, within hard max
+- `degraded`: hard max breached OR fallback depth >= 2 OR source inconsistency
+- `unknown`: freshness cannot be computed
+
+Required stale reasons include:
+- `source_timeout`
+- `head_lag`
+- `inconsistent_sources`
+- `schema_mismatch`
+- `all_primary_unavailable`
+
+---
+
+## 6) Error taxonomy
+
+Canonical adapter errors:
 - `SOURCE_TIMEOUT`
 - `SOURCE_UNAVAILABLE`
 - `SCHEMA_MISMATCH`
@@ -179,90 +233,96 @@ UI contract:
 - `NO_FRESH_SOURCE`
 - `RATE_LIMITED`
 
-Error envelope includes:
+Error envelope fields:
+- `errorCode`
 - `source`
 - `operation`
 - `chainId`
-- `recoverable` boolean
-- retry hint (`retryable`, `cooldownMs`)
+- `recoverable`
+- `retryable`
+- `cooldownMs`
+- `traceId`
 
 ---
 
 ## 7) Adapter testability strategy
 
-## 7.1 Contract tests (mapper-level)
+## 7.1 Mapper contract tests (unit)
 
-- fixture-in -> canonical-model-out snapshots
-- strict validation for enum/unit/timestamp normalization
-- malformed payload tests must fail predictably with taxonomy code
+- fixture-in -> canonical-out golden snapshots
+- enum, timestamp, unit normalization assertions
+- malformed input tests must fail with deterministic taxonomy code
 
 ## 7.2 Adapter integration tests
 
-- per-source mock transport with deterministic payload sets
-- health/staleness classification tests
-- fallback chain tests (`primary down -> fallback selected`)
+- provider transport mocked per source with deterministic payload fixtures
+- test precedence behavior under healthy/degraded/unavailable states
+- assert returned `DataEnvelope` metadata (`fallbackDepth`, `providerAttemptOrder`, `freshnessState`)
 
-## 7.3 Chaos/fault-injection tests
+## 7.3 Fault-injection / chaos tests
 
-- timeout injection
-- partial field omission
-- source disagreement on critical status fields
-- lag simulation beyond thresholds
+- timeout and partial payload omission
+- stale head simulation
+- cross-provider critical-field disagreement
+- rate-limit burst behavior
 
 Expected outcomes:
-- deterministic source switching
-- stale/degraded flags correctly emitted
-- no untyped raw payload leaks to app layer
+- deterministic failover path,
+- no raw payload leakage,
+- stable degraded-state signaling.
 
-## 7.4 Replay regression tests
+## 7.4 Replay regression suite
 
-- historical fixture packs for known markets/proposals
-- ensure canonical output remains stable across adapter updates
-- versioned golden files by `modelVersion`
+- historical fixture packs from known proposals/markets
+- versioned golden outputs keyed by `modelVersion`
+- CI gate rejects model-drift without explicit version bump + migration notes
 
----
+## 7.5 Consumer contract tests
 
-## 8) Caching and invalidation policy
-
-- cache key: `(modelType, chainId, id, queryShape, sourcePreferenceVersion)`
-- SWR strategy for non-critical reads
-- immediate invalidation on confirmed tx affecting modeled entities
-- reconcile refresh hooks tie into tx state machine (T625) transitions
+- thin tests in each app package proving UI selectors consume canonical models only
+- lint/CI rule blocks direct import of provider SDKs outside `data-access`
 
 ---
 
-## 9) Versioning and migration
+## 8) Caching and invalidation
 
-- canonical models versioned (`modelVersion` semver)
-- adapter package semver independent but must publish compatibility matrix:
-  - adapter `x.y.z` supports model `a.b.*`
-
-Migration policy:
-- additive fields = minor bump
-- breaking field rename/type change = major bump with migration mapper
+- key: `(modelType, chainId, idOrQueryHash, sourcePreferenceVersion, modelVersion)`
+- SWR for non-critical reads
+- transaction-confirmation hooks trigger targeted invalidation
+- cache metadata stores `fetchedAt` + `sourceBlock` for lag computation
 
 ---
 
-## 10) Adoption plan
+## 9) Versioning and migration policy
+
+- canonical models are semver-versioned (`modelVersion`)
+- adapter package maintains compatibility matrix
+
+Rules:
+- additive optional field -> minor model bump
+- breaking rename/type/enum change -> major bump
+- mapper migration shim required for one major back-compat window
+
+---
+
+## 10) Delivery phases
 
 Phase 1:
-- introduce canonical models + mapper contracts
-- wrap existing subgraph adapters in compatibility layer
+- finalize canonical schemas + mapper interfaces
+- implement checkpoint/subgraph/supabase mappers
 
 Phase 2:
-- add checkpoint + supabase adapters into orchestrator precedence flow
-- emit staleness envelope to app consumers
+- enable orchestrated fallback + freshness envelope
+- wire telemetry on fallback and stale/degraded events
 
 Phase 3:
-- remove direct source access from app code
-- enforce lint rule against raw source clients in feature modules
+- enforce boundary rules in app packages
+- remove direct provider calls from product surfaces
 
 ---
 
-## 11) Acceptance mapping
+## 11) Acceptance mapping (T628)
 
-This plan satisfies T628 acceptance by defining:
-
-- **Canonical domain models + mapper contracts**: explicit source-normalized model set and strict mapper interfaces.
-- **Fallback precedence + staleness signals**: deterministic source order, merge policy, stale/degraded envelope.
-- **Adapter testability strategy**: mapper contract tests, integration tests, chaos/fault injection, replay regression suite.
+- **Canonical domain models + mapper contracts**: Sections 2-3 define canonical entities, shared envelope, strict mapper/adapter interfaces, and normalization constraints.
+- **Fallback precedence + staleness signals**: Sections 4-5 define deterministic provider order, conflict rules, freshness budgets, and degraded metadata.
+- **Adapter testability strategy**: Section 7 defines mapper unit contracts, integration/failover tests, chaos injection, replay regression, and consumer-boundary tests.
