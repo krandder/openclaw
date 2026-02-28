@@ -206,6 +206,11 @@ Required output:
 
 ## 7) Acceptance mapping (T733)
 
+Literal acceptance strings:
+- triage SLA and severity policy
+- hotfix approval/release path
+- communication process for known issues
+
 - **Triage SLA and severity policy**
   - Covered in section 2
 
