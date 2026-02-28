@@ -1,261 +1,288 @@
 # WEBREDO-M1-07 — Shared Chart Wrappers + Formatting Utilities Plan
 
-Date: 2026-02-26  
+Date: 2026-02-28  
 Task: T627  
 Parent: T596 (META-1)
 
 ## Objective
 
-Design a shared chart wrapper and formatting utility layer that makes Markets, Townhall, and FAO render data with:
+Define a shared chart wrapper and formatting utility layer that gives Markets, Townhall, and FAO:
 
-- consistent visual/semantic behavior,
+- one chart abstraction boundary,
 - deterministic number/time formatting,
-- stable chart axes and anti-jitter behavior under live updates.
+- anti-jitter behavior for live streams,
+- stable and predictable axis behavior across refreshes and interactions.
 
 ---
 
 ## 1) Shared package boundaries
 
-Proposed packages:
+## 1.1 `packages/chart-kit`
 
-- `packages/chart-kit`
-  - chart adapters and wrappers
-  - shared interaction model (hover, zoom, crosshair, tooltip contracts)
-  - performance + anti-jitter policies
-- `packages/formatting`
-  - numeric, token, percent, price, and time formatting
-  - locale-aware but deterministic defaults
+Responsibilities owned by `chart-kit`:
 
-## 1.1 Chart abstraction boundaries
+- **rendering wrappers**: `PriceChart`, `DepthChart`, `VolumeChart`, `Sparkline`, `TimelineChart`
+- **normalized series models**: `LinePoint`, `CandlePoint`, `AreaPoint`, `DepthPoint`
+- **axis + viewport policy engine**: x/y domain strategy, tick density, auto-pan rules
+- **interaction contract**: crosshair, hover model, tooltip payloads, zoom/pan state
+- **live-update smoothing**: coalescing/throttling/hysteresis/outlier behavior
+- **diagnostics hooks**: render timings, axis recalculation counts, dropped updates
 
-Inside `chart-kit` (owned by shared platform):
+Must not be owned by `chart-kit`:
 
-- data contract normalization
-  - `CandleSeriesPoint`, `LineSeriesPoint`, `AreaSeriesPoint`, `DepthPoint`
-- viewport/axis policies
-  - y-domain strategy
-  - x-time bucket strategy
-- rendering wrappers
-  - `PriceChart`, `DepthChart`, `VolumeChart`, `Sparkline`
-- state + interaction wrappers
-  - crosshair state
-  - tooltip model
-  - loading/error/empty states
-- performance guards
-  - update throttling, decimation, memoized transforms
+- raw provider fetches (subgraph/checkpoint/rpc/supabase)
+- business semantics (proposal milestones, governance-only markers)
+- app layout or routing concerns
 
-Outside `chart-kit` (app/domain owned):
+Boundary rule:
+- app code passes **already-normalized data + policy profile**; wrappers own rendering mechanics.
 
-- business data fetching (subgraph/checkpoint/rpc)
-- domain-specific event annotations (proposal milestones, market close markers)
-- app-specific layout composition
+## 1.2 `packages/formatting`
 
-Rule:
-- apps pass normalized datasets + config; wrappers own rendering mechanics.
+Responsibilities owned by `formatting`:
+
+- numbers: price, probability/percent, token amount, fiat, compact large numbers
+- time: UTC canonical formatting + display-localized outputs
+- reusable presets for tables, cards, chips, chart ticks, and tooltips
+
+Boundary rule:
+- calculations preserve raw precision; formatting is applied only at display boundaries.
 
 ---
 
 ## 2) Chart wrapper API contract
 
-Example wrapper contract (conceptual):
+All wrappers follow one conceptual contract:
 
-- input:
-  - `series[]` (typed normalized data)
-  - `timeDomain` (optional fixed/range)
-  - `yDomainPolicy` (`fixed|expand-only|windowed`)
-  - `stabilityPolicy` (`strict|balanced|responsive`)
-  - `displayConfig` (theme/token references)
-- output callbacks:
-  - `onHover(point|range)`
-  - `onZoom(range)`
-  - `onViewportChange(viewState)`
-  - `onRenderDiagnostics(metrics)`
+Inputs:
 
-Chart wrappers should never accept raw provider responses directly.
+- `series`: normalized typed series points (no raw provider payloads)
+- `policyProfile`: `market-live | market-static | governance-timeline | treasury-trend`
+- `xDomain`: optional fixed/range override
+- `yDomainPolicy`: `fixed | expand-only | windowed`
+- `stabilityPolicy`: `strict | balanced | responsive`
+- `displayConfig`: theme tokens + density mode + mobile mode
+
+Outputs/events:
+
+- `onHover(payload)`
+- `onZoom(range)`
+- `onViewportChange(viewState)`
+- `onDiagnostics(metrics)`
+
+Guarantees:
+
+- same input + same policy profile => same viewport behavior and tick generation
+- same numeric/time value + same formatter preset => same string output across apps
 
 ---
 
-## 3) Numeric formatting standards (shared `formatting`)
+## 3) Numeric formatting standards (`packages/formatting`)
 
-## 3.1 Numeric classes
+## 3.1 Canonical formatter families
 
-- **price** (e.g., YES price, token quote)
-- **percent** (probability, slippage)
-- **token amount** (base/quote balances)
-- **fiat/display value**
-- **compact large values** (K/M/B)
+- `formatPrice(value, opts)`
+- `formatPercent(value, opts)`
+- `formatTokenAmount(value, opts)`
+- `formatFiat(value, opts)`
+- `formatCompact(value, opts)`
 
-## 3.2 Default precision policy
+No ad-hoc `Intl.NumberFormat` instantiation inside app features.
 
-- price:
-  - >= 1000: 2 decimals
-  - 1..999.99: 3 decimals
-  - < 1: 4–6 significant digits (domain-configurable cap)
-- percent/probability:
-  - standard UI: 2 decimals (`12.34%`)
-  - compact badges: 1 decimal (`12.3%`)
-- token amounts:
-  - table/calc values: no scientific notation
-  - display values: adaptive decimals with min 2 / max 6
+## 3.2 Precision defaults
 
-## 3.3 Determinism rules
+Price:
 
-- no mixed formatter implementations per app (single package only)
-- no implicit locale drift in critical trading values
-- rounding mode standardized (`round-half-up`) for UI display
-- preserve raw precision for calculations; format only at render boundary
+- `>= 1000`: 2 decimals
+- `1..999.999`: 3 decimals
+- `< 1`: 4–6 significant digits (max capped by preset)
+
+Percent/probability:
+
+- standard views: 2 decimals (`12.34%`)
+- compact badges: 1 decimal (`12.3%`)
+
+Token amounts:
+
+- no scientific notation in user-facing outputs
+- display presets: min 2 decimals, max 6 (unless explicitly overridden)
+
+Compact numbers:
+
+- `1_200 -> 1.2K`, `2_500_000 -> 2.5M`
+- stable suffix set across all apps (`K`, `M`, `B`, `T`)
+
+## 3.3 Determinism requirements
+
+- rounding mode: **round-half-up** for all display formatters
+- no implicit locale drift for trading-critical values
+- preserve sign for negative-zero edge cases consistently by preset policy
+- raw numeric values are never mutated by formatter functions
 
 ---
 
 ## 4) Time formatting standards
 
-Time formats by context:
+Canonical internal representation:
 
-- tooltip point time: `YYYY-MM-DD HH:mm:ss UTC` (or user locale toggle where enabled)
-- axis tick short: adaptive (`HH:mm`, `MMM d`, `MMM d HH:mm`) by zoom level
-- relative labels: `5m ago`, `2h ago`, `3d ago` for feed/status surfaces only
+- epoch milliseconds UTC
+
+Display presets:
+
+- chart tooltip timestamp: `YYYY-MM-DD HH:mm:ss UTC`
+- axis tick short: adaptive by zoom (`HH:mm`, `MMM d`, `MMM d HH:mm`)
+- relative time (`5m ago`, `2h ago`) allowed for feed/card UI, not canonical chart tooltip mode
 
 Rules:
 
-- canonical internal time = epoch milliseconds UTC
-- all chart computations in UTC; display-localization applied only at final format step
-- bucket boundaries (1m/5m/1h/1d) computed deterministically to avoid cross-client drift
+- bucket boundaries (1m, 5m, 1h, 1d) computed in UTC
+- localization happens only as a final display step
+- all clients use the same bucket-rounding function to avoid cross-client drift
 
 ---
 
-## 5) Anti-jitter requirements
+## 5) Anti-jitter requirements (mandatory)
 
-## 5.1 Sources of jitter addressed
+## 5.1 Jitter sources to neutralize
 
-- frequent micro-updates causing y-axis rescale thrash
-- outlier single points expanding axis abruptly
-- mixed timestamp granularity from providers
-- asynchronous series arrival causing redraw oscillation
+- y-axis thrashing from micro price movement
+- asynchronous series arrivals causing redraw oscillation
+- mismatched timestamp granularity
+- outlier spikes briefly exploding domain scale
 
 ## 5.2 Required mitigations
 
-1. **Expand-only y-domain (default for live mode)**
-   - y-domain may expand on new extremes
-   - never shrink until explicit reset/rewindow event
+1. **Expand-only default in live mode**
+   - y-domain may expand for new extrema
+   - y-domain must not shrink until explicit reset/rewindow
 
-2. **Hysteresis threshold for axis changes**
-   - ignore domain adjustments below epsilon (e.g., <0.15% range delta)
+2. **Axis hysteresis threshold**
+   - ignore domain changes smaller than epsilon
+   - baseline epsilon: 0.15% domain delta (policy-overridable)
 
 3. **Update coalescing**
-   - batch incoming points on interval (e.g., 250–500ms) before render
+   - batch incoming live points in a 250–500ms window
+   - render once per batch, not per transport event
 
-4. **Timestamp normalization**
-   - align points to configured bucket boundaries before plotting
+4. **Timestamp normalization before render**
+   - snap points to configured bucket boundaries
+   - dedupe conflicts by deterministic last-write rule per bucket
 
-5. **Outlier handling strategy**
-   - optional clipped preview for transient anomalies with marker indicator
-   - full-range mode accessible via user toggle
+5. **Outlier guardrail mode**
+   - optional transient clipping with explicit marker
+   - users can switch to full-range mode to inspect anomaly
 
-6. **Animation limits**
-   - disable expensive transition animations in high-frequency update mode
-
----
-
-## 6) Axis stability requirements
-
-## 6.1 Y-axis policy modes
-
-- `fixed`: static domain (for known bounded metrics)
-- `expand-only` (default live trading)
-- `windowed`: rolling domain over defined lookback window
-
-## 6.2 X-axis policy
-
-- maintain stable visible window unless user interaction dictates otherwise
-- on new tick in live mode:
-  - auto-pan only when user not actively inspecting historical range
-  - if user has zoomed/panned manually, suspend auto-pan with “live” resume control
-
-## 6.3 Tick spacing
-
-- min pixel spacing threshold for labels
-- deterministic label thinning strategy to avoid overlap flicker
+6. **Animation degradation in high-frequency mode**
+   - disable heavy transitions when update rate exceeds policy threshold
 
 ---
 
-## 7) Performance and rendering constraints
+## 6) Axis stability requirements (mandatory)
 
-- target: <16ms frame budget on common desktop for single live chart update cycle
-- mobile fallback mode:
-  - reduced marker density
-  - lower animation fidelity
-  - tooltip simplification
-- decimation strategy for large historical datasets (LTTB or equivalent)
-- memoize derived series transforms by `(datasetHash, configHash)`
+## 6.1 Y-axis policies
 
-Diagnostics emitted by wrappers:
-- render duration
-- points rendered
-- dropped/coalesced update count
-- axis recalculation count
+- `fixed`: static min/max
+- `expand-only`: live default
+- `windowed`: rolling domain for lookback windows
+
+Requirements:
+
+- no tick label flicker from non-deterministic thinning
+- deterministic tick generator for same domain + width + density
+
+## 6.2 X-axis policies
+
+- maintain current visible window unless policy/user action says otherwise
+- live auto-pan only if user is not inspecting historical data
+- when user pans/zooms away from live edge, suspend auto-pan and expose "resume live"
+
+## 6.3 Tick density control
+
+- enforce minimum pixel spacing before rendering label
+- deterministic thinning order (drop every Nth by stable index rule)
+- avoid alternating label sets frame-to-frame under minor width changes
 
 ---
 
-## 8) Consistency contract across apps
+## 7) Policy profiles by surface
 
-Markets:
-- high-frequency live charts and depth views use strict anti-jitter defaults.
+Markets (`market-live`):
 
-Townhall:
-- event/proposal timeline charts use stable x-domain and low-frequency updates.
+- `yDomainPolicy: expand-only`
+- `stabilityPolicy: strict`
+- coalescing enabled, outlier guardrail enabled
 
-FAO:
-- treasury/position trend charts use deterministic compact formatting and daily/hourly buckets.
+Townhall (`governance-timeline`):
+
+- low-frequency updates, stable timeline ticks
+- `yDomainPolicy: fixed` or `windowed` depending on metric
+
+FAO (`treasury-trend`):
+
+- hour/day buckets by default
+- deterministic compact formatting for large treasury values
+- responsive stability profile with reduced animation
 
 Cross-app invariants:
-- same input values must produce same formatted outputs
-- same chart policy profile must produce equivalent viewport behavior
+
+- identical values + identical presets produce identical labels
+- identical policy profiles produce equivalent axis/viewport behavior
 
 ---
 
-## 9) Testing and verification strategy
+## 8) Performance + observability requirements
+
+Targets:
+
+- single live update render cycle: aim `< 16ms` on common desktop hardware
+- mobile fallback: reduced marker density + simplified tooltips + lower animation fidelity
+
+Required diagnostics per wrapper:
+
+- render duration
+- points rendered
+- coalesced/dropped update count
+- axis recalculation count
+- policy profile in use
+
+---
+
+## 9) Testing + verification strategy
 
 ## 9.1 Formatting tests
 
-- golden tests for price/percent/token/time outputs
-- locale toggle tests with deterministic baseline snapshots
-- edge values: tiny decimals, very large values, zero/negative handling
+- golden tests for price/percent/token/fiat/compact/time outputs
+- locale regression tests with fixed baseline snapshots
+- edge cases: tiny decimals, huge values, zero, negative, boundary transitions
 
 ## 9.2 Chart behavior tests
 
 - axis stability fixtures under burst updates
-- anti-jitter fixtures with micro-variance streams
-- outlier injection tests
-- user interaction lock tests (zoom/pan with live updates)
+- micro-variance anti-jitter fixtures
+- outlier injection scenarios
+- user interaction lock tests (manual pan/zoom while live stream continues)
 
 ## 9.3 Visual regression
 
-- story snapshots for each wrapper policy profile
-- dark/light theme + mobile breakpoints
+- story snapshots by wrapper + policy profile
+- light/dark theme and mobile breakpoints
 
 ---
 
-## 10) Adoption plan
+## 10) Adoption sequence
 
-Phase 1:
-- build `formatting` package and migrate all number/time format calls in one app canary
-
-Phase 2:
-- introduce `chart-kit` wrappers in Markets first (highest volatility)
-
-Phase 3:
-- migrate Townhall and FAO charts to shared wrappers
-- enforce lint rule preventing direct chart library imports in app feature code
-
-Phase 4:
-- remove legacy duplicated chart helpers (`spotPriceUtils`/ad hoc formatters) once parity reached
+1. Implement `packages/formatting` and migrate formatter calls in one canary surface.
+2. Introduce `packages/chart-kit` wrappers in Markets first (highest volatility).
+3. Migrate Townhall and FAO to shared wrappers and presets.
+4. Add lint guardrail: disallow direct chart-library imports in feature modules.
+5. Remove legacy duplicated chart/format helpers after parity verification.
 
 ---
 
 ## 11) Acceptance mapping
 
-This plan satisfies T627 acceptance by defining:
+This plan satisfies T627 acceptance:
 
-- **Chart abstraction boundaries**: explicit separation of wrapper responsibilities vs app/domain responsibilities.
-- **Numeric/time formatting standards**: precision, determinism, timezone, and context-specific display policy.
-- **Anti-jitter and axis stability requirements**: required mitigations, axis policies, and deterministic viewport behavior.
+- **Chart abstraction boundaries documented**: shared ownership split between wrapper layer and app/domain code is explicit.
+- **Numeric/time formatting standards defined**: canonical formatter families, precision defaults, and deterministic rules are specified.
+- **Anti-jitter and axis stability requirements captured**: mandatory mitigation set and deterministic axis behavior requirements are defined.
