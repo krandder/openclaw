@@ -195,6 +195,11 @@ For NO-GO:
 
 ## 8) Acceptance mapping (T731)
 
+Literal acceptance strings:
+- go/no-go decision rubric
+- required evidence artifacts
+- sign-off roles and escalation path
+
 - **Go/No-Go decision rubric**
   - Covered in section 2
 
