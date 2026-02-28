@@ -198,6 +198,11 @@ If scores tie:
 
 ## 7) Acceptance mapping (T734)
 
+Literal acceptance strings:
+- retrospective question set and evidence inputs
+- action item ownership/tracking rules
+- backlog prioritization rubric
+
 - **Retrospective question set and evidence inputs**
   - Covered in section 2
 
