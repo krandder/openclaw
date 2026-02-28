@@ -1,1 +1,100 @@
 @import "tailwindcss";
+
+/* ─── Dark mode: global palette flip ─────────────────────────
+   Every component gets dark mode automatically — no per-file
+   dark: variants needed. Just use standard Tailwind classes.
+   ─────────────────────────────────────────────────────────── */
+
+.dark { color-scheme: dark; }
+
+/* ── Neutral surfaces ── */
+.dark .bg-white            { background-color: rgb(30 41 59); }
+.dark .bg-white\/95        { background-color: rgb(30 41 59 / 0.95); }
+.dark .bg-slate-50         { background-color: rgb(30 41 59); }
+.dark .bg-slate-100        { background-color: rgb(15 23 42); }
+.dark .bg-slate-200        { background-color: rgb(51 65 85); }
+
+/* ── Neutral borders ── */
+.dark .border-slate-100    { border-color: rgb(51 65 85); }
+.dark .border-slate-200    { border-color: rgb(51 65 85); }
+.dark .border-slate-300    { border-color: rgb(71 85 105); }
+
+/* ── Neutral dividers ── */
+.dark .divide-slate-100 > :not(:last-child) { border-color: rgb(51 65 85); }
+.dark .divide-slate-200 > :not(:last-child) { border-color: rgb(51 65 85); }
+
+/* ── Neutral text ── */
+.dark .text-slate-900      { color: rgb(241 245 249); }
+.dark .text-slate-800      { color: rgb(226 232 240); }
+.dark .text-slate-700      { color: rgb(203 213 225); }
+.dark .text-slate-600      { color: rgb(148 163 184); }
+.dark .text-slate-500      { color: rgb(148 163 184); }
+
+/* ── Hover states ── */
+.dark .hover\:bg-slate-50:hover   { background-color: rgb(51 65 85); }
+.dark .hover\:bg-slate-100:hover  { background-color: rgb(51 65 85); }
+.dark .hover\:text-slate-800:hover { color: rgb(226 232 240); }
+.dark .hover\:text-slate-900:hover { color: rgb(241 245 249); }
+.dark .hover\:text-white:hover     { color: rgb(241 245 249); }
+
+/* ── Blue accent ── */
+.dark .bg-blue-50          { background-color: rgb(23 37 84); }
+.dark .bg-blue-100         { background-color: rgb(30 58 138); }
+.dark .border-blue-200     { border-color: rgb(30 64 175); }
+.dark .border-blue-300     { border-color: rgb(37 99 235); }
+.dark .text-blue-700       { color: rgb(147 197 253); }
+.dark .text-blue-800       { color: rgb(191 219 254); }
+.dark .text-blue-900       { color: rgb(219 234 254); }
+
+/* ── Cyan accent ── */
+.dark .bg-cyan-50          { background-color: rgb(8 51 68); }
+.dark .border-cyan-200     { border-color: rgb(21 94 117); }
+.dark .text-cyan-700       { color: rgb(103 232 249); }
+.dark .text-cyan-900       { color: rgb(207 250 254); }
+
+/* ── Rose accent ── */
+.dark .bg-rose-50          { background-color: rgb(76 5 25); }
+.dark .border-rose-200     { border-color: rgb(159 18 57); }
+.dark .border-rose-300     { border-color: rgb(225 29 72); }
+.dark .text-rose-700       { color: rgb(253 164 175); }
+.dark .text-rose-800       { color: rgb(254 205 211); }
+.dark .text-rose-900       { color: rgb(255 228 230); }
+
+/* ── Emerald accent ── */
+.dark .bg-emerald-50       { background-color: rgb(2 44 34); }
+.dark .bg-emerald-100      { background-color: rgb(6 78 59); }
+.dark .border-emerald-200  { border-color: rgb(6 95 70); }
+.dark .border-emerald-300  { border-color: rgb(5 150 105); }
+.dark .text-emerald-700    { color: rgb(110 231 183); }
+.dark .text-emerald-800    { color: rgb(167 243 208); }
+.dark .text-emerald-900    { color: rgb(209 250 229); }
+
+/* ── Violet accent ── */
+.dark .bg-violet-50        { background-color: rgb(46 16 101); }
+.dark .border-violet-200   { border-color: rgb(91 33 182); }
+.dark .text-violet-700     { color: rgb(196 181 253); }
+.dark .text-violet-900     { color: rgb(237 233 254); }
+
+/* ── Amber accent ── */
+.dark .bg-amber-50         { background-color: rgb(69 26 3); }
+.dark .bg-amber-100        { background-color: rgb(120 53 15); }
+.dark .border-amber-200    { border-color: rgb(146 64 14); }
+.dark .border-amber-300    { border-color: rgb(217 119 6); }
+.dark .text-amber-700      { color: rgb(252 211 77); }
+.dark .text-amber-800      { color: rgb(253 230 138); }
+.dark .text-amber-900      { color: rgb(254 243 199); }
+
+/* ── Indigo accent ── */
+.dark .bg-indigo-50        { background-color: rgb(30 27 75); }
+.dark .border-indigo-200   { border-color: rgb(55 48 163); }
+.dark .text-indigo-700     { color: rgb(165 180 252); }
+
+/* ── Sky accent ── */
+.dark .bg-sky-50           { background-color: rgb(8 47 73); }
+.dark .border-sky-200      { border-color: rgb(7 89 133); }
+.dark .text-sky-600        { color: rgb(56 189 248); }
+.dark .text-sky-700        { color: rgb(125 211 252); }
+
+/* ── Slate accent (badges, active states) ── */
+.dark .border-slate-400    { border-color: rgb(100 116 139); }
+.dark .bg-slate-800        { background-color: rgb(51 65 85); }

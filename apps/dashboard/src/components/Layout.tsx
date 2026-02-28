@@ -30,7 +30,7 @@ export default function Layout() {
   const pageTitle = useMemo(() => titleForPath(location.pathname), [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+    <div className="min-h-screen bg-slate-100 text-slate-900">
       <div className="flex min-h-screen">
         <div
           className={[
@@ -51,19 +51,19 @@ export default function Layout() {
         ) : null}
 
         <div className="flex min-h-screen flex-1 flex-col md:ml-0">
-          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-800/95 md:px-6">
+          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:px-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  className="rounded border border-slate-300 px-2 py-1 text-sm text-slate-700 dark:border-slate-600 dark:text-slate-300 md:hidden"
+                  className="rounded border border-slate-300 px-2 py-1 text-sm text-slate-700 md:hidden"
                   onClick={() => setSidebarOpen((prev) => !prev)}
                 >
                   Menu
                 </button>
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{pageTitle}</h2>
+                <h2 className="text-lg font-semibold text-slate-900">{pageTitle}</h2>
               </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{user ? `Signed in as ${user}` : "Not signed in"}</p>
+              <p className="text-sm text-slate-500">{user ? `Signed in as ${user}` : ""}</p>
             </div>
           </header>
 
