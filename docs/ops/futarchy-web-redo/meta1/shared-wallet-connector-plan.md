@@ -1,282 +1,302 @@
-# WEBREDO-M1-04 — Shared Wallet Connector Package Plan
+# WEBREDO-M1-04 Shared Wallet Connector Package Plan
 
-Date: 2026-02-26  
+Status: Draft for execution  
 Task: T624  
-Parent: T596 (META-1)
+Parent: T596 (META-1)  
+Applies to: `apps/townhall`, `apps/fao`, `apps/markets`, and shared transaction packages
 
-## Objective
+## 1) Goals
 
-Define a shared wallet connector package for all Futarchy web apps that provides:
+Define one shared wallet connector package that provides:
+- deterministic connection/session lifecycle for **MetaMask**, **WalletConnect**, and **Safe**
+- consistent UX state model across all apps for connect, chain-gate, signing, and recovery
+- standardized connector error taxonomy + copy contract
+- capability-aware fallback behavior (connector switch, read-only degrade, Safe-aware restrictions)
 
-- consistent connection UX across Safe, MetaMask, WalletConnect,
-- unified state + error model for connect/sign/submit flows,
-- deterministic chain switching/fallback behavior,
-- Safe-aware transaction and confirmation semantics.
+Non-goals:
+- redesigning wallet SDK internals
+- changing unrelated app UI/auth/theme code
 
----
+Scope guardrail:
+- WEBREDO-M1-04 is docs-only. No dashboard/layout/auth/css changes are in scope.
 
-## 1) Package boundary
+## 2) Package architecture
 
-Target package: `packages/wallet-connector`
+Proposed package: `packages/wallet-connector`
 
-Modules:
+Internal modules:
+- `core/`
+  - connector interfaces
+  - wallet session reducer + state machine
+  - capability model (`supportsSwitchChain`, `supportsSignTypedData`, `safeContextLevel`, etc.)
+- `connectors/`
+  - `metamask.ts`
+  - `walletconnect.ts`
+  - `safe.ts`
+  - each implements one adapter contract and maps native SDK errors -> shared `WalletError`
+- `orchestration/`
+  - connector selection + fallback policy engine
+  - reconnect/session restore policy
+  - signing request coordinator (single in-flight request guarantee)
+- `ux-contract/`
+  - normalized UI state descriptors
+  - message keys/severity and primary/secondary CTAs
+- `telemetry/`
+  - structured wallet lifecycle events
 
-- `src/connectors/`
-  - `metamaskConnector`
-  - `walletConnectConnector`
-  - `safeConnector`
-- `src/state/`
-  - shared state machine and selectors
-- `src/chains/`
-  - supported chain registry + switch/add-chain policy
-- `src/errors/`
-  - normalized wallet/connect/signing error taxonomy
-- `src/ux/`
-  - provider-agnostic message keys and recovery hints
-- `src/testing/`
-  - connector mocks and deterministic fixtures
+Design rule:
+- apps do not call wallet SDKs directly; all wallet actions route through this package.
 
-App rule:
-- app code consumes only package hooks/services (`useWalletSession`, `useWalletActions`, `useSigningFlow`), not raw connector SDK APIs directly.
+## 3) Connector capability model
 
----
-
-## 2) Connector state model (single source of truth)
-
-Top-level states:
-
-- `UNINITIALIZED`
-- `IDLE`
-- `CONNECTING`
-- `CONNECTED`
-- `CHAIN_MISMATCH`
-- `SIGNING`
-- `SIGNATURE_PENDING`
-- `TX_SUBMITTED`
-- `TX_CONFIRMING`
-- `TX_CONFIRMED`
-- `SAFE_PENDING_EXECUTION`
-- `ERROR`
-- `DISCONNECTED`
-
-Core state shape:
-
-- `walletType`: `metamask | walletconnect | safe | unknown`
-- `account`
-- `chainId`
-- `requiredChainId`
-- `sessionId` (walletconnect/safe session trace)
-- `lastAction`: `connect|switch_chain|sign|send_tx|wait_receipt`
-- `txContext`: `{ txHash?, safeTxHash?, step, startedAt }`
-- `error`: normalized envelope
-
-Transition guardrails:
-
-- no tx signing if `CHAIN_MISMATCH`
-- no receipt wait without `txHash` OR `safeTxHash`
-- no duplicate pending connect requests (`CONNECTING` re-entry blocked)
-
----
-
-## 3) Fallback behavior model
-
-## 3.1 Connector fallback order
-
-Default order:
-1. previously successful connector for this device/session
-2. Safe (if embedded/iframe context detects Safe)
-3. MetaMask (if extension detected)
-4. WalletConnect
-
-Notes:
-- fallback only between **connect methods**, not silent auto-signing fallback.
-- explicit user opt-in required when switching connector families.
-
-## 3.2 RPC/provider fallback behavior
-
-- use chain-specific transport fallback list (from shared runtime config)
-- for read-only preflight calls: retries + exponential backoff
-- for signing calls: no automatic replay after user-signature prompts unless idempotency key present
-
-## 3.3 Pending-request fallback
-
-- detect provider pending error (e.g., `-32002`); show recoverable UI state (`request_already_pending`) with CTA to open wallet
-- do not spawn parallel connect/sign requests while pending.
-
----
-
-## 4) Chain mismatch and signing edge cases
-
-## 4.1 Chain mismatch policy
-
-When `currentChainId != requiredChainId`:
-
-1. enter `CHAIN_MISMATCH`
-2. attempt `wallet_switchEthereumChain`
-3. if unknown chain error (4902), attempt `wallet_addEthereumChain`
-4. revalidate network + account + signer
-5. proceed to requested action only after successful revalidation
-
-Failure path:
-- remain in `CHAIN_MISMATCH`
-- expose explicit manual steps + retry action
-
-## 4.2 Signing edge cases (all connectors)
-
-Handled cases:
-
-- user rejection (`4001`) → `USER_REJECTED`
-- request already pending (`-32002`) → `REQUEST_PENDING`
-- malformed params / unsupported method → `SIGN_METHOD_UNSUPPORTED`
-- insufficient funds / gas estimation fail → `INSUFFICIENT_FUNDS` or `SIMULATION_REVERT`
-- nonce / replacement / dropped tx errors → `TX_REPLACED_OR_DROPPED`
-- receipt timeout → `CONFIRMATION_TIMEOUT`
-
-UX requirement:
-- map each error to deterministic message key + retry/recover action, not raw provider text.
-
-## 4.3 Session edge cases
-
-- account changed during flow
-- chain changed during modal open
-- connector disconnect mid-sign
+Each connector reports a capability descriptor at runtime:
+- `connectorType`: `metamask | walletconnect | safe`
+- `accountKind`: `EOA | SMART_ACCOUNT_SAFE | UNKNOWN`
+- `supportsConnect`: boolean
+- `supportsDisconnect`: boolean
+- `supportsSwitchChain`: boolean
+- `supportsAddChain`: boolean
+- `supportsPersonalSign`: boolean
+- `supportsSignTypedData`: boolean
+- `supportsSendTransaction`: boolean
+- `supportsBatchOrMultisigFlow`: boolean
+- `safeContextLevel`: `none | supported | partial | unsupported`
+- `health`: `healthy | degraded | unavailable`
 
 Policy:
-- invalidate active signing context and require explicit user reconfirmation.
+- capability checks gate UX states before prompting signatures.
+- unsupported capabilities fail closed with explicit remediation (never silent no-op).
 
----
+## 4) Canonical connector state model
 
-## 5) Safe-specific constraints
+All apps use one shared, deterministic state model.
 
-Safe differences to model explicitly:
+### 4.1 Session states
 
-- submission may produce `safeTxHash` before onchain `txHash`
-- execution can be delayed pending confirmations/owners
-- receipt waiting must bridge via Safe Transaction Service poll
-- UI state should show `SAFE_PENDING_EXECUTION` distinctly from generic pending
+- `idle` — no connector selected
+- `selecting_connector` — user selecting wallet method
+- `connecting` — connector handshake in progress
+- `connected` — session established, account/chain resolved
+- `reconnecting` — attempting known prior session restore
+- `disconnecting` — explicit disconnect in progress
+- `disconnected` — no active session
+- `read_only` — fallback mode with write disabled
+- `blocked_recoverable` — deterministic issue with clear remediation
+- `blocked_terminal` — hard stop (unsupported policy/safety context)
 
-Safe constraints:
+### 4.2 Write-prerequisite states (nested under connected)
 
-- no assumption that `walletClient.writeContract` implies immediate onchain inclusion
-- timeout policies split:
-  - Safe API indexing timeout
-  - Safe execution timeout
-  - onchain receipt timeout after execution hash exists
+- `needs_supported_chain`
+- `needs_chain_switch`
+- `checking_prereqs`
+- `needs_allowance` (when token approval is relevant)
+- `needs_signature`
+- `signature_pending_wallet`
+- `signature_submitted`
+- `safe_waiting_other_owners`
+- `safe_queue_blocked_by_nonce`
+- `safe_ready_to_execute`
 
-Safe action model:
+Invariant:
+- at most one active wallet prompt (`connect` OR `sign` OR `approve`) at a time.
 
-- `submitSafeTx` -> returns `safeTxHash`
-- `watchSafeStatus` -> emits `pending_confirmations | executable | executed`
-- `waitOnchainReceiptFromSafeExecution` -> standard receipt wait after execution hash
+### 4.3 Transition guards
 
----
+Required guards:
+- cannot enter `needs_signature` when chain is mismatched/unsupported
+- provider `disconnect` transitions immediately to `disconnected` or `reconnecting`
+- account/chain/connector changes invalidate stale prerequisite checks
+- Safe confirmation (`safe_waiting_other_owners`) is not execution success
 
-## 6) Unified error taxonomy
+## 5) Fallback behavior
 
-Connector-level normalized error codes:
+### 5.1 Connector selection order
 
-- `WALLET_NOT_FOUND`
-- `CONNECT_REJECTED`
-- `REQUEST_PENDING`
-- `CHAIN_MISMATCH`
-- `CHAIN_SWITCH_FAILED`
-- `SIGN_REJECTED`
-- `SIGN_METHOD_UNSUPPORTED`
-- `RPC_UNAVAILABLE`
-- `SAFE_TX_PENDING`
-- `SAFE_INDEXING_TIMEOUT`
-- `CONFIRMATION_TIMEOUT`
-- `UNKNOWN_PROVIDER_ERROR`
+Default ordering:
+1. last successful connector (if healthy)
+2. MetaMask (browser-injected)
+3. WalletConnect
+4. Safe (when in Safe App context)
 
-Each error includes:
-- `walletType`, `chainId`, `action`, `rawCode`, `rawMessage`, `recoverability`
+Rules:
+- after explicit user rejection, do not auto-connect to a different connector.
+- connector switching must be user-initiated.
 
----
+### 5.2 Runtime fallback policy
 
-## 7) API surface for consumers
+Fallback levels:
+1. **same-connector retry** for transient transport/session errors (bounded retries)
+2. **connector switch suggestion** (`Try WalletConnect`, `Open MetaMask`, `Continue in Safe`)
+3. **read-only degrade** when no safe write path is available
+4. **blocked_terminal** for unsupported or policy-hard-stop conditions
 
-- `useWalletSession()`
-  - returns account, walletType, chainId, requiredChainId, state, error
-- `useWalletActions()`
-  - `connect(preferred?)`
-  - `disconnect()`
-  - `switchChain(chainId)`
-- `useSigningFlow()`
-  - `signMessage(...)`
-  - `signTypedData(...)`
-  - `sendTransaction(...)`
-  - `writeContract(...)`
-  - emits standardized progress states including Safe-specific stages
+Critical Safe rule:
+- never fallback from Safe write path to EOA write path silently.
 
----
+### 5.3 Read-only fallback contract
 
-## 8) Test matrix (required)
+On `read_only`:
+- preserve known account + chain context
+- allow quote/simulation/read operations
+- disable all write CTAs
+- expose one deterministic remediation action (`Reconnect wallet`, `Switch chain`, `Open Safe`, `Choose another connector`)
 
-## 8.1 Connector compatibility matrix
+## 6) Chain mismatch handling
 
-- MetaMask (desktop extension)
-- WalletConnect (mobile wallet pairing)
-- Safe App context
+### 6.1 Reason codes
 
-Across chains:
-- Gnosis (primary)
-- Mainnet (where supported)
-- testnet/sandbox chain used by QA
+- `CHAIN_UNSUPPORTED_GLOBAL`
+- `CHAIN_UNSUPPORTED_BY_CONNECTOR`
+- `CHAIN_MISMATCH_ROUTE_CONTEXT`
+- `SWITCH_CHAIN_REJECTED`
+- `SWITCH_CHAIN_FAILED`
+- `SWITCH_CHAIN_TIMED_OUT`
+- `SWITCH_CHAIN_NOT_SUPPORTED`
 
-## 8.2 Scenario matrix
+### 6.2 Required behavior
 
-Connection:
-- first connect success
-- connect reject
-- pending connect request
-- reconnect previous session
+- detect mismatch before any approval/sign prompt
+- block write flow and show current + required chain
+- offer `Switch network` when supported; else manual switch guidance
+- on successful switch: mandatory transition to `checking_prereqs`
+- on rejection/failure: return to actionable state with explicit “no funds changed” copy
 
-Chain handling:
-- matching chain
-- switch success
-- add-chain then switch
-- switch reject
+Safety rules:
+- no automatic chain switch without explicit user action
+- if chain changes during pending signature, cancel in-flight request and revalidate
 
-Signing:
-- message sign success/reject
-- tx sign success/reject
-- gas estimation failure
-- replacement/dropped tx path
+## 7) Signing edge cases + recovery
 
-Safe-specific:
-- safeTxHash returned, not yet indexed
-- indexed but awaiting owner confirmations
-- executed with onchain receipt success
-- safe API timeout path
-- execution timeout path
+### 7.1 Edge-case taxonomy
 
-## 8.3 Deterministic fixtures
+- `SIGN_REJECTED_BY_USER`
+- `SIGN_REQUEST_EXPIRED`
+- `SIGN_AMBIGUOUS_NO_HASH`
+- `SIGN_PROVIDER_DISCONNECTED`
+- `SIGN_CHAIN_CHANGED_MID_REQUEST`
+- `SIGN_ACCOUNT_CHANGED_MID_REQUEST`
+- `SIGN_DUPLICATE_REQUEST_BLOCKED`
+- `TX_REPLACED`
+- `TX_DROPPED`
+- `TX_TIMEOUT`
 
-- mock provider responses for known error codes (`4001`, `4902`, `-32002`)
-- Safe API fixture states progression
-- synthetic latency + timeout fixtures for retry policy tests
+### 7.2 Signing contract
 
----
+- only one sign request active per connector session
+- no automatic sign-prompt reopen after rejection
+- ambiguous outcomes move to `blocked_recoverable` with `Check wallet activity` guidance
+- account/chain drift during signing invalidates request and resets to prerequisite checks
+- once tx hash exists, hand off to shared tx lifecycle engine (`submitted -> included -> reconciled`)
 
-## 9) Adoption strategy
+### 7.3 UX copy minimums
 
-Phase 1:
-- replace existing app-level `useMetaMask` and connector wrappers with package hooks in one app (canary)
+- rejection: `Signature canceled. No on-chain change was made.`
+- chain/account drift: `Wallet context changed. Re-checking requirements before retry.`
+- ambiguous state: `We could not confirm whether the wallet submitted this request. Check wallet activity, then retry.`
 
-Phase 2:
-- migrate `interface` and `futarchy-web` to shared package
-- remove direct wagmi/provider custom branching from app code
+## 8) Safe-specific constraints
 
-Phase 3:
-- enforce lint rule: no raw `window.ethereum` usage outside package
-- enforce standardized error-to-copy mapping via package exports
+Safe connector path must comply with META-4 Safe compatibility contracts.
 
----
+### 8.1 Safe constraints
 
-## 10) Acceptance mapping
+- Safe context classification required before enabling write CTA:
+  - `SAFE_CONTEXT_SUPPORTED`
+  - `SAFE_CONTEXT_PARTIAL`
+  - `SAFE_CONTEXT_UNSUPPORTED`
+- confirmation is authorization progress, not execution finality
+- nonce queue semantics must be surfaced when execution is blocked
+- write flow requires threshold, owners metadata, and Safe nonce
+- unknown threshold/nonce/service health must degrade to `read_only` or `blocked_recoverable`
 
-This plan satisfies T624 acceptance by including:
+### 8.2 Safe reason codes
 
-- **Connector state model + fallback behavior**: explicit state machine and connector/provider fallback policies.
-- **Chain mismatch + signing edge cases**: switch/add-chain flow and detailed signing/session error handling.
-- **Safe constraints + test matrix**: Safe-specific state/timeout semantics and scenario coverage matrix.
+- `SAFE_UNSUPPORTED_CHAIN`
+- `SAFE_METADATA_UNAVAILABLE`
+- `SAFE_THRESHOLD_UNKNOWN`
+- `SAFE_NONCE_UNKNOWN`
+- `SAFE_QUEUE_BLOCKED`
+- `SAFE_TX_SERVICE_UNREACHABLE`
+- `SAFE_TX_REPLACED`
+- `SAFE_TX_CANCELLED`
+
+### 8.3 Safe fallback behavior
+
+- supported Safe: propose/confirm -> threshold tracking -> execute flow
+- partial Safe: disable writes and provide deterministic remediation (`Open Safe App`, `Refresh Safe metadata`, `Switch to supported chain`)
+- unsupported Safe: explicit `blocked` or `read_only`; no silent EOA execution fallback
+
+## 9) Shared wallet error taxonomy
+
+Normalized `WalletError` shape:
+- `code` (stable machine code)
+- `category`: `connect | session | chain | signature | transaction | safe | policy | unknown`
+- `severity`: `info | warning | critical_confirm | critical_block`
+- `retryable`: boolean
+- `connectorType`
+- `account`
+- `chainId`
+- `raw` (provider metadata)
+
+All connectors must map native SDK/provider errors into this structure.
+
+## 10) Test matrix
+
+### 10.1 Cross-connector baseline
+
+- connect success/failure/reject per connector
+- reconnect restore success/failure
+- disconnect during idle and in-flight flow
+- account change and chain change invalidation
+- duplicate sign-request prevention
+- read-only fallback entry/exit
+
+### 10.2 Chain mismatch matrix
+
+- mismatch detected before sign/approve
+- switch-chain success path
+- switch rejected path
+- switch unsupported/manual fallback path
+- chain change during pending sign path
+
+### 10.3 Signing matrix
+
+- user rejects signature
+- provider timeout/expired prompt
+- ambiguous no-hash outcome
+- tx submitted -> lifecycle handoff
+- tx replaced/dropped/timeout recovery
+
+### 10.4 Safe-specific matrix
+
+- Safe supported happy path: confirm -> wait owners -> execute -> reconcile
+- threshold not reached state + CTA
+- queue blocked by nonce with blocking nonce surfaced
+- Safe metadata unavailable (partial mode)
+- Safe unsupported chain (blocked/read-only)
+- Safe tx replaced/cancelled path
+- execution by another owner (remote update invalidates stale CTA)
+
+### 10.5 Error-normalization contract tests
+
+- native provider errors map to deterministic `WalletError.code`
+- all `critical_block` errors include explicit remediation action
+- snapshot checks for key chain/sign/Safe message mappings
+
+## 11) Rollout plan
+
+1. Implement connector interfaces + capability descriptors.
+2. Implement MetaMask, WalletConnect, Safe adapters with error normalization.
+3. Implement shared reducer + fallback policy engine.
+4. Integrate into one pilot app (`apps/markets`) behind feature flag.
+5. Run matrix in CI + staging and compare telemetry with baseline.
+6. Roll out to `apps/townhall` and `apps/fao`; remove app-local wallet branching.
+
+## 12) Acceptance mapping (T624)
+
+- connector state model + fallback behavior: **Sections 4 and 5**
+- chain mismatch + signing edge cases: **Sections 6 and 7**
+- Safe-specific constraints + explicit test matrix: **Sections 8 and 10**
+
+Deliverable path:
+- `docs/ops/futarchy-web-redo/meta1/shared-wallet-connector-plan.md`
