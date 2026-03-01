@@ -1,8 +1,6 @@
 # WEBREDO-M2-07 Bond/Bid Placement UX Spec (Yes/No) with Pre-Submit Simulation
 
 Status: Execution-ready draft  
-Date: 2026-03-01  
-Task: T645  
 Owner: META-2 market participation UX  
 Scope: `apps/townhall` Yes/No bond and bid placement flow (entry panel, simulation, submit, reconciliation)
 
@@ -26,7 +24,7 @@ A participant should be able to:
 
 ## 3) Placement panel UX requirements
 
-### 3.1 Panel structure (required)
+## 3.1 Panel structure (required)
 
 The placement panel must include:
 1. **Side selector**: `Yes` / `No` (single-select, explicit active state).
@@ -49,14 +47,14 @@ The placement panel must include:
    - disabled reason text,
    - preflight checklist status.
 
-### 3.2 Defaults and persistence
+## 3.2 Defaults and persistence
 
 - Side defaults to last explicit user choice **per market**.
 - Action defaults to product-configured recommendation; preserve user override per market.
 - Slippage defaults to policy baseline (e.g., 50 bps) and persists per wallet + device.
 - Amount resets when side/action changes unless user confirms carry-over.
 
-### 3.3 Submit gating checks
+## 3.3 Submit gating checks
 
 Submit remains disabled unless all pass:
 - wallet connected,
@@ -69,9 +67,25 @@ Submit remains disabled unless all pass:
 
 Disabled state must always render plain-text reason.
 
+## 3.4 Yes/No × Bond/Bid parity requirements
+
+The same interaction contract applies to all four placement modes:
+- `Yes + Bond`
+- `No + Bond`
+- `Yes + Bid`
+- `No + Bid`
+
+Parity requirements:
+- same simulation freshness rules,
+- same risk severity model and submit gates,
+- same post-submit state machine and reconciliation logic,
+- side/action-specific labels in all user-facing copy (no generic "position" wording in final confirmation views).
+
+Any side/action-specific policy differences (fees, min size, liquidity floor, or eligibility) must be surfaced in-panel before submit and included in simulation metadata.
+
 ## 4) Pre-submit simulation
 
-### 4.1 Trigger policy
+## 4.1 Trigger policy
 
 Simulation runs on:
 - side/action/amount/slippage change (debounced),
@@ -80,7 +94,7 @@ Simulation runs on:
 - explicit `Refresh simulation`,
 - immediate pre-submit validation (authoritative re-sim).
 
-### 4.2 Freshness policy
+## 4.2 Freshness policy
 
 Simulation is stale when:
 - market snapshot/version changes,
@@ -89,7 +103,7 @@ Simulation is stale when:
 
 If stale at submit time, rerun simulation before opening wallet signature.
 
-### 4.3 Required simulation request fields
+## 4.3 Required simulation request fields
 
 Minimum request payload:
 - identity/context:
@@ -110,7 +124,7 @@ Minimum request payload:
   - gas assumptions (base fee, priority fee, quote currency),
   - timestamp.
 
-### 4.4 Required simulation response fields
+## 4.4 Required simulation response fields
 
 Simulation response must include:
 - metadata:
@@ -136,7 +150,7 @@ Simulation response must include:
   - assumption flags,
   - `approximateModelUsed` boolean.
 
-### 4.5 Pre-submit simulation reconciliation rule
+## 4.5 Pre-submit simulation reconciliation rule
 
 The preview simulation and pre-submit authoritative simulation must share `intentHash`.
 
@@ -145,9 +159,26 @@ If pre-submit result differs materially from preview (threshold policy-configure
 2. show old vs new expected/worst-case values,
 3. require explicit user reconfirmation before signature.
 
+Default material-change thresholds (configurable per deployment):
+- `expectedOutput` delta > `0.50%` (absolute),
+- `worstCaseOutputAtMaxSlippage` delta > `1.00%` (absolute),
+- `priceImpactBps` increase > `25 bps`,
+- `totalEstimatedCost` increase > `20%`.
+
+When thresholds are not crossed, the UI may continue without interstitial but must keep the latest pre-submit simulation values.
+
+## 4.6 Simulation data integrity requirements
+
+To prevent ambiguous previews, simulation payloads must satisfy:
+- all numeric fields include canonical units/decimals in schema (token units vs display units are explicit),
+- fee/gas estimates include `confidence` or `estimateClass` (`low|medium|high`),
+- each response carries `sourceSnapshots` (liquidity snapshot id, oracle round id if used, and quote timestamp),
+- unknown or omitted fields are represented with explicit null + reason code, never silently dropped,
+- simulation errors are typed (`market_data_unavailable`, `policy_reject`, `insufficient_balance`, `internal_error`) so UI can render deterministic guidance.
+
 ## 5) Slippage, impact, and risk communication
 
-### 5.1 Terminology contract (must remain distinct)
+## 5.1 Terminology contract (must remain distinct)
 
 - **Slippage**: movement between quoted/simulated outcome and actual execution.
 - **Price impact**: movement caused by this order consuming depth/liquidity.
@@ -155,7 +186,7 @@ If pre-submit result differs materially from preview (threshold policy-configure
 
 Do not merge these into one unlabeled number.
 
-### 5.2 Severity model
+## 5.2 Severity model
 
 Risk entries use one severity:
 - `info`: advisory only.
@@ -163,7 +194,7 @@ Risk entries use one severity:
 - `critical_confirm`: high risk; extra acknowledgement required.
 - `critical_block`: submit blocked.
 
-### 5.3 Required warning codes
+## 5.3 Required warning codes
 
 Minimum required code set:
 - `LOW_LIQUIDITY`
@@ -180,12 +211,17 @@ Each warning must contain:
 - why it matters,
 - concrete mitigation suggestion.
 
-### 5.4 Submit-time communication requirements
+## 5.4 Submit-time communication requirements
 
 Immediately above CTA, show:
 - expected outcome,
 - worst-case at user slippage tolerance,
 - top one or two active risk items.
+
+Display contract for execution values:
+- show token-denominated values as canonical source of truth,
+- show fiat conversion as secondary hint when available,
+- if fiat is unavailable, render explicit fallback copy (`Fiat estimate unavailable`) rather than hiding the row.
 
 If any `critical_confirm` is present:
 - require explicit checkbox,
@@ -193,7 +229,7 @@ If any `critical_confirm` is present:
 
 ## 6) Submission + post-submit reconciliation
 
-### 6.1 Required submission state machine
+## 6.1 Required submission state machine
 
 Placement state machine must expose:
 - `idle`
@@ -213,7 +249,19 @@ Placement state machine must expose:
 
 Success must not be declared at signature capture. Success requires chain confirmation + indexed reconciliation.
 
-### 6.2 Reconciliation comparison contract
+### 6.1.1 State UX contract (required)
+
+For each post-submit state, UI must define copy + actionability:
+- `pending_onchain`: show tx hash + explorer link; allow "speed up/cancel" if wallet supports replacement.
+- `confirmed_onchain`: lock duplicate submit; show "waiting for indexer" progress.
+- `indexing_pending`: show expected delay window and last index heartbeat age.
+- `reconciled`: show final filled output, avg price, and position delta as authoritative.
+- `reconciliation_warning`: show variance summary with threshold crossed and a "view details" action.
+- `reconciliation_mismatch`: show support diagnostics and retry action; keep duplicate-submit locked by default.
+- `failed_retriable`: allow retry with same idempotency key when outcome unknown.
+- `failed_terminal`: show terminal reason and clear next step (edit inputs or exit).
+
+## 6.2 Reconciliation comparison contract
 
 After confirmation, compare:
 - original intent (`intentHash`, `simulationId`, side/action/amount/protections),
@@ -228,7 +276,7 @@ Derived reconciliation fields:
 - `fillDelta`,
 - `statusReasonCode`.
 
-### 6.3 Reconciliation outcome definitions
+## 6.3 Reconciliation outcome definitions
 
 - `reconciled`: completed and within tolerance.
 - `reconciliation_warning`: completed but outside soft threshold; explain variance.
@@ -241,7 +289,7 @@ For mismatch, UI must show:
 - copyable diagnostic payload,
 - no duplicate-submit prompt until mismatch is resolved or terminally explained.
 
-### 6.4 Uncertain/edge outcomes
+## 6.4 Uncertain/edge outcomes
 
 Must explicitly support:
 - partial fill + residual unfilled amount,
@@ -249,6 +297,11 @@ Must explicitly support:
 - replaced tx/nonce conflict,
 - reverted tx after optimistic pending state,
 - dropped transaction rebroadcast failure.
+
+Indexer-delay escalation policy:
+- while below `indexingSoftTimeoutMs` (default 120s), remain in `indexing_pending` with heartbeat messaging,
+- once above soft timeout, transition to `reconciliation_warning` with reason `INDEXER_DELAYED`,
+- once above `indexingHardTimeoutMs` (default 600s), surface `reconciliation_mismatch` with retry + diagnostics affordances.
 
 Each maps to explicit user-facing copy + next action.
 
@@ -294,7 +347,24 @@ Required dimensions:
 - **Post-submit reconciliation states**
   - Satisfied by section 6 (state machine, outcome definitions, mismatch handling, uncertain outcomes).
 
-## 11) Out of scope
+## 11) QA acceptance checklist (release gate)
+
+The flow is not release-ready unless all checks pass in staging for each mode (`Yes/No × Bond/Bid`):
+
+1. **Simulation data requirements**
+   - request includes required identity + intent + protection fields (section 4.3),
+   - response includes required execution/quality/cost/risk/diagnostics fields (section 4.4),
+   - stale/invalid simulations block submit with deterministic reason text.
+2. **Slippage/impact/risk communication**
+   - UI simultaneously displays expected outcome, worst-case outcome, and explicit price-impact metric,
+   - warning cards render severity, why-it-matters text, and mitigation,
+   - `critical_confirm` requires acknowledgement; `critical_block` prevents submit.
+3. **Post-submit reconciliation states**
+   - state transitions are observable through `pending_onchain -> confirmed_onchain -> indexing_pending -> reconciled|reconciliation_warning|reconciliation_mismatch`,
+   - reconciliation views show expected vs actual deltas,
+   - mismatch path exposes retry + diagnostics without permitting duplicate order placement.
+
+## 12) Out of scope
 
 - AMM curve/matching solver internals,
 - visual token/component-level UI implementation,
