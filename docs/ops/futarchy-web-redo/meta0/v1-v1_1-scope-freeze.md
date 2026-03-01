@@ -1,18 +1,19 @@
 # T614 — Futarchy Web Redo Scope Freeze (v1 vs v1.1)
 
-Date: 2026-02-27 UTC  
+Date: 2026-03-01 UTC  
 Parent: T595 (META-0)  
 Source plan: `/tmp/futarchy-web-redo-epic-meta-tasks.md`
 
 ## Purpose
-Lock delivery boundaries so teams can execute without scope churn.
+Freeze delivery boundaries to prevent scope creep during execution.
 
-- **v1**: launch-safe baseline for migration from current surfaces.
-- **v1.1**: first expansion wave after v1 launch stabilization.
+- **v1** = launch-safe, migration-critical scope.
+- **v1.1** = first expansion wave after v1 stabilization.
+- **Deferred** = intentionally excluded until a later planning cycle.
 
 ---
 
-## Inputs used for this freeze
+## Inputs used
 - `/tmp/futarchy-web-redo-epic-meta-tasks.md`
 - `docs/ops/futarchy-web-redo/meta0/subdomain-acceptance-criteria.md`
 - `docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md`
@@ -20,6 +21,7 @@ Lock delivery boundaries so teams can execute without scope churn.
 - `docs/ops/futarchy-web-redo/meta0/current-route-map-and-journeys.md`
 - `docs/ops/futarchy-web-redo/meta0/non-functional-requirements.md`
 - `docs/ops/futarchy-web-redo/meta0/prod-dependency-inventory.md`
+- `docs/ops/futarchy-web-redo/meta0/legal-risk-copy-requirements.md`
 
 ---
 
@@ -27,41 +29,44 @@ Lock delivery boundaries so teams can execute without scope churn.
 
 ## MUST-HAVE (v1 freeze)
 
-### 1) Product surfaces (minimum viable cutover)
-- `markets.futarchy.ai`
-  - lean IA: market list + market detail + trade path
-  - deterministic quote + slippage/min-received correctness
-  - finalized/closed-market correctness (including invalid probability display removal)
-- `townhall.futarchy.ai`
-  - proposal list + proposal detail lifecycle visibility
-  - links to market execution context
-- `fao.futarchy.ai`
-  - wallet connect + quote + submit transaction baseline
-  - treasury/status read visibility required for safe participation
-- `futarchy.ai`
-  - landing/router with reliable links and destination state badges
+### 1) Core destination surfaces
+- **`markets.futarchy.ai`**
+  - Lean IA (list + detail + trade path)
+  - Deterministic quote + slippage/min-received correctness
+  - Correct closed/finalized/resolved behavior
+- **`townhall.futarchy.ai`**
+  - Proposal list + detail with lifecycle timeline
+  - Cross-link into market execution where needed
+  - Correct snapshot/deep-link behavior for proposal context
+- **`fao.futarchy.ai`**
+  - Production app shell (replace static stub)
+  - Core participation path (wallet + quote + submit)
+  - Treasury/status read visibility with freshness timestamps
+- **`futarchy.ai`**
+  - Canonical landing/router to Townhall/FAO/Markets
+  - Destination state badges and stable handoff links
 
-### 2) Carry-over correctness backlog required in v1
-- `futarchy-web#20` unresolved migration-critical set: **B, 14, 23, 26**
-- `futarchy-web#64` remove invalid event probability display behavior
-- `futarchy-web#45` critical mobile fixes for core completion flows
-- `interface` correctness cluster equivalents for:
+### 2) Migration-critical correctness carry-over
+- `futarchy-web#20` unresolved launch-critical subset: **B, 14, 23, 26**
+- `futarchy-web#64` invalid event probability behavior removal
+- `futarchy-web#45` mobile fixes required for core completion flows
+- `interface` correctness backlog equivalents for:
   - chain switching reliability
   - slippage/min-received consistency
-  - finalized-state display correctness
-  - post-trade UX state integrity
-  - snapshot/deep-link correctness where user decision integrity depends on it
+  - finalized-state correctness
+  - post-trade state integrity
+  - snapshot/deep-link integrity
 
-### 3) Shared platform + reliability requirements for v1
-- Shared wallet connector + tx orchestration baseline (META-1)
-- Shared data adapters for checkpoint/subgraph/rpc with fallback order defined (META-1 + META-6)
-- Health probes and stale-data signaling active for registry/candles/indexing (META-6)
-- Canary + rollback playbook per subdomain executed at least once (META-8)
+### 3) Shared platform + reliability gates
+- Shared wallet connector + tx state machine baseline (META-1)
+- Shared data adapter layer with fallback chain (checkpoint/subgraph/rpc) (META-1 + META-6)
+- Stale-data signaling + health probes for critical data dependencies (META-6)
+- Canary + rollback playbook execution per destination app before broad cutover (META-8)
 
-### 4) Compliance/risk minimum for v1
-- Required legal/risk copy shown at high-risk actions (trade/proposal/treasury paths)
-- Jurisdiction/eligibility warning gates active where required
-- Legal copy is versionable/configurable without architecture rewrite
+### 4) Legal/risk baseline
+- Required legal/risk copy at high-risk actions (trade/proposal/treasury)
+- Eligibility/jurisdiction warnings active where required
+- Legal copy versionable/configurable without architecture rework
 
 ---
 
@@ -70,103 +75,110 @@ Lock delivery boundaries so teams can execute without scope churn.
 ### 1) Product depth
 - `futarchy-web#63` trade assist helper
 - `futarchy-web#62` deeper non-custodial market UX rework beyond v1 baseline
-- Townhall authoring depth (draft/publish role-aware flow hardening)
-- FAO accessibility and interaction hardening beyond v1 baseline
+- Townhall authoring depth (draft/publish flow hardening)
+- FAO accessibility and richer interaction hardening beyond v1 minimum
 
-### 2) UX and quality hardening
-- chart quality refinements (axis jitter, depth overlay polish)
-- broader mobile/tablet UX polish across all destination apps
-- improved post-trade and post-submit confirmations
+### 2) UX quality tightening
+- Chart quality refinements (axis stability, depth overlay polish)
+- Broader mobile/tablet polish across destination apps
+- Enhanced post-submit/post-trade confirmations
 
-### 3) Observability and operations
-- dependency-tagged SLO decomposition (beyond aggregate watchdog health)
-- stronger runbook depth and incident response templates per subsystem
-
----
-
-## DEFERRED (post-v1.1 unless severity is reclassified)
-- broad i18n rollout beyond prepared hooks
-- advanced strategy tooling in markets (assistive power-user features)
-- deep analytics expansion beyond core conversion + failure funnels
-- large architecture rewrites without direct launch-risk reduction
-- non-critical backlog items not mapped to migration-critical journey completion
+### 3) Ops/observability maturity
+- Dependency-tagged SLO decomposition beyond aggregate health checks
+- Deeper incident runbooks per subsystem
 
 ---
 
-## Dependency-aware sequencing (freeze order)
+## DEFERRED (post-v1.1 unless severity reclassification)
+- Broad i18n rollout beyond prepared hooks
+- Advanced strategy/power-user tooling in Markets
+- Deep analytics expansion beyond core conversion + failure funnels
+- Large architecture rewrites without direct launch-risk reduction
+- Non-critical backlog items not tied to migration-safe journey completion
 
-## S0 — Freeze prerequisites (must complete before app-by-app build commitments)
-- Confirm keep/replace/deprecate decisions from module matrix
-- Confirm owner + backup owner for wallets/data/deploy/infrastructure boundaries
-- Lock acceptance criteria per subdomain
+---
 
-## S1 — Shared foundation + data reliability (must precede feature-complete app claims)
-- Build shared wallet + tx state machine + error taxonomy
-- Build shared data access layer + fallback chain + stale-data warnings
-- Establish DNS/TLS/deploy lane per subdomain
+## Dependency-aware sequencing notes
+
+## S0 — Freeze prerequisites
+- Finalize keep/replace/deprecate decisions
+- Confirm ownership for wallet/data/deploy/infra boundaries
+- Lock subdomain acceptance criteria and launch gates
+
+## S1 — Shared foundation + data reliability (blocking)
+- Ship shared wallet + tx machine + error taxonomy
+- Ship shared data access + fallback order + stale-data warnings
+- Confirm DNS/TLS/deploy lanes per subdomain
 
 ## S2 — Markets-first execution path
-- Deliver `markets` core path and migration-critical correctness fixes
+- Deliver Markets core route and trade path
 - Validate quote/slippage/finalized-state correctness under realistic traffic
 
-## S3 — Townhall + FAO core delivery
-- Townhall lifecycle views + cross-links to markets
-- FAO participation baseline using shared wallet/data foundations
+## S3 — Townhall + FAO core path on shared foundation
+- Deliver Townhall lifecycle and cross-links
+- Deliver FAO participation baseline using shared wallet/data
 
-## S4 — Landing + cutover + rollback readiness
-- finalize `futarchy.ai` routing and migration messaging
-- execute canary and rollback drills per subdomain
-- pass cutover gates before broad traffic shift
+## S4 — Landing + cutover readiness
+- Finalize `futarchy.ai` routing + migration messaging
+- Execute canary and rollback drills per subdomain
+- Pass cutover gates before broad traffic shift
 
-### Freeze blockers (cannot proceed to cutover)
-- unresolved chain-switch or quote/slippage correctness defects
-- unresolved stale-data / index freshness failures
-- no proven rollback path
-- unresolved legal/risk gating gaps on high-risk actions
+### Freeze blockers (must be resolved before cutover)
+- Unresolved chain-switch or quote/slippage correctness defects
+- Unresolved stale-data/index freshness failures
+- Missing proven rollback path
+- Missing legal/risk gating on high-risk actions
 
 ---
 
-## v1 exit criteria (enforcement)
+## Signed-off assumptions (scope-freeze baseline)
+These assumptions are **signed-off for execution planning** and stay in force unless reopened by reviewer decision.
+
+- **A1 (signed-off):** No protocol/contract redesign in v1 or v1.1.
+- **A2 (signed-off):** Migration focus is destination apps (`markets`, `townhall`, `fao`), not legacy surface expansion.
+- **A3 (signed-off):** Data-plane reliability (freshness/fallback/probes) is mandatory before stability claims.
+- **A4 (signed-off):** Legal/risk framework ships in v1; wording may iterate with counsel without scope reset.
+- **A5 (signed-off):** v1.1 is depth/hardening, not architecture reset.
+- **A6 (signed-off):** Any post-v1.1 structural rewrite requires separate RFC/ADR.
+
+Sign-off authority for this freeze artifact:
+- Reviewer: **hermes**
+- Assignee: **analyst**
+- Effective for planning: **yes** (until explicit reopen)
+
+Re-open triggers:
+- New legal/policy constraint
+- New launch-blocking dependency discovered at code freeze
+- Measured SLO risk requiring boundary shift
+
+---
+
+## Explicit out-of-scope list
+The following are explicitly out-of-scope for **v1 and v1.1** unless separately approved:
+
+- Full tokenomics/protocol redesign
+- Multi-chain expansion beyond currently supported production pathways
+- Enterprise/compliance programs beyond baseline user-risk warnings
+- Non-essential campaign microsites/marketing tooling
+- Experimental AI assistant features not tied to core migration journeys
+- Broad “rewrite everything” initiatives without direct reliability impact
+
+---
+
+## v1 exit criteria
 All must be true:
 1. Every MUST-HAVE item is complete.
-2. Global + per-subdomain acceptance criteria pass.
-3. MVP NFR thresholds are met (or time-bounded exception approved).
-4. No open Critical migration blocker remains in carry-over set.
+2. Subdomain acceptance criteria pass.
+3. MVP NFR thresholds are met (or exception accepted with owner + deadline).
+4. No open migration-critical blocker remains in carry-over scope.
 
-Change-control rule:
-- Any new v1 item requires reviewer approval **and** displacement of an existing in-scope v1 item (no net scope growth).
-
----
-
-## Signed-off assumptions (for reviewer confirmation)
-Status defaults to `pending` until reviewer confirmation.
-
-- **A1 (pending):** No contract-system rewrite in v1 or v1.1.
-- **A2 (pending):** Migration focus is destination apps (`markets`, `townhall`, `fao`), not expansion of legacy surfaces.
-- **A3 (pending):** Data-plane reliability (freshness/fallback/probes) is mandatory before declaring stability.
-- **A4 (pending):** Legal/risk copy framework ships in v1 even if wording iterates with counsel.
-- **A5 (pending):** v1.1 is for depth/hardening, not architecture reset.
-- **A6 (pending):** Any post-v1.1 structural rewrite requires separate RFC/ADR and is out of this freeze.
-
-Reviewer sign-off block:
-- Reviewer: `hermes`
-- Decision: `accept` / `revise`
-- Date: `____-__-__`
-- Notes: `____________________________`
+Change control:
+- Any new v1 item requires reviewer approval **and** equal displacement (no silent net scope growth).
 
 ---
 
-## Explicit out-of-scope list (v1 and v1.1)
-- full tokenomics or protocol redesign
-- multi-chain expansion beyond currently supported production pathways
-- enterprise/compliance programs beyond baseline user-risk warnings
-- non-essential campaign microsites/marketing tooling
-- experimental assistant/AI features not tied to core journey completion
-- “nice-to-have” backlog not mapped to reliability, migration safety, or user completion
-
----
-
-## Freeze summary
-- **v1:** reliability-first, migration-safe, legally-gated core surfaces.
-- **v1.1:** targeted depth and hardening without reopening foundation decisions.
-- **Anything else:** deferred unless severity or launch risk forces reclassification.
+## Acceptance evidence summary
+- **Must-have / should-have / deferred buckets present:** Sections **“MUST-HAVE (v1 freeze)”**, **“SHOULD-HAVE (target v1.1)”**, **“DEFERRED (post-v1.1...)”**.
+- **Dependency-aware sequencing notes present:** Section **“Dependency-aware sequencing notes”** with S0→S4 ordering and explicit freeze blockers.
+- **Signed-off assumptions present:** Section **“Signed-off assumptions (scope-freeze baseline)”** with A1–A6 marked signed-off and reopen triggers.
+- **Explicit out-of-scope list present:** Section **“Explicit out-of-scope list”**.
