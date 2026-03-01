@@ -1,6 +1,6 @@
 # T612 — Non-Functional Requirements Baseline (META-0)
 
-Date: 2026-02-26 UTC  
+Date: 2026-03-01 UTC  
 Parent: T595  
 Source plan: `/tmp/futarchy-web-redo-epic-meta-tasks.md`
 
@@ -221,6 +221,38 @@ SLOs:
 - trade funnel completion >= **98.5%**
 - duplicate approval prompt ratio < **0.5%**
 
+## 3.5 Per-surface measurement cadence and alert windows
+
+To keep per-surface SLO/SLI reporting comparable:
+- Evaluation window: **rolling 30 days** for SLO compliance.
+- Alert windows:
+  - fast burn: **1h**
+  - slow burn: **24h**
+- Data resolution:
+  - probe/event collection every **60s** where technically feasible
+  - SLI aggregation every **5m** for dashboards
+
+Per-surface measurement contract:
+- `futarchy.ai`
+  - Probe: 60s HTTP/TLS synthetic
+  - UX telemetry: page-view + LCP RUM samples
+  - Alert trigger: availability below 99.9% projected monthly burn
+
+- `townhall.futarchy.ai`
+  - Probe: 60s uptime + proposal list/detail synthetic reads
+  - Consistency check: lifecycle state matrix validation every 5m
+  - Alert trigger: API success <99.0% over rolling 1h
+
+- `fao.futarchy.ai`
+  - Probe: 60s uptime + quote endpoint synthetic
+  - Funnel telemetry: wallet/quote/submit/confirm events sampled continuously
+  - Alert trigger: tx flow success <98.5% over rolling 24h
+
+- `markets.futarchy.ai`
+  - Probe: 60s uptime + market detail synthetic
+  - Freshness checks: registry/candles lag every 60s
+  - Alert trigger: candles lag p95 >90s for 15m OR duplicate-approval ratio >=0.5% daily
+
 ---
 
 ## 4) Risk of target miss + mitigation
@@ -279,7 +311,7 @@ Phase 2 (Post-MVP hardening):
 ## 6) Acceptance check against T612 requirements
 
 - Numeric targets with measurement method: **Yes** (sections 2 and 3)
-- Per-surface SLO/SLI proposal: **Yes** (section 3)
+- Per-surface SLO/SLI proposal: **Yes** (sections 3 and 3.5)
 - Risk of target miss + mitigation: **Yes** (section 4)
 
 
