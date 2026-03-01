@@ -205,6 +205,30 @@ class RecoveryOverrideTests(unittest.TestCase):
         self.assertFalse((self.workspace / "data" / "recovery" / "override-state.json").exists())
         self.assertFalse((self.workspace / "data" / "recovery" / "override-log.jsonl").exists())
 
+    def test_incident_audit_failure_is_fail_closed_with_fallback_diagnostics(self):
+        result = self._run([
+            "pauseAutomation",
+            "--operator-id",
+            "ops",
+            "--operator-role",
+            "hermes",
+            "--reason",
+            "Incident sink outage while attempting pause.",
+            "--incident-id",
+            "INC-405",
+        ], expect_success=False, env_extra={"RECOVERY_AUDIT_SIMULATE_INCIDENT_FAIL": "1"})
+        self.assertIn("audit sink failed", result.stderr)
+
+        guard = json.loads((self.workspace / "data" / "recovery" / "watchdog-recovery-state.json").read_text(encoding="utf-8"))
+        self.assertFalse(guard["safeMode"]["active"], "safe-mode must stay unchanged when incident sink fails")
+        self.assertFalse((self.workspace / "data" / "recovery" / "override-state.json").exists())
+        self.assertFalse((self.workspace / "data" / "recovery" / "override-log.jsonl").exists())
+
+        fallback = self.workspace / "data" / "recovery" / "audit-failures.jsonl"
+        self.assertTrue(fallback.exists())
+        row = json.loads(fallback.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(row["sink"], "incident")
+
 
 if __name__ == "__main__":
     unittest.main()
