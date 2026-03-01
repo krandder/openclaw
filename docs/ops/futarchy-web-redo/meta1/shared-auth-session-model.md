@@ -1,227 +1,249 @@
-# T631 — Shared Auth/Session Model for Protected Admin Surfaces
+# WEBREDO-M1-11 — Shared Auth/Session Model for Protected Admin Surfaces
 
-Date: 2026-02-27 UTC  
+Date: 2026-03-01  
+Task: T631  
 Parent: T596 (META-1)  
 Source plan: `/tmp/futarchy-web-redo-epic-meta-tasks.md`
 
 ## Objective
-Define one shared auth/session model for protected operational/admin surfaces with explicit:
-- role and capability boundaries
-- token/session lifecycle (issue, renew, expire, revoke)
-- cross-surface access controls and threat mitigations
 
-Applies to protected routes in:
-- `futarchy.ai` admin content controls
-- `townhall.futarchy.ai` moderation/ops controls
-- `fao.futarchy.ai` treasury/ops controls
-- `markets.futarchy.ai` market-admin/ops controls
-- `apps/admin-ops` (if enabled)
+Define one shared auth/session model for protected operational/admin surfaces across Futarchy web apps, with explicit:
+
+- role and capability boundaries,
+- token/session lifecycle (issue, renew, expire, revoke),
+- cross-surface access controls and threat mitigations.
+
+In-scope protected surfaces:
+
+- `futarchy.ai` (admin content + routing controls)
+- `townhall.futarchy.ai` (governance moderation/ops)
+- `fao.futarchy.ai` (treasury/ops)
+- `markets.futarchy.ai` (market-admin/ops)
+- shared internal admin tools (`apps/admin-ops`, if enabled)
 
 ---
 
-## 1) Identity and trust boundaries
+## 1) Shared security model (what is trusted)
 
-## 1.1 Identity source
-- Primary: organization IdP with MFA and conditional access.
-- Optional step-up factor: wallet proof-of-control for chain-impacting actions.
+## 1.1 Principals
 
-## 1.2 Token model
-- Access token (short-lived): bearer token for API authorization.
-- Refresh token (rotating): device-bound, revocable, secure httpOnly storage.
-- Session ledger (server-side): authoritative record of session state and revocation chain.
+- **Human admin users**: authenticated via centralized IdP with MFA.
+- **Service workloads**: authenticated via workload identity (not human bearer tokens).
+- **Emergency operators**: temporary break-glass principals with stronger controls.
 
-## 1.3 Authorization model
-- RBAC baseline with capability scopes.
-- Optional ABAC constraints (environment/surface/sensitivity).
-- Deny-by-default for all protected routes/actions.
+## 1.2 Core model
+
+- **Authentication**: centralized SSO (single issuer) with conditional access.
+- **Authorization**: RBAC + capability scopes; deny-by-default.
+- **Session authority**: server-side session ledger is source of truth for revocation and token family state.
+- **Step-up auth**: required for high-risk operations (release/security/break-glass paths).
+
+## 1.3 Non-negotiable defaults
+
+1. No anonymous access to protected admin routes.
+2. No long-lived static admin API tokens for interactive surfaces.
+3. Client-side role checks are UX hints only; server-side checks are authoritative.
+4. Production permissions are explicitly granted (never implied by staging access).
 
 ---
 
 ## 2) Role/capability matrix
 
 Capability namespaces:
-- `read:*` — read system state
-- `operate:*` — routine operational actions
-- `config:*` — feature/config modifications
-- `release:*` — deploy/cutover/rollback actions
-- `security:*` — auth policy and role management
-- `breakglass:*` — emergency privileged action
 
-| Role | Allowed capability namespaces | Intended use |
+- `read:*` — read operational/admin state
+- `operate:*` — routine operational actions (retry, pause/resume safe ops, moderation actions)
+- `config:*` — feature/config changes
+- `release:*` — deploy/cutover/rollback operations
+- `security:*` — identity policy, role grants/revokes, auth controls
+- `breakglass:*` — emergency-only privileged actions
+
+### 2.1 Role → capability boundaries
+
+| Role | Allowed capability namespaces | Explicitly not allowed |
 |---|---|---|
-| `viewer` | `read:*` | Visibility only |
-| `operator` | `read:*`, `operate:*` | Routine runbook actions |
-| `maintainer` | `read:*`, `operate:*`, `config:*` | Config/flag maintenance |
-| `release_manager` | `read:*`, `operate:*`, `release:*` | Controlled production release/rollback |
-| `security_admin` | `read:*`, `security:*` | Role grants/revokes, auth policy |
-| `super_admin` | all (including `breakglass:*`) | Emergency-only, tightly audited |
+| `viewer` | `read:*` | all mutating namespaces |
+| `operator` | `read:*`, `operate:*` | `config:*`, `release:*`, `security:*`, `breakglass:*` |
+| `maintainer` | `read:*`, `operate:*`, `config:*` | `release:*`, `security:*`, `breakglass:*` |
+| `release_manager` | `read:*`, `operate:*`, `release:*` | `security:*`, `breakglass:*` |
+| `security_admin` | `read:*`, `security:*` | `release:*` (except emergency policy lockdown) |
+| `super_admin` | all namespaces incl. `breakglass:*` | n/a (use is exceptional and audited) |
 
-Hard separation rules:
-1. `security_admin` does not perform routine production release actions.
-2. `release_manager` does not manage identity policy/role grants.
-3. `super_admin` is break-glass only with mandatory incident record.
-4. High-risk actions require step-up auth regardless of role.
+### 2.2 Separation-of-duties rules
+
+1. `release_manager` cannot grant/revoke roles or auth policy.
+2. `security_admin` cannot run normal release/cutover workflows.
+3. `super_admin` is break-glass only; requires incident reference and post-incident credential rotation.
+4. Any role can only act in environments/surfaces explicitly granted by policy.
+
+### 2.3 Cross-surface capability gating
+
+| Surface | Baseline admin capability requirement | Additional high-risk gate |
+|---|---|---|
+| `futarchy.ai` admin routes | `config:*` or `operate:*` depending endpoint | step-up for publish/routing changes |
+| `townhall` moderation/ops | `operate:*` | step-up for irreversible governance interventions |
+| `fao` treasury ops | `operate:*` + specific action scopes | step-up + optional wallet proof for treasury-impacting writes |
+| `markets` admin ops | `operate:*`/`config:*` | step-up for market state overrides or emergency controls |
+| `admin-ops` shared console | role-specific, deny-by-default per module | mandatory step-up for `release:*`, `security:*`, `breakglass:*` |
 
 ---
 
-## 3) Session lifecycle policy
+## 3) Token and session lifecycle policy
 
-## 3.1 Issuance
-Preconditions:
-- successful IdP login
-- MFA satisfied for privileged roles (`operator+`)
-- role claims loaded from central policy store
+## 3.1 Token/session artifacts
 
-Session metadata captured:
-- subject (`sub`), roles, capability set
-- `session_id`, `issued_at`, `expires_at`
-- device hash, IP/ASN summary, geo hint
+- **Access token (JWT/OIDC)**
+  - short-lived bearer token for API calls
+  - contains `sub`, `sid`, `role/capabilities`, `aud`, `env`, `jti`
+- **Refresh token (rotating)**
+  - opaque or JWT, httpOnly + secure cookie (or equivalent secure storage)
+  - one-time use; each refresh rotates token and token-family pointer
+- **Session ledger record (server-side)**
+  - canonical session state: active/revoked/expired, risk markers, last activity
+  - stores refresh token family lineage for chain revocation
 
-## 3.2 Expiration policy
+## 3.2 Issuance policy
+
+Session issuance requires:
+
+1. successful IdP authentication,
+2. MFA completion for all privileged roles (`operator+`),
+3. policy lookup for role + capability + environment/surface grants,
+4. creation of ledger entry with `session_id`, `issued_at`, `expires_at`, device/network fingerprint summary.
+
+## 3.3 Expiration policy
+
 - Access token TTL: **15 minutes**
+- Refresh token idle TTL: **12 hours**
 - Refresh token absolute TTL: **7 days**
-- Idle timeout by role:
-  - viewer: 8h
-  - operator / maintainer: 4h
-  - release_manager / security_admin: 1h
-  - super_admin: 30m
+- Session idle timeout (web session):
+  - `viewer`: 8h
+  - `operator` / `maintainer`: 4h
+  - `release_manager` / `security_admin`: 1h
+  - `super_admin`: 30m
 
-## 3.3 Renewal policy
-- Refresh tokens rotate on every renewal.
-- Previous refresh token is invalid immediately.
-- Renewal denied on elevated risk signals:
-  - impossible travel
-  - major device mismatch
-  - policy change/revocation event
+Effective session lifetime is the strictest applicable policy among role timeout, refresh idle TTL, and refresh absolute TTL.
 
-## 3.4 Revocation policy
+## 3.4 Renewal policy
+
+- Refresh rotates on every successful renewal.
+- Previous refresh token is invalidated immediately (single-use).
+- Renewal denied when risk posture changes, including:
+  - impossible travel / impossible device transition,
+  - policy/role change since last issuance,
+  - session flagged as suspicious by risk engine,
+  - revoked token-family ancestor.
+
+## 3.5 Revocation policy
+
 Revocation triggers:
-- manual admin revoke
-- role downgrade/removal
-- compromise suspicion
-- repeated policy violations
-- break-glass completion timeout
 
-Revocation behavior:
-- invalidate active session + descendant refresh chain immediately
-- force re-auth for all affected surfaces
-- high-risk APIs verify revocation state online (not cache-only)
+- explicit admin revoke,
+- role downgrade/removal,
+- compromise suspicion,
+- repeated policy violations,
+- end of break-glass window.
 
-## 3.5 Step-up policy
-Step-up required for:
-- deploy/cutover/rollback
-- auth policy change
-- role grant/revoke
-- break-glass actions
+Revocation effects:
 
-Step-up validity window:
-- max 5 minutes from successful challenge to action execution
+1. mark session + refresh family as revoked in ledger,
+2. deny further refresh and privileged API calls,
+3. force re-auth across all affected surfaces,
+4. propagate revocation globally with target SLA **<= 60 seconds**.
+
+For high-risk APIs (`release:*`, `security:*`, `breakglass:*`), revocation must be checked against online session state (not cache-only).
+
+## 3.6 Step-up authentication policy
+
+Step-up is mandatory for:
+
+- deploy/cutover/rollback actions,
+- role grant/revoke and auth policy changes,
+- treasury-impacting administrative writes,
+- break-glass operations.
+
+Step-up assertion validity window: **5 minutes max** and single-action scoped where possible.
 
 ---
 
-## 4) Cross-surface access controls
+## 4) Cross-surface access control model
 
-## 4.1 Shared SSO with strict audience scoping
-- Shared issuer allowed across surfaces.
-- Token must include explicit per-surface audience (`aud`).
-- Token minted for one audience cannot be replayed to another surface API.
+## 4.1 Audience and issuer controls
 
-## 4.2 Environment segregation
-- Distinct scopes per environment (`staging`, `canary`, `prod`).
-- Production permissions are explicitly granted, never inferred from non-prod.
+- One shared issuer (`iss`) for admin SSO.
+- Distinct audience per surface/API (`aud`).
+- Tokens minted for surface A are rejected by surface B APIs.
+- `azp`/client binding required to prevent token replay between clients.
 
-## 4.3 Route and action enforcement
-- Route guard: coarse access gate.
-- API action gate: fine-grained capability check on every mutating call.
-- Server-side policy is authoritative; client checks are UX aids only.
+## 4.2 Environment isolation
+
+- Capability grants are environment-scoped (`staging`, `canary`, `prod`).
+- `prod` scopes are separately assigned and audited.
+- Non-prod credentials/tokens cannot be promoted into prod trust paths.
+
+## 4.3 Route-level and action-level enforcement
+
+- **Route guard**: coarse authentication + role gate.
+- **Action guard**: per-endpoint capability check on every mutating call.
+- **Resource guard** (where needed): object-level checks (e.g., proposal/market/treasury domain constraints).
 
 ## 4.4 Service-to-service boundary
-- Internal service calls use workload identity (mTLS/service credentials), not user bearer tokens.
-- User intent context propagated as signed delegated claims where required.
+
+- Backend services use workload identities (mTLS/service credentials), not user browser tokens for internal calls.
+- If user intent must propagate, pass signed delegated claims with narrow scope and short TTL.
 
 ---
 
 ## 5) Threat considerations and mitigations
 
-1. **Token theft/replay**
-   - Mitigations: short access TTL, refresh rotation, jti replay detection, secure cookies.
-
-2. **Cross-surface token confusion**
-   - Mitigations: strict `iss/aud/azp` validation and per-surface audience enforcement.
-
-3. **Privilege escalation via stale claims**
-   - Mitigations: claim re-check on refresh + high-risk action preflight policy check.
-
-4. **CSRF on admin writes**
-   - Mitigations: SameSite policies, CSRF tokens, origin checks for browser mutations.
-
-5. **XSS-assisted privileged action abuse**
-   - Mitigations: CSP, output encoding, no token in localStorage, step-up for sensitive actions.
-
-6. **Insider misuse / excessive privilege**
-   - Mitigations: least privilege roles, separation of duties, immutable audit logs, dual-control gates.
-
-7. **Session fixation**
-   - Mitigations: regenerate session id after login and after privilege changes.
-
-8. **Brute-force and credential stuffing**
-   - Mitigations: IdP risk controls, throttling, conditional challenge, anomaly alerting.
+| Threat | Risk | Required mitigations |
+|---|---|---|
+| Token theft/replay | unauthorized admin actions | short access TTL, rotating refresh, `jti` replay detection, secure cookie storage, rapid revoke |
+| Cross-surface token confusion | privilege bleed between apps | strict `iss`/`aud`/`azp` validation, surface-specific API audiences |
+| Stale privilege claims | ex-user retains access | role/policy re-check on refresh and preflight for high-risk actions |
+| CSRF on admin mutations | forged writes from browser | SameSite strategy + anti-CSRF token + origin checks |
+| XSS-assisted session abuse | action hijack in admin UI | CSP, output encoding, no token in `localStorage`, step-up for sensitive writes |
+| Insider overreach | abuse of broad privileges | least privilege, separation of duties, dual-control for critical actions, immutable audit |
+| Session fixation | attacker-controlled session id reuse | rotate session IDs on login and privilege changes |
+| Brute-force / credential stuffing | account takeover | IdP risk detection, throttling, adaptive challenge, lockout/alerting |
 
 ---
 
-## 6) Audit and observability requirements
+## 6) Audit, observability, and operational controls
 
-For every privileged mutation, emit:
-- `actor_id`
-- `session_id`
-- `roles` and capability snapshot
-- `action`
-- `resource`
-- `correlation_id`
-- `step_up_status`
-- source metadata (IP/device hash)
+Every privileged mutation must emit auditable events with:
 
-Required alerts:
-- repeated step-up failures
-- role grant/revoke spikes
-- break-glass invocation
-- geo/device anomaly spikes
-- denied high-risk action spikes
+- `actor_id`, `session_id`, `role_set`, capability snapshot,
+- `surface`, `environment`, `action`, `resource`,
+- `correlation_id`, `step_up_status`, source metadata,
+- `decision` (`allow`/`deny`) and reason code.
 
-Retention baseline:
-- auth/session security logs retained >= 180 days.
+Mandatory alerts:
+
+- repeated step-up failures,
+- abnormal role grant/revoke spikes,
+- break-glass invocation,
+- geo/device anomaly spikes,
+- denied high-risk action spikes.
+
+Retention baseline: auth/session security logs retained for **>= 180 days**.
 
 ---
 
-## 7) Policy defaults and operational guardrails
+## 7) Implementation contracts for META-1
 
-1. Deny-by-default on protected APIs.
-2. No anonymous access to admin surfaces.
-3. No long-lived static admin tokens.
-4. Break-glass disabled by default and rotated after use.
-5. Production release actions require reason code + change reference.
-6. Session revocation SLA: propagate revoke globally in <= 60 seconds.
+Shared artifacts to implement next:
 
----
-
-## 8) Implementation handoff (META-1)
-
-Monorepo alignment:
-- `packages/auth-session`
-- `packages/error-taxonomy` (auth/session errors)
-- `packages/telemetry` (audit emission)
-
-Implementation artifacts required next:
-1. role/capability policy manifest (`roles.yaml` or equivalent policy store schema)
-2. session ledger schema with revocation chain and reason fields
-3. route/action middleware contract
-4. step-up challenge API contract
-5. audit event schema + dashboard queries
+1. `packages/auth-session` with middleware + policy evaluators.
+2. policy manifest/schema (roles, capabilities, environment/surface grants).
+3. session ledger schema with token-family revocation chain and reason fields.
+4. step-up challenge verification contract.
+5. audit event schema + dashboard queries (shared telemetry package integration).
 
 ---
 
-## 9) Acceptance mapping (T631)
+## 8) Acceptance mapping (T631)
 
-- role/capability matrix: **satisfied** (Section 2)
-- session expiration/renewal/revocation policy: **satisfied** (Section 3)
-- cross-surface access controls + threat considerations: **satisfied** (Sections 4 and 5)
+- **Role/capability matrix**: satisfied in Section 2 (role boundaries + SoD + cross-surface gating).
+- **Session expiration/renewal/revocation policy**: satisfied in Section 3.
+- **Cross-surface access controls and threat considerations**: satisfied in Sections 4 and 5.
