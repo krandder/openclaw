@@ -1,95 +1,116 @@
-# T660 — FAO Treasury Panel Spec (Real-Time Metrics + Source Timestamps)
+# T660 — FAO Treasury Panel Spec (Real-Time Metrics, Provenance, and Freshness)
 
-Date: 2026-02-26 UTC  
+Date: 2026-03-01 UTC  
 Parent: T598 (META-3)
 
 ## Objective
-Define a treasury panel for FAO operators that exposes near-real-time treasury posture with explicit metric definitions, source provenance, freshness/staleness signaling, and discrepancy escalation behavior.
+Define the FAO treasury panel so operators can trust treasury numbers in real time, understand exactly where each metric came from, and react fast when sources diverge.
+
+This spec is intentionally strict on:
+- metric definitions + data-source mapping
+- freshness/staleness signaling
+- discrepancy escalation behavior
 
 Primary surface:
 - `fao.futarchy.ai`
 
 Related surfaces:
-- `markets.futarchy.ai` (market-linked balances/positions)
-- `townhall.futarchy.ai` (proposal-linked treasury impacts)
+- `markets.futarchy.ai` (market-linked exposure inputs)
+- `townhall.futarchy.ai` (approved obligations / governance context)
 
 ---
 
-## 1) Panel scope and operator outcomes
+## 1) Panel outcomes and scope
 
 Primary users:
 - treasury operator
 - governance moderator/admin
 - auditor (read-only)
 
-Primary outcomes:
-1. see current treasury status in one view
-2. understand where each value came from and when it was last updated
-3. identify stale/contradictory metrics quickly
-4. trigger escalation when discrepancies exceed policy thresholds
+Operator outcomes:
+1. see treasury posture at a glance (value, liquidity, obligations, runway)
+2. verify provenance without leaving the panel
+3. detect stale data and source mismatches quickly
+4. escalate discrepancies with a deterministic workflow
+
+Out of scope:
+- creating/editing treasury policy thresholds
+- full incident management UI (panel links out to incident system)
 
 ---
 
-## 2) Metric catalog and canonical definitions
+## 2) Canonical metric definitions
 
-All metrics must render with:
-- value
-- unit
-- source system
-- source timestamp (`sourceUpdatedAtUtc`)
-- panel ingest timestamp (`ingestedAtUtc`)
+Every metric card MUST render:
+- `value`
+- `unit`
+- `sourceUpdatedAtUtc` (authoritative upstream timestamp)
+- `ingestedAtUtc` (platform ingest timestamp)
 - freshness state (`fresh | degraded | stale`)
+- discrepancy state (`none | warning | critical`)
 
-## 2.1 Core metrics
+### 2.1 Core metric set
 
-1. **Total Treasury Value (USD)**
-- Definition: sum of all tracked treasury assets converted to USD using canonical pricing feed.
-- Formula: `sum(assetBalance_i * priceUsd_i)`
+1) **Total Treasury Value (USD)**
+- Definition: sum of all tracked treasury asset balances converted to USD.
+- Formula: `Σ(balance_i * priceUsd_i)` across allowlisted treasury assets.
 
-2. **Liquid Assets (USD)**
-- Definition: assets available for immediate deployment under policy (e.g., stablecoins/cash-equivalent holdings).
+2) **Liquid Assets (USD)**
+- Definition: assets available for immediate deployment under treasury policy.
+- Formula: `Σ(balance_i * priceUsd_i)` where `liquidityClass = liquid`.
 
-3. **Illiquid/Locked Assets (USD)**
-- Definition: value of locked/vesting/contract-restricted assets.
+3) **Illiquid / Locked Assets (USD)**
+- Definition: treasury assets currently locked/vested/restricted.
+- Formula: `Σ(balance_i * priceUsd_i)` where `liquidityClass = locked`.
 
-4. **Cash Runway (months)**
-- Definition: `liquid_assets_usd / trailing_30d_average_burn_usd_per_month`
+4) **Cash Runway (months)**
+- Definition: how many months liquid assets can sustain recent burn.
+- Formula: `liquidAssetsUsd / trailing30dAvgMonthlyBurnUsd`.
+- Guardrail: if burn <= 0, show `∞` and reason code `TR_RUNWAY_NON_POSITIVE_BURN`.
 
-5. **Net Flow (24h)**
-- Definition: inflows minus outflows over trailing 24h.
+5) **Net Flow (24h, USD)**
+- Definition: net inflow to treasury during trailing 24h.
+- Formula: `inflows24hUsd - outflows24hUsd`.
 
-6. **Pending Obligations (USD)**
-- Definition: approved but not settled commitments.
+6) **Pending Obligations (USD)**
+- Definition: approved but unsettled commitments.
+- Formula: `Σ(obligationAmountUsd)` where status in `{approved, scheduled}`.
 
-7. **Market-Linked Exposure (USD)**
-- Definition: treasury-attributed value currently exposed to prediction-market positions.
+7) **Market-Linked Exposure (USD)**
+- Definition: treasury-attributed notional currently exposed to market positions.
+- Formula: `Σ(positionExposureUsd)` over treasury-owned market accounts.
 
-8. **Protocol Fee Revenue (24h/7d)**
-- Definition: fee accrual totals over windows.
+8) **Protocol Fee Revenue (24h / 7d, USD)**
+- Definition: realized protocol fee accrual.
+- Formula:
+  - `feeRevenue24hUsd = Σ(fees within trailing 24h)`
+  - `feeRevenue7dUsd = Σ(fees within trailing 7d)`
 
-9. **Largest Single-Asset Concentration (%)**
-- Definition: max asset weight in treasury allocation.
+9) **Largest Single-Asset Concentration (%)**
+- Definition: percentage share of the largest treasury asset by USD value.
+- Formula: `max(assetValueUsd_i) / totalTreasuryValueUsd * 100`.
 
-10. **Treasury Health Score (0–100)**
-- Definition: weighted composite from liquidity, concentration, runway, and discrepancy risk.
+10) **Treasury Health Score (0–100)**
+- Definition: weighted index of liquidity strength, concentration risk, runway, and discrepancy risk.
+- Initial weighting (v1):
+  - Liquidity coverage: 35%
+  - Runway: 25%
+  - Concentration risk: 20%
+  - Data confidence/discrepancy penalties: 20%
+- If any mandatory input is stale/critical discrepancy, cap score at 59.
 
 ---
 
-## 3) Data-source mapping
+## 3) Data-source mapping (authoritative + fallback)
 
-Each metric must map to authoritative source(s) and fallback source.
+Source classes:
+- `onchain-indexer` (balances, transfers, positions)
+- `price-oracle` (USD pricing)
+- `internal-ledger` (obligations/approvals)
+- `fee-service` (protocol fee aggregates)
+- `governance-state` (proposal-approved commitments)
 
-## 3.1 Source classes
-
-- `onchain-indexer` (balances/transfers/positions)
-- `price-oracle` (USD valuation)
-- `internal-ledger` (obligations, approvals)
-- `fee-service` (protocol revenue)
-- `governance-state` (proposal/commitment linkage)
-
-## 3.2 Required mapping table
-
-For each metric, record:
+Each metric MUST register:
 - `metricKey`
 - `primarySource`
 - `fallbackSource`
@@ -98,152 +119,227 @@ For each metric, record:
 - `owner`
 - `dataContractRef`
 
-Minimum default cadences:
-- balances/indexer: 30s target, stale at 180s
-- prices: 15s target, stale at 90s
-- ledger obligations: 60s target, stale at 300s
-- fee metrics: 60s target, stale at 300s
+### 3.1 Required per-metric mapping
+
+- `totalTreasuryValueUsd`
+  - Primary: `onchain-indexer:treasury_balances_v2` + `price-oracle:canonical_prices_v1`
+  - Fallback: `onchain-indexer:balances_snapshot_v1` + `price-oracle:backup_prices_v1`
+  - Cadence/stale: balances 30s/180s; prices 15s/90s
+
+- `liquidAssetsUsd`
+  - Primary: `onchain-indexer:treasury_balances_v2` + `internal-ledger:asset_policy_tags_v1`
+  - Fallback: `onchain-indexer:balances_snapshot_v1` + cached policy tags (last-known-good)
+  - Cadence/stale: 30s/180s
+
+- `illiquidAssetsUsd`
+  - Primary: `onchain-indexer:locked_positions_v1` + `internal-ledger:asset_policy_tags_v1`
+  - Fallback: `governance-state:vesting_commitments_v1`
+  - Cadence/stale: 60s/300s
+
+- `cashRunwayMonths`
+  - Primary: `liquidAssetsUsd` + `internal-ledger:burn_ledger_30d_v1`
+  - Fallback: `liquidAssetsUsd` + `internal-ledger:burn_ledger_90d_smoothed_v1`
+  - Cadence/stale: 60s/300s
+
+- `netFlow24hUsd`
+  - Primary: `onchain-indexer:treasury_transfers_v2` + `price-oracle:canonical_prices_v1`
+  - Fallback: `internal-ledger:cash_movements_v1`
+  - Cadence/stale: 30s/180s
+
+- `pendingObligationsUsd`
+  - Primary: `internal-ledger:obligations_v2`
+  - Fallback: `governance-state:approved_disbursements_v1`
+  - Cadence/stale: 60s/300s
+
+- `marketLinkedExposureUsd`
+  - Primary: `onchain-indexer:market_positions_v1` + `price-oracle:canonical_prices_v1`
+  - Fallback: `markets-api:portfolio_exposure_v1`
+  - Cadence/stale: 30s/180s
+
+- `protocolFeeRevenue24hUsd` / `protocolFeeRevenue7dUsd`
+  - Primary: `fee-service:revenue_rollups_v2`
+  - Fallback: `onchain-indexer:fee_events_v1`
+  - Cadence/stale: 60s/300s
+
+- `largestAssetConcentrationPct`
+  - Primary: derived from `totalTreasuryValueUsd` asset breakdown
+  - Fallback: `internal-ledger:allocation_snapshot_v1`
+  - Cadence/stale: 30s/180s
+
+- `treasuryHealthScore`
+  - Primary: score engine over all core metrics
+  - Fallback: none (if score inputs unavailable, score marked stale)
+  - Cadence/stale: 60s/300s
 
 ---
 
-## 4) Freshness and staleness signaling
+## 4) Source provenance and timestamp contract
 
-## 4.1 Freshness states
+Every rendered metric value must provide click-through provenance containing:
+- source system and dataset name
+- source reference (`blockNumber`, `txHash`, or upstream event id when available)
+- source timestamp (`sourceObservedAtUtc`, `sourceUpdatedAtUtc`)
+- ingest metadata (`ingestedAtUtc`, pipeline id/version)
+- compute metadata (`computedAtUtc`, transformation hash/version)
+- UI render marker (`renderedAtUtc`)
+- `correlationId` linking all pipeline stages
 
-- **Fresh (green)**: age <= target cadence * 1.5
-- **Degraded (yellow)**: age > fresh threshold and <= hard stale threshold
-- **Stale (red)**: age > hard stale threshold or source unavailable
-
-## 4.2 UI placements
-
-Freshness must be visible at:
-1. global panel level (overall health badge)
-2. metric-card level (inline freshness chip)
-3. drill-down provenance panel (per-source age + last success)
-
-Each metric card must show:
-- `as of <source timestamp>`
-- freshness chip
-- hover/expand for source details
-
-## 4.3 Mixed-source freshness
-
-For composite metrics (e.g., Total Treasury Value):
-- derive freshness from oldest contributing mandatory source
-- show contributing-source breakdown
-- if one mandatory source stale, composite cannot be green
-
----
-
-## 5) Provenance and timestamp requirements
-
-Every displayed value must support click-through provenance including:
-- primary source name and endpoint/class
-- source event/block/time reference
-- ingest pipeline ID/version
-- transformation version/hash (if derived)
-- last successful fetch timestamp
-- correlation ID for last pipeline run
-
-Timestamp fields required in API payload:
+Required API fields per metric payload:
 - `sourceObservedAtUtc`
 - `sourceUpdatedAtUtc`
 - `ingestedAtUtc`
 - `computedAtUtc`
 - `renderedAtUtc`
 
+If any required timestamp is missing, metric state becomes `degraded` with reason `TR_PROVENANCE_INCOMPLETE`.
+
 ---
 
-## 6) Discrepancy detection and escalation behavior
+## 5) Freshness and staleness signaling
 
-## 6.1 Discrepancy classes
+### 5.1 Freshness state rules
+
+For each source-backed component:
+- `ageSec = nowUtc - sourceUpdatedAtUtc`
+
+State thresholds:
+- **Fresh (green):** `ageSec <= updateCadenceSec * 1.5`
+- **Degraded (yellow):** above fresh threshold and `<= hardStaleAfterSec`
+- **Stale (red):** `ageSec > hardStaleAfterSec` OR source unavailable OR timestamp missing
+
+### 5.2 Composite metric freshness
+
+For derived/composite metrics:
+- freshness = worst state of mandatory contributors
+- effective age = max age among mandatory contributors
+- a composite metric can never be `fresh` if any mandatory source is `degraded`/`stale`
+
+### 5.3 UI signaling requirements
+
+Must be visible at:
+1. panel header (overall freshness badge + stale metric count)
+2. each metric card (`as of <sourceUpdatedAtUtc>`, freshness chip)
+3. metric drill-down (per-source age timeline for last 60 min)
+
+Panel-level overall freshness:
+- `fresh`: all mandatory metrics fresh
+- `degraded`: no stale metrics, at least one degraded
+- `stale`: at least one stale mandatory metric
+
+---
+
+## 6) Discrepancy detection model
+
+### 6.1 Discrepancy classes
 
 1. **Source mismatch**
-- same metric from primary vs fallback diverges above tolerance
+- Primary and fallback for same metric diverge beyond tolerance.
 
 2. **Cross-metric inconsistency**
-- dependent metrics fail sanity relation (e.g., total < liquid)
+- Invariant/sanity relationship broken (examples below).
 
 3. **Temporal inconsistency**
-- metric derived from materially misaligned source timestamps
+- Mandatory sources for one metric are too far apart in time.
 
-## 6.2 Tolerance defaults
+4. **Source unavailable**
+- Primary source fetch fails beyond retry budget.
 
-- USD valuation mismatch: >1.0% warning, >3.0% critical
-- balance delta mismatch: >0.5% warning, >2.0% critical
-- timestamp skew between mandatory sources: >120s warning, >300s critical
+### 6.2 Invariant checks
 
-## 6.3 Escalation policy
+Minimum checks executed every evaluation interval:
+- `totalTreasuryValueUsd >= liquidAssetsUsd`
+- `totalTreasuryValueUsd >= illiquidAssetsUsd`
+- `abs((liquid + illiquid) - total) / total <= 0.02`
+- `largestAssetConcentrationPct <= 100`
+- `pendingObligationsUsd <= totalTreasuryValueUsd * 1.25` (soft ceiling, warning-only)
 
-On warning discrepancy:
-1. flag metric card yellow with reason code
-2. create operator task in panel queue
-3. emit warning notification to treasury operators
+### 6.3 Tolerance defaults
 
-On critical discrepancy:
-1. flag metric card red and freeze automation-dependent actions
-2. emit high-priority operator/admin alert
-3. open/attach incident reference automatically
-4. require manual acknowledgment before unfreezing
+- valuation mismatch: warning `>1.0%`, critical `>3.0%`
+- balance mismatch: warning `>0.5%`, critical `>2.0%`
+- timestamp skew between mandatory contributors: warning `>120s`, critical `>300s`
 
-Mandatory discrepancy reason codes:
+### 6.4 Reason codes (required)
+
 - `TR_DISCREPANCY_SOURCE_MISMATCH`
 - `TR_DISCREPANCY_CROSS_METRIC`
 - `TR_DISCREPANCY_TIMESTAMP_SKEW`
 - `TR_DISCREPANCY_SOURCE_UNAVAILABLE`
+- `TR_PROVENANCE_INCOMPLETE`
 
 ---
 
-## 7) Operator drill-down diagnostics
+## 7) Escalation behavior and operator workflow
 
-Per-metric drill-down must include:
-- current value + confidence state
-- raw source snapshots (latest)
-- comparison primary vs fallback values
-- freshness timeline (last 60 minutes)
-- recent discrepancy history
-- incident links and remediation playbook link
+### 7.1 Warning path
 
-Role visibility:
-- operator/admin: full diagnostics + acknowledge/escalate controls
-- auditor: full read-only diagnostics
-- non-privileged user: aggregated values only (no deep diagnostics)
+When discrepancy state enters `warning`:
+1. metric card turns yellow with explicit reason code
+2. panel queue creates a triage task (`severity=warning`)
+3. treasury operator notification is emitted
+4. automation remains enabled
+
+SLO:
+- warning notification dispatch within 60s of detection
+
+### 7.2 Critical path
+
+When discrepancy state enters `critical`:
+1. metric card turns red + “data confidence compromised” message
+2. freeze automation-dependent actions tied to affected metric(s)
+3. emit high-priority alert to operator/admin channels
+4. auto-create or link incident record
+5. require explicit manual acknowledgment to unfreeze
+
+SLO:
+- critical alert dispatch within 30s of detection
+
+### 7.3 Recovery path
+
+Critical/warning state clears only when:
+- discrepancy remains below threshold for 3 consecutive evaluations, OR
+- operator switches to approved fallback and mismatch clears
+
+All transitions must be audit logged (no silent clear).
 
 ---
 
-## 8) Alerting and action model
+## 8) Drill-down diagnostics and actions
 
-Actions available (role-gated):
+Per-metric drill-down must show:
+- current value, freshness, discrepancy state
+- primary vs fallback comparison snapshot
+- raw source sample references (latest)
+- timestamp chain (`sourceObservedAtUtc` → `ingestedAtUtc` → `computedAtUtc`)
+- discrepancy history (last 24h)
+- incident links + remediation runbook link
+
+Role-gated actions:
 - `Refresh metric`
-- `Switch to fallback source` (temporary)
+- `Switch to fallback source` (temporary, audited)
 - `Acknowledge discrepancy`
 - `Escalate to incident`
 - `Export evidence snapshot`
 
-No action may silently clear discrepancy status without audit event.
+Role policy:
+- operator/admin: full diagnostics + actions
+- auditor: full diagnostics, read-only
+- standard viewer: value + basic freshness only
 
 ---
 
-## 9) Backend data contract (minimum)
+## 9) Backend payload minimum contract
 
-Per metric payload object:
-- `metricKey`
-- `displayName`
-- `value`
-- `unit`
-- `freshnessState`
-- `freshnessAgeSec`
-- `primarySource`
-- `fallbackSource`
-- `sourceUpdatedAtUtc`
-- `ingestedAtUtc`
-- `computedAtUtc`
-- `discrepancyState` (`none|warning|critical`)
-- `discrepancyReasonCode` (nullable)
-- `correlationId`
-- `auditRef`
+Per metric object:
+- `metricKey`, `displayName`, `value`, `unit`
+- `freshnessState`, `freshnessAgeSec`
+- `discrepancyState`, `discrepancyReasonCode`
+- `primarySource`, `fallbackSource`
+- `sourceObservedAtUtc`, `sourceUpdatedAtUtc`
+- `ingestedAtUtc`, `computedAtUtc`, `renderedAtUtc`
+- `correlationId`, `auditRef`
 
-Panel summary payload:
+Panel summary object:
 - `overallFreshnessState`
 - `staleMetricCount`
 - `warningDiscrepancyCount`
@@ -252,19 +348,15 @@ Panel summary payload:
 
 ---
 
-## 10) Non-functional requirements
+## 10) Non-functional and audit requirements
 
-- panel initial load p95 <= 2.0s
-- metric refresh render delay <= 5s from ingest for hot metrics
-- provenance drill-down open p95 <= 800ms
-- discrepancy detection evaluation interval <= 30s
-- no silent failures; must display reason code + retry context
+Performance:
+- initial panel load p95 <= 2.0s
+- refresh-to-render delay <= 5s for 30s cadence metrics
+- drill-down open p95 <= 800ms
+- discrepancy evaluation interval <= 30s
 
----
-
-## 11) Auditability requirements
-
-For every discrepancy state change and operator action, log:
+Audit logging for every discrepancy transition and operator action:
 - `eventId`
 - `metricKey`
 - `oldState`
@@ -273,21 +365,21 @@ For every discrepancy state change and operator action, log:
 - `actorId` (system/user)
 - `timestampUtc`
 - `correlationId`
-- `incidentRef` (if present)
+- `incidentRef` (nullable)
 
 Retention:
-- 180 days online minimum for operational audit
-- immutable append-only event history for critical discrepancies
+- >=180 days online operational audit
+- append-only immutable history for critical events
 
 ---
 
-## 12) Acceptance mapping (T660)
+## 11) Acceptance mapping (T660)
 
 - **Metric definitions and data-source mapping**
-  - Covered in sections 2 and 3
+  - Sections 2 and 3 provide canonical formulas and explicit primary/fallback mappings.
 
 - **Freshness/staleness signaling**
-  - Covered in sections 4 and 5
+  - Sections 4 and 5 define timestamp contract, state thresholds, and required UI placements.
 
 - **Discrepancy escalation behavior**
-  - Covered in section 6
+  - Sections 6 and 7 define discrepancy classes, tolerances, reason codes, and warning/critical escalation workflows.
