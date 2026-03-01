@@ -1,203 +1,264 @@
 # T610 — Keep / Replace / Deprecate Matrix by Module
 
-Date: 2026-02-28 UTC  
+Date: 2026-03-01 UTC  
 Parent: T595 (META-0)  
 Source plan: `/tmp/futarchy-web-redo-epic-meta-tasks.md`
 
-## Decision rubric
+## 1) Purpose
 
-- **Keep**: retain as primary module, harden where needed.
-- **Replace**: build/introduce successor path and migrate traffic/state.
-- **Deprecate**: freeze and retire after successor is stable.
+Define module disposition across the current stack with explicit rationale tied to:
+- **reliability impact** (operational risk if unchanged)
+- **migration cost** (effort/complexity to move safely)
+
+Required outcomes:
+- coverage across frontend/contracts/data/infra
+- per-module decision with risk, effort, blockers
+- explicit unresolved decisions for reviewer arbitration
+
+---
+
+## 2) Decision rubric
+
+Disposition labels:
+- **Keep**: retain module as primary, apply targeted hardening.
+- **Replace**: build successor and migrate traffic/dependencies.
+- **Deprecate**: freeze changes and retire once successor is stable.
 
 Effort scale:
-- **S** (days), **M** (1-3 weeks), **L** (1-2 months), **XL** (>2 months)
+- **S**: <= 1 week
+- **M**: 1–3 weeks
+- **L**: 1–2 months
+- **XL**: > 2 months
 
-## Evidence basis
-
-- **P1**: Source plan module split + META-0 objective (`/tmp/futarchy-web-redo-epic-meta-tasks.md`)
-- **R1**: Repo ownership/criticality map (`docs/ops/futarchy-web-redo/meta0/repo-ownership-map.md`)
-- **D1**: Production dependency confidence (`docs/ops/futarchy-web-redo/meta0/prod-dependency-inventory.md`)
-- **U1**: Route/journey friction inventory (`docs/ops/futarchy-web-redo/meta0/current-route-map-and-journeys.md`)
-- **B1**: Open-issue carry-over clustering (`docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md`)
-- **F1**: Recovery/detector baseline risks (`docs/ops/recovery/failure-taxonomy.md`, `docs/ops/recovery/detector-inventory.csv`)
-
-## Disposition matrix (summary)
-
-| Module | Domain | Disposition | Reliability risk | Effort | Primary blockers |
-|---|---|---|---|---|---|
-| FE-1 `interface` | Frontend | Deprecate | High | M | Markets parity, URL redirect map |
-| FE-2 `futarchy-web` shell | Frontend | Keep (migration base) | Medium-High | L | Shared wallet/data contracts |
-| FE-3 Markets terminal | Frontend | Replace | Critical | L/XL | Data-plane correctness, tx-state machine |
-| FE-4 Townhall surface | Frontend | Replace | Medium | L | Proposal APIs, auth/session model |
-| FE-5 `fao_interface` | Frontend | Keep (promote + harden) | Medium | M/L | DNS + contract QA + treasury health |
-| FE-6 Landing/content routes | Frontend | Replace | Medium | M | Canonical hub readiness + routing policy |
-| SC-1 FAO contracts | Contracts | Keep | High (change risk) | M | Owner/approver policy, address registry |
-| SC-2 Orchestrator scripts | Contracts/Control plane | Replace | High | M/L | Approval workflow, rollback automation |
-| DA-1 Subgraphs/indexers | Data | Keep (harden) | High | M/L | On-call ownership, lag/failure SLOs |
-| DA-2 Charts API | Data | Replace internals (stable API) | Critical | L | Indexer reliability, query-contract tests |
-| DA-3 Supabase paths | Data | Keep temporary, evaluate replace | Medium | M | Data ownership + schema inventory |
-| IF-1 Domain topology | Infra | Replace | High | M | DNS/TLS automation, rollout sequence |
-| IF-2 Frontend hosting model | Infra | Keep runtime, replace deploy model | Medium-High | M/L | CI/CD isolation, rollback playbooks |
-| IF-3 Wallet connectivity stack | Infra | Keep core, replace integration architecture | High | M | Shared tx engine + unified chain state |
-| IF-4 Recovery/watchdog loop | Infra | Keep (expand detectors) | Medium | S/M | Owner mapping, incident lifecycle hooks |
+Reliability risk scale:
+- **Low / Medium / High / Critical**
 
 ---
 
-## Frontend modules
+## 3) Evidence basis
 
-### FE-1 — `futarchy-fi/interface` (legacy market frontend)
-- **Disposition:** **Deprecate**
-- **Rationale:** Overlaps with `futarchy-web` and carries large unresolved correctness backlog; dual-frontend ownership is a known risk. (R1, B1)
-- **Reliability risk if kept as primary:** High (trade correctness/chart/finality defects in open issue set).
-- **Migration effort:** **M** (drain traffic + preserve deep links)
-- **Dependency blockers:** markets replacement parity for top flows; redirect plan for live URLs.
-
-### FE-2 — `futarchy-fi/futarchy-web` (current app lineage)
-- **Disposition:** **Keep (as migration base), then split by subdomain**
-- **Rationale:** Contains active routes and unresolved backlog explicitly called into META-2/META-4 carry-over. (P1, U1, B1)
-- **Reliability risk:** Medium-High until carry-over P0/P1 clusters are resolved.
-- **Migration effort:** **L**
-- **Dependency blockers:** shared wallet/data contracts and market-state fixes.
-
-### FE-3 — Market terminal UI module (inside `futarchy-web`, future `markets.futarchy.ai`)
-- **Disposition:** **Replace (targeted rewrite)**
-- **Rationale:** Plan explicitly defines markets as a lean terminal redo; non-custodial rework and trade-assist are open carry-over items. (P1, B1)
-- **Reliability risk:** Critical if old execution UX is retained.
-- **Migration effort:** **L/XL**
-- **Dependency blockers:** data-plane correctness (candles/registry), wallet state machine, quote/simulation parity.
-
-### FE-4 — Townhall governance surface (`townhall.futarchy.ai`)
-- **Disposition:** **Replace**
-- **Rationale:** Current surface redirects to auth/login shell and lacks target governance feature set. (P1)
-- **Reliability risk:** Medium (feature absence, unclear auth coupling).
-- **Migration effort:** **L**
-- **Dependency blockers:** proposal data contract, auth/session model, lifecycle status APIs.
-
-### FE-5 — `futarchy-fi/fao_interface` (`fao.futarchy.ai` app)
-- **Disposition:** **Keep (promote) with hardening**
-- **Rationale:** Intended destination app for FAO portal; separate from static FAO/site stub. (R1)
-- **Reliability risk:** Medium due to ownership/ops gaps.
-- **Migration effort:** **M/L**
-- **Dependency blockers:** DNS provisioning, contract-read/write QA, treasury/health instrumentation.
-
-### FE-6 — Landing routes/content in current market app
-- **Disposition:** **Replace into canonical `futarchy.ai` hub**
-- **Rationale:** current route map has dead-end links (`/company`, `/documentation`) and split-intent confusion. (U1)
-- **Reliability risk:** Medium (conversion/journey breakage).
-- **Migration effort:** **M**
-- **Dependency blockers:** destination subdomain readiness + routing governance.
+- `docs/ops/futarchy-web-redo/meta0/repo-ownership-map.md`
+- `docs/ops/futarchy-web-redo/meta0/prod-dependency-inventory.md`
+- `docs/ops/futarchy-web-redo/meta0/current-route-map-and-journeys.md`
+- `docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md`
+- `docs/ops/recovery/failure-taxonomy.md`
+- `docs/ops/recovery/detector-inventory.csv`
+- `/tmp/futarchy-web-redo-epic-meta-tasks.md`
 
 ---
 
-## Contracts modules
+## 4) Disposition matrix (all major modules)
 
-### SC-1 — `futarchy-fi/FAO` core contracts
-- **Disposition:** **Keep**
-- **Rationale:** Upstream dependency for all target apps; replacing contracts during web redo is high-risk/high-cost. (R1)
-- **Reliability risk:** High if modified without strict release gates.
-- **Migration effort:** **M** (hardening + compatibility verification, not rewrite)
-- **Dependency blockers:** explicit contract owner/approver policy; deterministic deployment registry.
+## 4.1 Frontend modules
 
-### SC-2 — Orchestrator deploy/control scripts (`futarchy-orchestrator`)
-- **Disposition:** **Replace (incremental control-plane refactor)**
-- **Rationale:** critical deployment coupling with unclear ownership; needs safer release controls. (R1, D1)
-- **Reliability risk:** High if current implicit process continues.
-- **Migration effort:** **M/L**
-- **Dependency blockers:** canonical environment/address registry, approval workflow, rollback automation.
+- **FE-1 — `futarchy-fi/interface` (legacy market frontend)**
+  - Disposition: **Deprecate**
+  - Reliability rationale: unresolved correctness backlog and duplicate ownership path increase incident probability.
+  - Migration-cost rationale: medium-cost URL parity and redirect migration; lower than continuing dual-stack maintenance.
+  - Reliability risk: **High**
+  - Effort: **M**
+  - Dependency blockers:
+    - `markets.futarchy.ai` parity for top trading journeys
+    - redirect map for legacy deep links
+
+- **FE-2 — `futarchy-fi/futarchy-web` app shell (current lineage)**
+  - Disposition: **Keep (as migration base), then split by subdomain responsibilities**
+  - Reliability rationale: currently carries active flows; abrupt replacement would increase near-term outage risk.
+  - Migration-cost rationale: reusing shell reduces bootstrapping cost while enabling staged decomposition.
+  - Reliability risk: **Medium-High**
+  - Effort: **L**
+  - Dependency blockers:
+    - shared wallet/transaction package
+    - unified data-access contracts
+
+- **FE-3 — Markets terminal UI module (target `markets.futarchy.ai`)**
+  - Disposition: **Replace (targeted rewrite)**
+  - Reliability rationale: known slippage/approval/finalized-state correctness issues on current path; core trading blast radius.
+  - Migration-cost rationale: higher upfront cost but lower long-run ops burden than patching fragmented legacy behavior.
+  - Reliability risk: **Critical**
+  - Effort: **L/XL**
+  - Dependency blockers:
+    - deterministic quote + simulation engine
+    - candles/registry data consistency
+    - wallet tx state machine hardening
+
+- **FE-4 — Townhall governance surface (target `townhall.futarchy.ai`)**
+  - Disposition: **Replace**
+  - Reliability rationale: current endpoint behavior is auth redirect shell, not production governance lifecycle UX.
+  - Migration-cost rationale: required to reach product intent; incremental patching of redirect shell is non-viable.
+  - Reliability risk: **Medium**
+  - Effort: **L**
+  - Dependency blockers:
+    - proposal lifecycle APIs
+    - role/auth session model
+    - cross-link contracts to markets/fao
+
+- **FE-5 — `futarchy-fi/fao_interface` (target `fao.futarchy.ai`)**
+  - Disposition: **Keep (promote) with hardening**
+  - Reliability rationale: already aligned to target FAO surface; replace would add avoidable execution risk.
+  - Migration-cost rationale: moderate hardening cost is lower than fresh rebuild.
+  - Reliability risk: **Medium**
+  - Effort: **M/L**
+  - Dependency blockers:
+    - DNS and TLS provisioning
+    - contract read/write validation
+    - treasury metrics and dependency health instrumentation
+
+- **FE-6 — Landing/router experience (`futarchy.ai`)**
+  - Disposition: **Replace (canonical hub implementation)**
+  - Reliability rationale: current navigation ambiguity and dead-end paths harm routing reliability and user completion.
+  - Migration-cost rationale: moderate; concentrated content/routing work with high UX payoff.
+  - Reliability risk: **Medium**
+  - Effort: **M**
+  - Dependency blockers:
+    - destination readiness criteria from townhall/fao/markets
+    - stable cross-domain link contract
+
+## 4.2 Contract modules
+
+- **SC-1 — `futarchy-fi/FAO` smart contracts**
+  - Disposition: **Keep**
+  - Reliability rationale: replacing contracts during web migration introduces highest irreversibility risk.
+  - Migration-cost rationale: rewrite cost high and unnecessary for current scope; prefer compatibility + verification.
+  - Reliability risk: **High** (change risk, not baseline runtime risk)
+  - Effort: **M** (hardening and verification, not rewrite)
+  - Dependency blockers:
+    - formal owner/approver release policy
+    - canonical address registry + environment mapping
+
+- **SC-2 — Deployment/control scripts (`futarchy-orchestrator`)**
+  - Disposition: **Replace (incremental control-plane refactor)**
+  - Reliability rationale: current deploy coupling and governance ambiguity increase bad-release risk.
+  - Migration-cost rationale: medium-high but justified by reduced deployment failure probability.
+  - Reliability risk: **High**
+  - Effort: **M/L**
+  - Dependency blockers:
+    - approval workflow standardization
+    - rollback automation hooks
+    - env/config consistency contract
+
+## 4.3 Data modules
+
+- **DA-1 — Indexers/subgraphs (`futarchy-subgraphs`)**
+  - Disposition: **Keep with major hardening**
+  - Reliability rationale: foundational for registry/proposal/market state; direct replacement risk is high.
+  - Migration-cost rationale: hardening is cheaper and safer than full replacement in MVP window.
+  - Reliability risk: **High**
+  - Effort: **M/L**
+  - Dependency blockers:
+    - explicit ownership + on-call
+    - freshness/error SLO instrumentation
+    - replay/backfill runbooks
+
+- **DA-2 — Charts/market data API (`futarchy-charts`)**
+  - Disposition: **Replace internals; keep external contract stable**
+  - Reliability rationale: candles confidence and fallback behavior currently weakest link for market UX.
+  - Migration-cost rationale: internal refactor behind stable API lowers migration breakage while fixing reliability.
+  - Reliability risk: **Critical**
+  - Effort: **L**
+  - Dependency blockers:
+    - indexer lag reduction
+    - schema/query contract tests
+    - synthetic fixture validation
+
+- **DA-3 — Supabase-backed reads/writes**
+  - Disposition: **Keep short-term; decide selective replacement post-MVP**
+  - Reliability rationale: active dependency with unclear ownership; immediate removal is high disruption risk.
+  - Migration-cost rationale: staged replacement avoids broad data migration risk in MVP phase.
+  - Reliability risk: **Medium**
+  - Effort: **M**
+  - Dependency blockers:
+    - schema ownership inventory
+    - consumer map of critical queries
+    - fallback read model decision
+
+## 4.4 Infra/platform modules
+
+- **IF-1 — Domain topology and routing (`futarchy.ai`, `townhall`, `fao`, `markets`)**
+  - Disposition: **Replace (explicit subdomain routing model)**
+  - Reliability rationale: current unresolved DNS and auth-redirect-only behavior blocks dependable user entry paths.
+  - Migration-cost rationale: moderate with high launch-critical benefit.
+  - Reliability risk: **High**
+  - Effort: **M**
+  - Dependency blockers:
+    - DNS/TLS automation
+    - cutover sequence and health checks
+    - redirect/deprecation policy
+
+- **IF-2 — Frontend hosting/deploy model**
+  - Disposition: **Keep runtime class, replace deployment model to app-isolated pipelines**
+  - Reliability rationale: shared/blended deploy paths increase blast radius and rollback ambiguity.
+  - Migration-cost rationale: medium-high; strong payoff in release safety and ownership clarity.
+  - Reliability risk: **Medium-High**
+  - Effort: **M/L**
+  - Dependency blockers:
+    - per-app CI/CD templates
+    - environment segregation
+    - release/rollback playbooks
+
+- **IF-3 — Wallet connectivity stack (Wagmi/RainbowKit/WalletConnect/Safe integrations)**
+  - Disposition: **Keep core libraries, replace integration architecture (shared package)**
+  - Reliability rationale: library layer is mature; integration inconsistency causes user-visible chain/approval errors.
+  - Migration-cost rationale: medium and tractable; much lower than replacing ecosystem libraries.
+  - Reliability risk: **High**
+  - Effort: **M**
+  - Dependency blockers:
+    - shared tx orchestration package
+    - unified chain-state handling
+    - regression suite for supported wallets/networks
+
+- **IF-4 — Recovery/watchdog/task-health loop**
+  - Disposition: **Keep and expand**
+  - Reliability rationale: existing automation reduces MTTR baseline but coverage/ownership gaps remain.
+  - Migration-cost rationale: low-medium incremental investment with immediate resilience gains.
+  - Reliability risk: **Medium**
+  - Effort: **S/M**
+  - Dependency blockers:
+    - detector owner + backup mapping
+    - incident lifecycle correlation IDs
+    - stale detector cleanup policy
 
 ---
 
-## Data modules
+## 5) Unresolved decisions for reviewer arbitration
 
-### DA-1 — Checkpoint indexers (`futarchy-subgraphs`)
-- **Disposition:** **Keep with major hardening**
-- **Rationale:** foundational data source for registry/candles and all user-facing surfaces; no drop-in substitute today. (D1, R1)
-- **Reliability risk:** High (ownership + SLA gaps).
-- **Migration effort:** **M/L**
-- **Dependency blockers:** owner/on-call assignment, synthetic probes, lag/failure SLOs.
+- **AR-1: Legacy interface sunset strategy**
+  - Decision required: immediate freeze + redirects vs phased coexistence.
+  - Why unresolved: legacy deep-link parity is not fully validated.
 
-### DA-2 — Charts/market data API (`futarchy-charts`)
-- **Disposition:** **Replace (internals) while keeping API contract stable**
-- **Rationale:** Candles confidence currently red; legacy fallback paths are broken; service should be refactored behind stable interface. (D1)
-- **Reliability risk:** Critical for trading UX.
-- **Migration effort:** **L**
-- **Dependency blockers:** checkpoint reliability improvements, contract for query semantics, performance SLO tests.
+- **AR-2: Supabase long-term role**
+  - Decision required: durable system-of-record scope vs migration to unified indexed read/write model.
+  - Why unresolved: consumer inventory and ownership map incomplete.
 
-### DA-3 — Supabase-backed app data paths
-- **Disposition:** **Keep temporarily, evaluate selective replacement**
-- **Rationale:** Active dependency with unclear ownership and no dedicated monitor; immediate removal is risky during migration. (D1)
-- **Reliability risk:** Medium.
-- **Migration effort:** **M**
-- **Dependency blockers:** data ownership decision, schema contract inventory, fallback read model.
+- **AR-3: Charts modernization mode**
+  - Decision required: in-place refactor vs side-by-side rebuild behind compatibility adapter.
+  - Why unresolved: reliability urgency is high; cost/risk tradeoff depends on team bandwidth.
 
----
+- **AR-4: Townhall authentication model**
+  - Decision required: centralized auth redirect pattern vs native app wallet/session model.
+  - Why unresolved: current surface does not represent target governance lifecycle UX.
 
-## Infra / platform modules
+- **AR-5: Orchestrator governance model**
+  - Decision required: retain current repo with policy overlays vs adopt stricter centralized release control plane.
+  - Why unresolved: approval ownership and rollback authority are not yet formalized.
 
-### IF-1 — Domain topology (`futarchy.ai`, `townhall`, `fao`, `markets`)
-- **Disposition:** **Replace (new explicit routing + DNS provisioning)**
-- **Rationale:** `fao` and `markets` unresolved, `townhall` currently auth-redirect shell; target split is explicit in plan. (P1)
-- **Reliability risk:** High if cutover is ad hoc.
-- **Migration effort:** **M**
-- **Dependency blockers:** TLS/DNS automation, rollout sequencing, health checks per subdomain.
-
-### IF-2 — Hosting runtime for frontends (Vercel/self-host mix)
-- **Disposition:** **Keep runtime class, replace deployment model to app-isolated pipelines**
-- **Rationale:** current hosting works but lacks explicit per-app reliability ownership/SLOs. (D1)
-- **Reliability risk:** Medium-High.
-- **Migration effort:** **M/L**
-- **Dependency blockers:** CI/CD templates, environment isolation, rollback playbooks.
-
-### IF-3 — Wallet connectivity stack (RainbowKit/Wagmi/WalletConnect/Safe)
-- **Disposition:** **Keep core stack, replace integration architecture (shared package)**
-- **Rationale:** connector diversity is good, but issue backlog shows network/safe integration defects. (D1, B1)
-- **Reliability risk:** High on trade-critical flows.
-- **Migration effort:** **M**
-- **Dependency blockers:** shared transaction engine + unified chain-state handling.
-
-### IF-4 — Recovery/ops watchdog + task executor health loop
-- **Disposition:** **Keep with detector expansion**
-- **Rationale:** existing automation is valuable baseline but lacks owner clarity and some stale/cron/exporter detectors. (F1)
-- **Reliability risk:** Medium.
-- **Migration effort:** **S/M**
-- **Dependency blockers:** owner assignment, detector-to-service mapping, incident lifecycle instrumentation.
+- **AR-6: Hosting standardization policy**
+  - Decision required: single hosting standard vs mixed strategy by subdomain criticality.
+  - Why unresolved: present topology indicates mixed paths with unclear SLO ownership.
 
 ---
 
-## Unresolved decisions for reviewer arbitration
+## 6) Recommended sequencing (risk-first)
 
-1. **AD-1: Interface sunset timing**
-   - Decision needed: immediate freeze + redirect vs phased coexistence.
-   - Why unresolved: migration parity for legacy links is not yet complete.
-
-2. **AD-2: Supabase long-term role**
-   - Decision needed: keep as durable source vs replace with unified indexed read model.
-   - Why unresolved: schema ownership and query consumers not fully enumerated.
-
-3. **AD-3: Charts service strategy**
-   - Decision needed: refactor in place vs rebuild service and swap behind compatibility layer.
-   - Why unresolved: reliability is red, but replacement cost is high.
-
-4. **AD-4: Townhall auth model**
-   - Decision needed: keep centralized auth redirect pattern vs embed wallet/session model directly in Townhall app.
-   - Why unresolved: current implementation is a login shell, not product flow.
-
-5. **AD-5: Orchestrator governance**
-   - Decision needed: retain current orchestrator repo with policy overlays vs replace with stricter deployment control plane.
-   - Why unresolved: release approval/ownership model is not formalized.
-
-6. **AD-6: Hosting target standardization**
-   - Decision needed: single-provider hosting policy vs mixed self-host/provider strategy by surface.
-   - Why unresolved: current docs indicate mixed paths; SLO ownership unclear.
+1. Resolve arbitration items AR-1..AR-6.
+2. Execute highest user-risk replacements first (`FE-3`, `FE-4`, `IF-1`).
+3. In parallel harden foundational keep modules (`SC-1`, `DA-1`, `IF-4`).
+4. Run legacy deprecations (`FE-1`) only after replacement parity + redirect test pass.
 
 ---
 
-## Recommended adoption order
+## 7) Acceptance mapping (T610)
 
-1. Lock arbitration decisions AD-1..AD-6.
-2. Execute **replace/deprecate** fronts first for user-facing correctness risk (`FE-1`, `FE-3`, `FE-4`).
-3. In parallel harden core keep modules with highest blast radius (`SC-1`, `DA-1`, `IF-4`).
-4. Finalize infra cutover (`IF-1`, `IF-2`) only after Markets/Townhall minimum parity gates pass.
-
-
+- **Matrix spans frontend/contracts/data/infra modules:** sections 4.1–4.4.
+- **Each decision includes risk, effort, dependency blockers:** every module entry includes all three explicitly.
+- **Unresolved decisions listed for reviewer arbitration:** section 5.
