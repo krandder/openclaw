@@ -1,324 +1,387 @@
-# WEBREDO-M1-12 — Shared Telemetry Hooks Plan (Events, Traces, Tx Funnel)
+# WEBREDO-M1-12 — Shared Telemetry Hooks Plan (Events + Traces + Tx Funnel)
 
-Date: 2026-02-28 UTC  
+Status: execution-ready  
 Task: T632  
 Parent: T596 (META-1)  
-Reviewer: hermes
+Reviewer: hermes  
+Related: M1-05 tx orchestration state machine, M1-08 data-access layer, M1-09 env/runtime config, M1-10 feature flags
 
-## Objective
+## 1) Purpose
 
-Define a single telemetry contract used by all Futarchy Web Redo apps (`landing`, `townhall`, `markets`, `fao`) so launch decisions are based on consistent, privacy-safe, and debuggable observability.
+Define one shared telemetry contract for all Futarchy web surfaces so that:
+- product analytics events are consistent and comparable
+- distributed traces are joinable across browser/server boundaries
+- transaction funnel health is measurable from intent to terminal outcome
+- privacy controls are enforceable at emit time (not only downstream)
+- launch gates can rely on concrete dashboard KPIs
 
-This plan standardizes:
+Applies to:
+- `apps/landing`
+- `apps/townhall`
+- `apps/fao`
+- `apps/markets`
+- shared packages (`wallet`, `tx-orchestrator`, `contracts-client`, `data-access`)
 
-- canonical product event schema and naming,
-- trace/span propagation for cross-service diagnosis,
-- transaction funnel instrumentation,
-- redaction and consent controls,
-- KPI mapping for launch gates and canary progression.
+Non-goal:
+- selecting a telemetry vendor; this document defines a vendor-neutral contract.
 
----
+## 2) Package and hook strategy
 
-## 1) Shared hook strategy and package boundary
+Create `packages/telemetry` with strict shared interfaces.
 
-**Shared package target:** `packages/telemetry`
+### 2.1 Modules
 
-### 1.1 Modules
+- `hooks/events/`
+  - `useTelemetryEvent(domain)`
+  - domain event builders (`landing`, `governance`, `fao`, `markets`, `wallet`, `tx`)
+- `hooks/traces/`
+  - `startSpan()`, `withSpan()`, `addSpanEvent()`, `setSpanStatus()`, `linkSpan()`
+  - W3C trace-context extract/inject helpers
+- `hooks/tx-funnel/`
+  - `emitTxFunnelStage()`
+  - adapter from M1-05 state machine transitions
+- `privacy/`
+  - schema validation + allowlist policy
+  - redaction/tokenization transforms by data class and sink
+- `transport/`
+  - browser batching (retry + backpressure + drop metrics)
+  - server ingest client (auth, timeout, circuit breaker)
+- `registry/`
+  - canonical event and span registries
+  - eventVersion and schema linkage
 
-- `src/events/`
-  - event envelope types and schema validators
-  - emit helpers (`emitEvent`, `emitErrorEvent`, `emitExposureEvent`)
-- `src/traces/`
-  - `startIntentTrace`, span helpers, propagation wrappers
-- `src/funnel/`
-  - transaction stage emitters + transition guard (`emitFunnelStage`)
-- `src/privacy/`
-  - field allowlists, denylist scrubbing, pseudonymization helpers
-- `src/context/`
-  - session/request/wallet/chain enrichment
-- `src/sinks/`
-  - sink adapters (analytics, logs, tracing backend)
-- `src/testing/`
-  - fixtures, schema contract tests, redaction tests
+### 2.2 Enforcement rule
 
-### 1.2 Enforcement rule
+Applications must emit telemetry **only** through `packages/telemetry`.  
+Direct ad hoc SDK calls are disallowed and CI-blocked by lint rule.
 
-App feature code must not call vendor analytics SDKs directly. All telemetry leaves app code only through shared hooks.
+## 3) Canonical telemetry schema (normative)
 
----
+All records (product events, tx funnel events, trace spans) must satisfy a shared envelope.
 
-## 2) Canonical event schema
+```ts
+type EventKind = 'product_event' | 'tx_funnel_event' | 'trace_span'
+type Surface = 'landing' | 'townhall' | 'fao' | 'markets' | 'shared_pkg'
+type Env = 'local' | 'preview' | 'staging' | 'prod'
+type ResultStatus = 'ok' | 'error' | 'cancelled' | 'timeout' | 'unknown'
 
-## 2.1 Required event envelope
+type TelemetryEnvelope<TPayload extends object = Record<string, unknown>> = {
+  // identity
+  event_name: string                      // regex in §4
+  event_version: number                   // integer >= 1
+  event_kind: EventKind
 
-```json
-{
-  "event_name": "tx.submit.success",
-  "event_version": "1.0.0",
-  "emitted_at": "2026-02-28T22:00:00Z",
-  "surface": "markets",
-  "environment": "prod",
-  "session_id": "sess_...",
-  "request_id": "req_...",
-  "trace_id": "...",
-  "span_id": "...",
-  "intent_id": "intent_...",
-  "user_ref": "u_...",
-  "wallet_mode": "eoa",
-  "chain_id": 8453,
-  "app_version": "markets@1.12.0",
-  "flag_snapshot": {
-    "txKernelV2": "on"
-  },
-  "properties": {}
+  // timing + release
+  occurred_at: string                     // ISO-8601 UTC
+  emitted_at_ms: number                   // unix ms
+  environment: Env
+  release_id: string                      // immutable CI release id
+  surface: Surface
+
+  // correlation
+  session_id: string                      // UUIDv7/ULID
+  trace_id?: string                       // required for tx + server-coupled flows
+  span_id?: string                        // required when event_kind=trace_span
+  parent_span_id?: string
+  operation_id?: string                   // user intent / tx operation
+  idempotency_key?: string
+  correlation_id?: string
+
+  // actor
+  actor: {
+    connection_type: 'anonymous' | 'wallet_connected' | 'safe_connected'
+    wallet_ref?: string                   // tokenized ref (analytics sink)
+    chain_id?: number
+  }
+
+  // domain context + result
+  context: {
+    route_key?: string
+    proposal_id?: string
+    market_id?: string
+    action_type?: string
+    connector_type?: string
+    [k: string]: unknown
+  }
+  result?: {
+    status: ResultStatus
+    error_code?: string                   // stable machine code
+    retryable?: boolean
+  }
+
+  // common metrics
+  metrics?: {
+    duration_ms?: number
+    attempt?: number
+    queue_delay_ms?: number
+    ingest_lag_ms?: number
+  }
+
+  // event-specific payload
+  payload: TPayload
 }
 ```
 
-## 2.2 Field rules
+Validation requirements:
+- local schema validation runs before transport.
+- invalid payloads are dropped and increment internal metric `telemetry_payload_rejected_total`.
+- a diagnostic event `telemetry_payload_rejected` is emitted with scrubbed validator errors (no raw payload dump).
 
-- `event_version` follows semver; breaking schema changes require major bump.
-- `user_ref` is pseudonymous (salted hash), never raw wallet/email.
-- `properties` must be schema-typed per `event_name`; unknown fields rejected.
-- `flag_snapshot` stores evaluated variant names/values for experiment debugging.
+## 4) Naming conventions (canonical)
 
-## 2.3 Event classes
+### 4.1 Event name regex
 
-- **Lifecycle**: user/system milestones (`wallet.connection.success`)
-- **Error**: normalized failures (`tx.submit.failure` + `error_code`)
-- **Performance**: latency/retry/resource metrics (`chart.render.complete`)
-- **Exposure**: feature flag and experiment assignment (`feature.exposure.assigned`)
+`^[a-z][a-z0-9]*(?:_[a-z0-9]+){2,}$`
 
----
+Required base format:
+- `<domain>_<object>_<action>`
 
-## 3) Naming conventions (canonical)
-
-## 3.1 Pattern
-
-`<domain>.<entity>.<action>[.<result>]`
+Allowed terminal suffixes:
+- `_started`, `_succeeded`, `_failed`, `_cancelled`, `_timeout`, `_viewed`, `_clicked`
 
 Examples:
+- `landing_destination_card_clicked`
+- `governance_proposal_publish_started`
+- `governance_proposal_publish_failed`
+- `wallet_chain_switch_failed`
+- `tx_funnel_stage_changed`
 
-- `wallet.connection.start`
-- `wallet.connection.success`
-- `wallet.connection.failure`
-- `tx.intent.created`
-- `tx.simulation.failure`
-- `proposal.publish.success`
-- `market.chart.viewport_changed`
+Rules:
+- lowercase snake_case only
+- no dynamic values in event names
+- no semantic overloading (one meaning per name)
+- breaking payload semantics => increment `event_version`
 
-## 3.2 Conventions
+### 4.2 Trace naming
 
-- lowercase dot notation only.
-- verbs are explicit (`start`, `submit`, `confirm`, `reconcile`) rather than generic (`click`, `update`) for critical flows.
-- terminal outcomes use `.success` / `.failure` for launch-critical actions.
-- avoid UI-only noisy names in canonical schema (e.g., `button_clicked`).
+Span names use operation style:
+- `ui.route.render`
+- `ui.action.submit`
+- `tx.preflight.simulate`
+- `tx.submit.broadcast`
+- `tx.confirm.watch`
+- `data.adapter.fetch`
 
----
+Span attributes must use snake_case keys and stable enum values.
 
-## 4) Trace model (events + spans)
+## 5) Required event registry (minimum)
 
-## 4.1 Trace lifecycle
+### 5.1 Surface events
 
-- Create `trace_id` at intent boundary (user action or system trigger).
-- Propagate across frontend -> API -> worker/indexer boundaries when available.
-- Attach `trace_id` and active `span_id` to every event emitted inside the flow.
+`landing` minimum:
+- `landing_page_viewed`
+- `landing_destination_card_clicked`
+- `landing_system_status_banner_viewed`
+- `landing_system_status_details_opened`
 
-## 4.2 Required span hierarchy for write/tx paths
+`townhall` minimum:
+- `governance_proposal_list_viewed`
+- `governance_proposal_detail_viewed`
+- `governance_proposal_create_started`
+- `governance_proposal_create_submitted`
+- `governance_bond_bid_submit_started`
+- `governance_bond_bid_submit_failed`
 
-- `tx.intent`
-  - `tx.precheck`
-  - `tx.simulation`
-  - `tx.approval`
-  - `tx.submit`
-  - `tx.confirm`
-  - `tx.reconcile`
+`fao` minimum:
+- `fao_dashboard_viewed`
+- `fao_quote_requested`
+- `fao_quote_guardrail_blocked`
+- `fao_trade_submit_started`
+- `fao_trade_submit_succeeded`
 
-## 4.3 Required span attributes
+`markets` minimum:
+- `markets_list_viewed`
+- `markets_detail_viewed`
+- `markets_quote_requested`
+- `markets_trade_submit_started`
+- `markets_trade_submit_succeeded`
+- `markets_reconcile_mismatch_detected`
 
-- `intent_id`, `idempotency_key`, `attempt`, `retry_count`
-- `domain`, `action`, `chain_id`, `wallet_mode`
-- `timeout_ms`, `error_code` (if failed)
+Shared events:
+- `wallet_connected`
+- `wallet_connection_failed`
+- `wallet_chain_switch_started`
+- `wallet_chain_switch_failed`
+- `error_ui_presented`
 
-## 4.4 Sampling
+### 5.2 Tx funnel canonical stages
 
-- 100% capture for failures and launch-critical write paths.
-- Configurable sampling for high-volume read/UI traces.
-- Preserve sample-rate metadata to support weighted analysis.
-
----
-
-## 5) Transaction funnel observability contract
-
-## 5.1 Canonical stage list
-
+Stages emitted from M1-05 state transitions only (no ad hoc UI timers):
 1. `intent_created`
-2. `precheck_passed`
-3. `simulation_passed`
-4. `approval_required`
-5. `approval_confirmed`
-6. `submit_started`
-7. `submitted`
-8. `confirmed_onchain`
-9. `reconciled`
+2. `preflight_started`
+3. `preflight_passed`
+4. `approval_required` (optional)
+5. `approval_submitted` (optional)
+6. `approval_confirmed` (optional)
+7. `submit_started`
+8. `hash_observed`
+9. `confirming`
+10. `confirmed`
+11. `reconciling`
+12. terminal: `succeeded | failed_recoverable | failed_terminal | cancelled | expired`
 
-## 5.2 Explicit drop-off/termination stages
+Required funnel attributes:
+- `operation_id`, `idempotency_key`, `action_type`, `connector_type`
+- `chain_id`, `account_ref`, `attempt`
+- `from_state`, `to_state`, `trigger_event`
+- `error_category`, `retryable`, `duration_ms`
+- `tx_hash_ref` (tokenized in analytics sink)
 
-- `dropped_precheck`
-- `dropped_simulation`
-- `dropped_approval`
-- `dropped_submit`
-- `dropped_confirmation`
-- `dropped_reconciliation`
-- `aborted_user_rejected`
+## 6) Trace correlation strategy
 
-## 5.3 Funnel dimensions (required)
+Mandatory correlation chain:
+- UI intent span starts on user action (`ui.action.*`)
+- tx/fetch child spans link through `trace_id` + `operation_id`
+- server/API spans extract client trace context and preserve parent linkage
+- tx funnel events include `trace_id` and `operation_id`
 
-- `surface`, `chain_id`, `wallet_mode`, `connector`
-- `app_version`, `flag_snapshot`
-- `market_type` (where applicable)
+SLO for propagation quality:
+- `trace_context_propagation_success_rate >= 98%` on tx paths during canary/launch windows.
 
-## 5.4 Integrity invariants
+## 7) Privacy and redaction policy (normative)
 
-- stage order is monotonic (no backward transitions).
-- impossible transitions are rejected at emitter-level.
-- duplicate stage emits include idempotency marker and are deduped downstream.
+### 7.1 Data classes
 
----
+- `D0` Public protocol metadata: chain IDs, contract names, route keys (allowed all sinks)
+- `D1` Pseudonymous identifiers: wallet addresses, tx hashes, Safe addresses, proposal/market IDs
+- `D2` Sensitive technical metadata: IP-derived geo, full UA, provider payload fragments
+- `D3` Secrets/PII: private keys, mnemonics, signatures, full auth/session tokens, emails/phones/freeform message text
 
-## 6) Privacy, redaction, and consent policy
+### 7.2 Redaction and tokenization rules
 
-## 6.1 Hard-deny capture list (never emit)
+- D3 is strictly forbidden in all sinks.
+- D1 is tokenized in analytics via deterministic HMAC:
+  - `token = HMAC_SHA256(env_salt, raw_value)`
+- D1 may remain raw only in restricted observability sink.
+- D2 must be minimized or hashed; full provider payloads are never attached to client telemetry.
+- Freeform text fields are denied by default; allowlist-only with sanitizer.
+- Raw error messages from RPC/providers are mapped to stable `error_code`; unsanitized strings are not emitted.
 
-- private keys, seed phrases, auth tokens, signatures (raw bytes)
-- names, emails, phone numbers, free-text PII
-- full wallet addresses in analytics sinks
-- raw RPC payloads containing secrets
+### 7.3 Sink policy matrix
 
-## 6.2 Conditional capture policy
+- `analytics` sink:
+  - product and funnel analytics
+  - tokenized D1 only
+- `observability` sink:
+  - traces and high-cardinality debugging metadata
+  - access-controlled + shorter retention
+- `audit` sink (optional):
+  - immutable operational records for regulated flows
 
-- wallet/account identifiers -> `user_ref` (salted hash)
-- transaction hash allowed for operational debugging
-- provider error blobs reduced to normalized fields: `error_code`, `error_family`, `error_hint`
+### 7.4 Retention defaults
 
-## 6.3 Redaction pipeline (hook-level)
+- analytics: 13 months (tokenized/aggregated)
+- observability traces: 30 days default, 90 days by incident exception
+- audit: policy-defined (typically 12+ months)
 
-1. Schema allowlist gate per `event_name`
-2. Key-pattern scrub (`*token*`, `*secret*`, `*key*`, `signature`, etc.)
-3. Value sanitizer for long blobs/hex payloads
-4. Payload size cap + truncation marker (`payload_truncated=true`)
+### 7.5 CI privacy checks
 
-## 6.4 Consent and region controls
+CI must fail if:
+- forbidden key patterns appear (`private_key`, `mnemonic`, `seed`, `auth_token`, `signature_raw`, etc.)
+- D1 raw identifiers are routed to analytics
+- unregistered freeform string payload fields are introduced
 
-- non-essential analytics respect consent state.
-- region policy can disable optional tracking classes.
-- operational safety events remain enabled for reliability/SRE use, with minimal payload.
+## 8) Dashboard KPI mapping and launch gates
 
----
+Dashboards must map directly to canonical events/stages and provide go/no-go gates.
 
-## 7) Dashboard KPI mapping and launch gates
+### 8.1 Global launch gates
 
-Dashboards should be defined directly from canonical events/funnel stages so launch reviews are reproducible.
+G1 Instrumentation completeness
+- formula: `required_events_emitted / required_events_expected`
+- threshold: `>= 95%` in synthetic suites
+- plus: `schema_validation_failures = 0` in canary critical paths
 
-## 7.1 Dashboard A — Wallet/Session Reliability
+G2 Pipeline health
+- `client_drop_rate < 1%`
+- `ingest_lag_p95 < 60s`
+- `trace_context_propagation_success_rate >= 98%`
 
-Mapped events:
+G3 Privacy compliance
+- `d3_violation_count = 0`
+- `analytics_raw_identifier_violations = 0`
 
-- `wallet.connection.start|success|failure`
-- `wallet.chain_switch.start|success|failure`
-- `auth.session.refresh.success|failure`
+G4 Tx funnel reliability
+- `intent_to_succeeded_rate` within baseline band per chain/surface
+- `(failed_terminal + unknown) / intent_created <= 2%` during canary
 
-KPIs:
+### 8.2 KPI formulas (canonical)
 
-- wallet connect success rate
-- chain mismatch resolution rate
-- connect latency p50/p95
-- session refresh failure rate
+- `intent_to_submit_start = count(submit_started) / count(intent_created)`
+- `submit_to_hash_success = count(hash_observed) / count(submit_started)`
+- `hash_to_confirm_success = count(confirmed) / count(hash_observed)`
+- `confirm_to_reconcile_success = count(reconciling) / count(confirmed)`
+- `intent_to_success = count(terminal=succeeded) / count(intent_created)`
+- latency metrics:
+  - `preflight_latency_ms_p50/p95`
+  - `submit_latency_ms_p50/p95`
+  - `confirm_latency_ms_p50/p95`
+  - `end_to_end_latency_ms_p50/p95`
 
-## 7.2 Dashboard B — Tx Funnel Health (primary launch gate)
+### 8.3 Surface KPI slices
 
-Mapped stages/events:
+`landing`:
+- destination card CTR by source route
+- status banner visibility and detail click-through
 
-- funnel stages in Section 5
-- `tx.submit.failure`, `tx.confirmation.timeout`, `tx.reconcile.failure`
+`townhall`:
+- proposal create start → submit conversion
+- bond/bid preflight failure code distribution
+- governance action terminal outcomes by chain/connector
 
-KPIs:
+`fao`:
+- quote request → submit conversion
+- guardrail block rate by reason code
+- phase latency breakdown (preflight/submit/confirm/reconcile)
 
-- stage-to-stage conversion rates (1→9)
-- approval drop-off rate
-- submit failure rate
-- confirmation timeout rate
-- reconciliation lag p50/p95
+`markets`:
+- quote request volume and submit conversion
+- approval-required rate and approval drop-off
+- reconcile mismatch incidence and recovery success
 
-## 7.3 Dashboard C — UX/Data Performance
+### 8.4 Required dashboard views
 
-Mapped events:
+- exec launch board (G1–G4 + trend)
+- funnel diagnostics board (stage drop-offs, errors, latency)
+- privacy/compliance board (forbidden field and redaction checks)
+- trace health board (span errors, duration heatmaps, propagation gaps)
 
-- `market.chart.render.complete`
-- `data.fetch.success|failure`
-- `ui.error_banner.shown`
+## 9) CI and release gating
 
-KPIs:
+Required checks:
+- telemetry schema lint (`event_name` registry + payload schema linkage)
+- generated type checks for event builders
+- synthetic journey telemetry tests for critical user paths
+- privacy scanner over fixture payloads
+- canary dashboard query smoke tests (expected non-empty series)
 
-- chart render latency p50/p95
-- stale/degraded data exposure rate
-- user-visible error banner frequency
-
-## 7.4 Dashboard D — Safe / Multisig Operations
-
-Mapped events:
-
-- `safe.tx.queued`, `safe.tx.executed`, `safe.tx.timeout`
-
-KPIs:
-
-- pending execution duration p50/p95
-- safe timeout rate
-- safe execution completion rate
-
-## 7.5 Launch gate defaults (for canary progression)
-
-- tx `submitted -> confirmed_onchain` success >= 97%
-- confirmation timeout rate < 1.5%
-- wallet connect success >= 98%
-- no sustained critical error burst for 30 minutes
-
-Thresholds are default baselines; final values are owned by product + ops SLO review.
-
----
-
-## 8) Error taxonomy alignment
-
-All failure-class events include normalized taxonomy fields:
-
-- `error_code` (e.g., `USER_REJECTED`, `CHAIN_MISMATCH`, `SIMULATION_REVERT`, `CONFIRMATION_TIMEOUT`)
-- `error_family` (`user`, `network`, `chain`, `indexer`, `system`)
-- `recoverability` (`retryable`, `non_retryable`, `user_action_required`)
-
-This keeps dashboards, alerts, and incident triage consistent across apps.
-
----
-
-## 9) Validation and test strategy
-
-- **Schema contract tests**: validate envelope + per-event property schema.
-- **Privacy tests**: fixture-based checks for denylist and scrub logic.
-- **Funnel integrity tests**: ordering + transition guard checks.
-- **Trace propagation tests**: verify `trace_id` continuity through async boundaries.
-- **Golden payload snapshots**: lock canonical event shape for regression detection.
-
----
+Release policy:
+- G1 or G3 failures are hard blockers.
+- Repeated G2/G4 failures require release-owner override + incident reference.
 
 ## 10) Rollout plan
 
-1. Instrument wallet + tx write path first (highest launch risk).
-2. Add market data/chart and proposal lifecycle instrumentation.
-3. Enable lint/CI rule banning direct analytics SDK use in feature packages.
-4. Run staging replay to validate KPI parity before production rollout.
-
----
+1. Scaffold `packages/telemetry` with registry, validators, transports.
+2. Implement privacy middleware and sink routing policy.
+3. Integrate tx funnel adapter with M1-05 transition emitter.
+4. Pilot in `apps/markets` behind feature flag.
+5. Enable CI telemetry contract checks.
+6. Roll out to `townhall`, `fao`, then `landing`.
+7. Turn launch gates into production promotion checks.
 
 ## 11) Acceptance mapping (T632)
 
-- **Canonical event schema and naming conventions**: Sections 2–3 define the envelope, field constraints, and naming standard.
-- **Privacy/redaction rules**: Section 6 defines denylist, pseudonymization, scrubbing, and consent handling.
-- **Dashboard KPI mapping for launch gates**: Section 7 provides dashboard-to-event mapping and explicit canary gate metrics.
+- Canonical event schema + naming conventions:
+  - covered in §§3–5 (envelope, regex, naming rules, required registry, tx funnel stages)
+- Privacy/redaction rules:
+  - covered in §7 (data classes, tokenization, forbidden data, sink/retention policy, CI checks)
+- Dashboard KPI mapping for launch gates:
+  - covered in §8 (gate thresholds + formulas + app slices + required views), enforced in §9
+
+## 12) Definition of done
+
+T632 is complete when:
+- this plan exists at `docs/ops/futarchy-web-redo/meta1/shared-telemetry-hooks-plan.md`
+- telemetry envelope and naming rules are explicit and versioned
+- privacy/redaction policy is enforceable in code and CI
+- launch dashboards and go/no-go KPI gates are fully mapped for all target surfaces
