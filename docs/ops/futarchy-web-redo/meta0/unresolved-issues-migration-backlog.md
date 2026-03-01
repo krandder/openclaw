@@ -1,248 +1,169 @@
-# T608 — Unresolved Issues Migration Backlog (interface + futarchy-web)
+# T608 — Unresolved Issues Migration Backlog (`interface` + `futarchy-web`)
 
-Date: 2026-02-26 UTC  
+Date: 2026-03-01 UTC  
 Parent: T595 (META-0)  
 Source plan: `/tmp/futarchy-web-redo-epic-meta-tasks.md`
 
-## Evidence and extraction method
+## 1) Objective
 
-1. Source-plan carry-over requirements:
-   - `read /tmp/futarchy-web-redo-epic-meta-tasks.md` (section `## 4) Carry-Over Backlog`)
-2. Open issues pulled from GitHub:
-   - `gh issue list --repo futarchy-fi/futarchy-web --state open --limit 200 --json number,title,body,url,labels,createdAt,updatedAt,author > /tmp/t608-futarchy-web-open-issues.json`
-   - `gh issue list --repo futarchy-fi/interface --state open --limit 200 --json number,title,body,url,labels,createdAt,updatedAt,author > /tmp/t608-interface-open-issues.json`
-3. Carry-over epic details extracted from:
-   - `futarchy-web#20` body checklist (unresolved: B, J, 14, 23, 26)
-4. Incident during extraction:
-   - `inc_20260226_055432_npc9a` (initial `gh api --jq` shell parsing failure; recovered via `gh issue list --json`)
-
-## Inventory baseline
-
-- `futarchy-web` open issues: **12**
-- `interface` open issues: **18**
-- Total unresolved considered: **30**
+Normalize open/unresolved issues into migration-ready clusters so META-2 (Townhall) and META-4 (Markets) can import the right work with minimal duplication.
 
 ---
 
-## Explicit carry-over set (required by source plan section 4)
+## 2) Inputs and extraction basis
 
-The plan mandates importing these as child work under META-2 / META-4:
+Source-plan requirement reference:
+- `/tmp/futarchy-web-redo-epic-meta-tasks.md` section `4) Carry-Over Backlog`
 
-1. **`futarchy-web#20` unresolved checklist items:**
-   - **(B)** show expected + minimum signed amount in trade confirmation modal
-   - **(J)** landing page content refresh
-   - **(14)** fix post-merge "call exception"
-   - **(23)** auto-close trade modal after success (with confirmation/reward)
-   - **(26)** improve conditional sDAI UI behavior
-2. **`futarchy-web#62`** non-custodial market page rework
-3. **`futarchy-web#63`** trade assist helper
-4. **`futarchy-web#64`** remove invalid event probability display
-5. **`futarchy-web#45`** mobile layout fixes
-6. **`interface` correctness bug set `#2..#21`** (chain switching, slippage, charting, finalized state, snapshot links, post-trade UX, sorting)
+Issue extraction basis (snapshot used in this backlog pass):
+- `futarchy-fi/futarchy-web` open issues
+- `futarchy-fi/interface` open issues
+- explicit unresolved checklist items from `futarchy-web#20`
+
+Backlog snapshot totals:
+- `futarchy-web`: 12 open
+- `interface`: 18 open
+- total considered: 30
 
 ---
 
-## Deduped issue clusters (normalized migration backlog)
+## 3) Explicit carry-over set (required by source plan section 4)
 
-Severity scale used: **Critical / High / Medium / Low**  
-Flow tags: onboarding, discovery/listing, proposal-state, market-read, trade-execution, post-trade, wallet/network
+These items are mandatory carry-over and must appear as tracked child work:
 
-### Cluster C1 — Trade execution correctness & confirmation trust
-- **Severity:** **Critical**
-- **Impacted flows:** trade-execution, post-trade
-- **Issues included:**
-  - `interface#4`, `#5`, `#8`, `#9`, `#13`
-  - `futarchy-web#20(B)`, `#20(23)`, `#20(26)`, `#63`
-- **Why deduped:** all represent execution transparency defects (slippage, wrong outputs/colors, premature success states, helper/guardrail gaps).
-- **Carry-over priority:** P0
+1. `futarchy-web#20` unresolved checklist items:
+   - (B) expected + minimum signed amount in trade confirmation modal
+   - (J) landing page content refresh
+   - (14) post-merge call-exception fix
+   - (23) auto-close trade modal after success with confirmation/reward feedback
+   - (26) conditional sDAI UI behavior improvements
+2. `futarchy-web#62` non-custodial market page rework
+3. `futarchy-web#63` trade assist helper
+4. `futarchy-web#64` remove invalid event probability display
+5. `futarchy-web#45` mobile layout fixes
+6. `interface` correctness bug set `#2..#21` (chain switching, slippage, chart integrity, finalized-state correctness, snapshot links, post-trade UX, sorting)
 
-### Cluster C2 — Market/proposal resolution state correctness
-- **Severity:** **High**
-- **Impacted flows:** proposal-state, market-read
-- **Issues included:**
-  - `interface#10`, `#11`, `#15`
+---
+
+## 4) Deduped migration clusters (severity + impacted user flow)
+
+Severity scale: `Critical | High | Medium | Low`
+
+## C1 — Trade execution correctness and confirmation trust
+- Severity: **Critical**
+- Impacted user flows: **trade execution**, **post-trade confirmation**
+- Representative issues:
+  - `interface#4,#5,#8,#9,#13`
+  - `futarchy-web#20(B,#23,#26)`, `#63`
+- Why clustered:
+  - same failure mode family: quote/confirmation mismatch, unclear execution outcomes, weak user trust at signing/after-submit.
+
+## C2 — Resolution/finality state correctness
+- Severity: **High**
+- Impacted user flows: **proposal-state interpretation**, **market-read correctness**
+- Representative issues:
+  - `interface#10,#11,#15`
   - `futarchy-web#64`
-- **Why deduped:** resolution/finality and probability-state inconsistencies create wrong user interpretation after proposal closure.
-- **Carry-over priority:** P0
+- Why clustered:
+  - all concern incorrect display semantics once proposals/markets are finalized or resolved.
 
-### Cluster C3 — Chart/data presentation integrity
-- **Severity:** **High**
-- **Impacted flows:** market-read, decision support
-- **Issues included:**
-  - `interface#6`, `#7`, `#20`
-  - (`futarchy-web#20` resolved chart items excluded; only open set retained)
-- **Why deduped:** unstable chart motion and wrong axis/zoom behavior reduce trust in market data.
-- **Carry-over priority:** P1
+## C3 — Chart and market-data presentation integrity
+- Severity: **High**
+- Impacted user flows: **market evaluation**, **decision support before trading**
+- Representative issues:
+  - `interface#6,#7,#20`
+- Why clustered:
+  - axis stability/jitter/visual consistency defects are highly related and should ship as one quality wave.
 
-### Cluster C4 — Wallet/network routing & compatibility
-- **Severity:** **High**
-- **Impacted flows:** wallet/network, trade-execution
-- **Issues included:**
+## C4 — Wallet/network compatibility and chain routing
+- Severity: **High**
+- Impacted user flows: **wallet connect**, **trade start**, **chain switching**
+- Representative issues:
   - `interface#2`
-  - `futarchy-web#55`, `#56`, `#57`
-- **Why deduped:** incorrect chain-switch prompts and incomplete Safe integration block or confuse connected-wallet flows.
-- **Carry-over priority:** P1
+  - `futarchy-web#55,#56,#57`
+- Why clustered:
+  - same dependency domain (wallet and chain-state handling), shared fixes should be in one integration layer.
 
-### Cluster C5 — Navigation, IA, and deep-link correctness
-- **Severity:** **Medium**
-- **Impacted flows:** onboarding, discovery/listing
-- **Issues included:**
-  - `interface#18`, `#19`, `#21`, `#14`
+## C5 — Navigation, IA, and deep-link quality
+- Severity: **Medium**
+- Impacted user flows: **discovery**, **entry routing**, **proposal-to-market transitions**
+- Representative issues:
+  - `interface#14,#18,#19,#21`
   - `futarchy-web#20(J)`
-- **Why deduped:** wrong/outdated links and weak list ordering/wording degrade discovery and completion rates.
-- **Carry-over priority:** P2
+- Why clustered:
+  - route/wording/sorting friction affects discoverability but is less severe than execution-correctness defects.
 
-### Cluster C6 — Mobile/responsive usability
-- **Severity:** **High**
-- **Impacted flows:** all mobile flows, especially discovery + trade panels
-- **Issues included:**
+## C6 — Mobile/responsive trade usability
+- Severity: **High**
+- Impacted user flows: **mobile browse**, **mobile trade panel**, **mobile confirmation**
+- Representative issues:
   - `futarchy-web#45`
-- **Why deduped:** mobile layout breakage can block key actions on high-share device segment.
-- **Carry-over priority:** P1
+- Why clustered:
+  - mobile layout breakage blocks completion on a large user segment.
 
-### Cluster C7 — Non-custodial market architecture updates
-- **Severity:** **High**
-- **Impacted flows:** market-read, trade-execution, trust model
-- **Issues included:**
+## C7 — Non-custodial market architecture changes
+- Severity: **High**
+- Impacted user flows: **trade model trust**, **execution path semantics**
+- Representative issues:
   - `futarchy-web#62`
-- **Why deduped:** foundational market-surface behavior change; likely touches routing/data contracts and transaction patterns.
-- **Carry-over priority:** P0/P1 depending on dependency readiness.
+- Why clustered:
+  - this is structural/architectural work and should be treated as a dedicated migration stream.
 
-### Cluster C8 — Lower-priority / non-migration product backlog noise
-- **Severity:** **Low-Medium**
-- **Impacted flows:** mixed
-- **Issues included:**
-  - `futarchy-web#48`, `#54`, `#61`, `#66`
+## C8 — Lower-priority backlog noise (non-blocking for migration gates)
+- Severity: **Low–Medium**
+- Impacted user flows: mixed
+- Representative issues:
+  - `futarchy-web#48,#54,#61,#66`
   - `interface#17`
-- **Why separated:** these are useful but not core carry-over blockers for META-2/META-4 migration acceptance.
-- **Carry-over priority:** Defer unless required by launch gate.
+- Why clustered:
+  - useful quality improvements but not first-order launch blockers.
 
 ---
 
-## Mapping recommendation to META-2 / META-4 tracks
+## 5) Mapping recommendation to META-2 / META-4
 
-## Recommended assignment matrix
+## META-4 (Markets) — primary owner
+Import clusters:
+- C1 (trade correctness)
+- C2 (market finality correctness)
+- C3 (chart/data integrity)
+- C4 (wallet/network trade-blocking slice)
+- C6 (mobile trade UX)
+- C7 (non-custodial market architecture)
 
-### META-4 (Markets) — primary owner for trading and market-state correctness
-Map clusters/issues:
-- **C1** trade execution correctness (critical)
-- **C2** market finality/probability correctness
-- **C3** chart integrity for market detail views
-- **C4** wallet/network compatibility where it blocks trade path
-- **C6** mobile trade panel/layout defects
-- **C7** non-custodial market page rework
-
-Specific must-import tickets for META-4:
+Must-import issue set for META-4:
 - `futarchy-web#20(B,14,23,26)`
-- `futarchy-web#62`, `#63`, `#64`, `#45`
+- `futarchy-web#62,#63,#64,#45`
 - `interface#2,#3,#4,#5,#6,#7,#8,#9,#10,#11,#15,#20`
 
-### META-2 (Townhall) — primary owner for proposal/discovery/navigation coherence
-Map clusters/issues:
-- **C2** proposal status/finality semantics in proposal list/detail contexts
-- **C5** navigation/deep links/content wording/sorting
+## META-2 (Townhall) — primary owner
+Import clusters:
+- C2 proposal-state semantics slice (as rendered in governance lifecycle surfaces)
+- C5 navigation/discovery/deep-link coherence
 
-Specific must-import tickets for META-2:
+Must-import issue set for META-2:
 - `futarchy-web#20(J)`
 - `interface#14,#18,#19,#21`
-- (plus proposal-state slice of `#10/#11/#15` when rendered in townhall surfaces)
+- proposal-state rendering slice of `interface#10,#11,#15`
 
-### Shared dependency notes
-- Wallet/network stack changes (`futarchy-web#55/#56/#57`) should be implemented once in shared wallet layer, then consumed by both META-2 and META-4.
-- Chart/data defects from interface should be fixed in shared market-data adapter where possible to avoid duplicate fixes.
-
----
-
-## Deduplication notes
-
-- `interface#5` and `interface#4` overlap on slippage/trade simulation correctness.
-- `interface#9` and `interface#13` overlap on post-trade success/feedback UX.
-- `interface#10`, `#11`, `#15` and `futarchy-web#64` all converge on "resolved proposal state correctness".
-- `futarchy-web#20` unresolved checklist items were preserved as explicit child carry-over entries (not collapsed away) because plan section 4 calls them out directly.
+## Shared-platform note
+Wallet/network fixes and data/chart consistency fixes should be implemented in shared packages where possible, then consumed by META-2 and META-4 to avoid duplicate regressions.
 
 ---
 
-## Suggested import order (for child task creation)
+## 6) Suggested import order
 
-1. **P0 (immediate):** C1 + C2 core correctness (`#20 unresolved subset`, `#62`, `#63`, `#64`, interface correctness around trade/finality)
-2. **P1:** C3 + C4 + C6 (charts, wallet compatibility, mobile)
-3. **P2:** C5 IA/content/deep-link cleanup
-4. **Deferred:** C8 non-blocking backlog
+- **P0 (immediate):** C1 + C2
+- **P1:** C3 + C4 + C6 + C7
+- **P2:** C5
+- **Deferred:** C8
 
-This ordering minimizes user-trust regressions first (execution + finality), then stabilizes compatibility and usability, then handles polish and growth surfaces.
+This order prioritizes trust-critical correctness (execution + finality), then compatibility and usability, then navigation polish.
 
-## T608 review packet snippets (Round 2)
+---
 
-### Direct snippet — explicit carry-over set from source plan section 4
-```md
-## Explicit carry-over set (required by source plan section 4)
-1. futarchy-web#20 unresolved checklist items (B, J, 14, 23, 26)
-2. futarchy-web#62 non-custodial market page rework
-3. futarchy-web#63 trade assist helper
-4. futarchy-web#64 remove invalid event probability display
-5. futarchy-web#45 mobile layout fixes
-6. interface correctness bug set #2..#21
-```
+## 7) Acceptance mapping (T608)
 
-### Direct snippet — deduped clusters with severity + impacted flow
-```md
-### Cluster C1 — Trade execution correctness & confirmation trust
-- Severity: Critical
-- Impacted flows: trade-execution, post-trade
-
-### Cluster C2 — Market/proposal resolution state correctness
-- Severity: High
-- Impacted flows: proposal-state, market-read
-```
-
-### Direct snippet — mapping recommendation to META-2 / META-4
-```md
-## Mapping recommendation to META-2 / META-4 tracks
-### META-4 (Markets) — primary owner for trading and market-state correctness
-- C1, C2, C3, C4 (trade-blocking slice), C6, C7
-
-### META-2 (Townhall) — primary owner for proposal/discovery/navigation coherence
-- C2 (proposal-state slice), C5
-```
-
-### Exact command outputs proving acceptance criteria
-```bash
-$ rg -n '^## Explicit carry-over set|futarchy-web#20|futarchy-web#62|futarchy-web#63|futarchy-web#64|futarchy-web#45|#2..#21' docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md
-29:## Explicit carry-over set (required by source plan section 4)
-32:1. **`futarchy-web#20` unresolved checklist items:**
-39:2. **`futarchy-web#62`** non-custodial market page rework
-40:3. **`futarchy-web#63`** trade assist helper
-41:4. **`futarchy-web#64`** remove invalid event probability display
-42:5. **`futarchy-web#45`** mobile layout fixes
-43:6. **`interface` correctness bug set `#2..#21`** (...)
-
-$ python3 - <<'PY'
-import re, pathlib
-p=pathlib.Path('docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md')
-text=p.read_text().split('\n## T608 review packet snippets')[0]
-clusters=re.findall(r'^### Cluster C\d+ .*?(?=^### Cluster C\d+ |^---\n\n## Mapping recommendation)', text, flags=re.M|re.S)
-print('cluster_count',len(clusters))
-for c in clusters:
-    title=c.splitlines()[0].strip('# ').strip()
-    has_sev='Severity:' in c
-    has_flow='Impacted flows:' in c
-    print(f'{title}|severity={has_sev}|impacted_flow={has_flow}')
-PY
-cluster_count 8
-Cluster C1 — Trade execution correctness & confirmation trust|severity=True|impacted_flow=True
-Cluster C2 — Market/proposal resolution state correctness|severity=True|impacted_flow=True
-Cluster C3 — Chart/data presentation integrity|severity=True|impacted_flow=True
-Cluster C4 — Wallet/network routing & compatibility|severity=True|impacted_flow=True
-Cluster C5 — Navigation, IA, and deep-link correctness|severity=True|impacted_flow=True
-Cluster C6 — Mobile/responsive usability|severity=True|impacted_flow=True
-Cluster C7 — Non-custodial market architecture updates|severity=True|impacted_flow=True
-Cluster C8 — Lower-priority / non-migration product backlog noise|severity=True|impacted_flow=True
-
-$ rg -n '^## Mapping recommendation to META-2 / META-4 tracks|^### META-4|^### META-2|Specific must-import tickets for META-4|Specific must-import tickets for META-2' docs/ops/futarchy-web-redo/meta0/unresolved-issues-migration-backlog.md
-101:## Mapping recommendation to META-2 / META-4 tracks
-105:### META-4 (Markets) — primary owner for trading and market-state correctness
-115:Specific must-import tickets for META-4:
-120:### META-2 (Townhall) — primary owner for proposal/discovery/navigation coherence
-125:Specific must-import tickets for META-2:
-```
-
+- **Includes explicit carry-over set from source plan section 4:** section 3.
+- **Deduped issue clusters with severity + impacted user flow:** section 4.
+- **Clear mapping recommendation to META-2/META-4 tracks:** section 5.
