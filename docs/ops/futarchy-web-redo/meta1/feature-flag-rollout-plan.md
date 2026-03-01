@@ -1,6 +1,6 @@
 # WEBREDO-M1-10 — Shared Feature-Flag Rollout Plan
 
-Date: 2026-02-28  
+Date: 2026-03-01  
 Task: T630  
 Parent: T596 (META-1)
 
@@ -127,6 +127,14 @@ When context is incomplete:
 - evaluate via conservative branch (deny high-risk write)
 - emit `context_incomplete` signal
 
+### 4.1 Default-safe matrix by flag class
+
+- `kill_switch`: defaults to **protective mode** (`enabled` means "stop hazardous path"); if uncertain, keep protection on.
+- `ops_guard` for writes/transactions: default `off` (operation blocked unless explicitly enabled).
+- `boolean` UX/read-path flags: default `off` unless registry explicitly marks `safe_on`.
+- `variant` flags: default to control variant (`control` / existing stable path).
+- Unknown flag class: treat as `high-risk boolean` and force `off`.
+
 ---
 
 ## 5) Canary and ramp protocol
@@ -200,6 +208,13 @@ Retention and access controls:
 - audit log is append-only (no silent rewrite)
 - access restricted to authorized ops/security roles
 - audit export supports incident postmortems
+- critical-flag state changes require two-party authorization (`actor` + `approver`) and both identities are logged
+
+### 7.1 Rollback accountability controls
+
+- rollback events are first-class audit records (not just generic flag edits)
+- every rollback must include `rollbackMode` (`single|bundle|global`), `blastRadiusEstimate`, and `incidentRef`
+- weekly rollback drill required in staging; drill events are audited and reviewed in ops retro
 
 ---
 
