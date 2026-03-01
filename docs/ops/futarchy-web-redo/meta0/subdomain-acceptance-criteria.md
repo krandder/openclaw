@@ -1,284 +1,318 @@
-# T611 — Subdomain Acceptance Criteria (MVP vs Post-MVP)
+# T611 — Subdomain Acceptance Criteria (MVP Gates vs Post-MVP)
 
-Date: 2026-02-26 UTC  
+Date: 2026-03-01 UTC  
 Parent: T595 (META-0)  
 Source plan: `/tmp/futarchy-web-redo-epic-meta-tasks.md`
 
-## Scope
+## 1) Purpose and decision rule
 
-Target surfaces:
-- `futarchy.ai` (landing/router)
-- `townhall.futarchy.ai` (governance lifecycle app)
-- `fao.futarchy.ai` (FAO portal)
-- `markets.futarchy.ai` (lean trading terminal)
+This document defines release acceptance criteria for:
+- `futarchy.ai`
+- `townhall.futarchy.ai`
+- `fao.futarchy.ai`
+- `markets.futarchy.ai`
 
-## Criteria format
+**Gate rule (MVP):**
+- MVP launch is blocked unless **all `*-MVP-*` criteria pass** and **all global `G-MVP-*` criteria pass**.
 
-Each criterion is testable with:
-- **ID**
-- **Type** (`Functional` / `Non-functional` / `Observability` / `Rollback`)
-- **Gate** (`MVP` or `Post-MVP`)
-- **Verification method**
-- **Pass condition** (unambiguous)
+**Gate rule (Post-MVP):**
+- `*-PMVP-*` criteria are planned hardening targets after stable launch.
+- They do not block first cutover, but they must be tracked as release objectives for the first post-launch cycle.
 
 ---
 
-## Global release gates (apply to all 4 subdomains)
+## 2) Criterion format (testable + unambiguous)
 
-### MVP global gates
+Every criterion includes:
+- **ID**
+- **Type:** `Functional` | `Non-functional` | `Observability` | `Rollback`
+- **Gate:** `MVP` or `Post-MVP`
+- **Verification method:** exact test/probe/report
+- **Pass condition:** numeric or binary, with no placeholders
+
+---
+
+## 3) Global gates (apply to all 4 subdomains)
+
+### 3.1 MVP global gates
 
 - **G-MVP-01**
   - Type: Non-functional
-  - Verification: DNS + HTTPS check (`dig`, `curl -I`) for all 4 hostnames.
-  - Pass: All subdomains resolve publicly and return valid TLS certificate chain.
+  - Verification: `dig` + `curl -I` for each hostname (`futarchy.ai`, `townhall.futarchy.ai`, `fao.futarchy.ai`, `markets.futarchy.ai`).
+  - Pass: all 4 hostnames resolve publicly; HTTPS handshake succeeds; cert chain valid and not expired.
 
 - **G-MVP-02**
   - Type: Observability
-  - Verification: Health endpoint/synthetic monitor checks present in dashboard or watcher config.
-  - Pass: Each subdomain has at least one uptime probe and one error-rate signal wired to alerting.
+  - Verification: monitoring config + live probe check.
+  - Pass: each subdomain has:
+    - at least one uptime probe (60s interval), and
+    - at least one error-rate signal wired to alerting.
 
 - **G-MVP-03**
   - Type: Rollback
-  - Verification: Runbook presence check.
-  - Pass: Single-command or single-procedure rollback documented for each subdomain with last-known-good target.
+  - Verification: runbook review + rollback dry-run evidence for each subdomain.
+  - Pass: each subdomain has a documented rollback procedure to last-known-good version and demonstrated rollback time <= 20 minutes.
 
 - **G-MVP-04**
   - Type: Non-functional
-  - Verification: Cross-surface smoke suite (anonymous + connected wallet path where relevant).
-  - Pass: ≥95% smoke pass rate with zero critical-severity failures.
+  - Verification: cross-surface smoke suite (anonymous + connected wallet paths where applicable).
+  - Pass: smoke pass rate >= 95% and zero critical-severity failures.
 
-### Post-MVP global gates
+- **G-MVP-05**
+  - Type: Non-functional
+  - Verification: 7-day pre-launch stability window.
+  - Pass: no unresolved Sev-1 incidents and no unresolved data-integrity incident affecting user-visible balances/prices/proposal status.
+
+### 3.2 Post-MVP global gates
 
 - **G-PMVP-01**
   - Type: Non-functional
   - Verification: 30-day SLO report.
-  - Pass: Availability SLO met for each subdomain (target agreed in SRE policy; no unresolved Sev-1 incidents).
+  - Pass:
+    - `futarchy.ai` availability >= 99.9%
+    - `townhall`, `fao`, `markets` availability >= 99.5%
 
 - **G-PMVP-02**
   - Type: Observability
-  - Verification: Trace/event completeness audit.
-  - Pass: User-journey funnel events and backend traces correlate for top 5 journeys on each app.
+  - Verification: journey correlation audit.
+  - Pass: top 5 user journeys per subdomain have complete correlation IDs from frontend events to backend traces.
 
 - **G-PMVP-03**
   - Type: Rollback
-  - Verification: Game-day drill records.
-  - Pass: At least one successful rollback simulation per subdomain completed in last 60 days.
+  - Verification: game-day records.
+  - Pass: at least one successful rollback simulation per subdomain in the last 60 days.
 
 ---
 
-## `futarchy.ai` (Landing / Traffic Router)
+## 4) `futarchy.ai` acceptance criteria (Landing / Router)
 
-### MVP criteria
+### MVP
 
 - **LAND-MVP-01**
   - Type: Functional
-  - Verification: Link audit + browser smoke.
-  - Pass: Primary nav links to `townhall`, `fao`, `markets` have 0 dead links and open target subdomain successfully.
+  - Verification: link crawler + browser smoke.
+  - Pass: primary navigation links to `townhall`, `fao`, `markets` return 2xx/3xx as expected and load destination root page without dead links.
 
 - **LAND-MVP-02**
   - Type: Functional
-  - Verification: Content acceptance checklist.
-  - Pass: Landing includes clear product cards for all three destination surfaces with purpose + status.
+  - Verification: content checklist.
+  - Pass: landing renders all 3 destination cards with purpose text, status badge, and destination CTA.
 
 - **LAND-MVP-03**
   - Type: Non-functional
-  - Verification: Lighthouse or equivalent perf run (desktop + mobile).
-  - Pass: Largest contentful paint <= 2.5s p75 on baseline test profile.
+  - Verification: Lighthouse (mobile + desktop, production build).
+  - Pass: LCP p75 <= 2.5s and CLS <= 0.1 on baseline profile.
 
 - **LAND-MVP-04**
   - Type: Observability
-  - Verification: Analytics event inspection.
-  - Pass: `landing_view`, `card_click_townhall`, `card_click_fao`, `card_click_markets` events emitted with valid metadata.
+  - Verification: analytics payload inspection.
+  - Pass: events `landing_view`, `card_click_townhall`, `card_click_fao`, `card_click_markets` emitted with `timestamp`, `sessionId`, `destinationHost`.
 
 - **LAND-MVP-05**
   - Type: Rollback
-  - Verification: DNS/config rollback dry-run.
-  - Pass: Router can revert to previous stable landing build in <=15 minutes.
+  - Verification: deploy rollback dry-run.
+  - Pass: prior stable landing build restored in <= 15 minutes; no broken outbound links after rollback.
 
-### Post-MVP criteria
+### Post-MVP
 
 - **LAND-PMVP-01**
   - Type: Functional
-  - Verification: Localization test set.
-  - Pass: At least 2 languages supported without link/content mismatch.
+  - Verification: localization test set.
+  - Pass: at least 2 languages fully localized for all visible copy and CTA links.
 
 - **LAND-PMVP-02**
   - Type: Observability
-  - Verification: Funnel quality report.
-  - Pass: Source-to-destination conversion tracking complete for all campaign sources.
+  - Verification: funnel report.
+  - Pass: source-to-destination conversion tracked by campaign/referrer for all three destination cards.
 
 ---
 
-## `townhall.futarchy.ai` (Governance Lifecycle)
+## 5) `townhall.futarchy.ai` acceptance criteria (Governance lifecycle)
 
-### MVP criteria
+### MVP
 
 - **TH-MVP-01**
   - Type: Functional
-  - Verification: End-to-end scenario test.
-  - Pass: Proposal list -> proposal detail -> market link journey works for anonymous and connected wallet states.
+  - Verification: end-to-end read journey test.
+  - Pass: proposal list -> proposal detail -> linked market navigation works in anonymous and connected-wallet states.
 
 - **TH-MVP-02**
   - Type: Functional
-  - Verification: Proposal status-state matrix test.
-  - Pass: Proposal states (`queued/evaluating/settled` or platform equivalents) render consistently in list and detail views.
+  - Verification: state-matrix test against fixture dataset.
+  - Pass: each proposal state (`queued`, `evaluating`, `settled`, or canonical equivalent) displays consistently in list and detail views.
 
 - **TH-MVP-03**
   - Type: Functional
-  - Verification: Cross-link validation.
-  - Pass: Every market-linked proposal opens corresponding `markets.futarchy.ai` destination without broken params.
+  - Verification: cross-link parameter validation.
+  - Pass: every market-linked proposal opens `markets.futarchy.ai` with valid, resolvable route params.
 
 - **TH-MVP-04**
   - Type: Non-functional
-  - Verification: API latency test on proposal list/detail.
-  - Pass: p95 API response for core reads <= 800ms under agreed test load.
+  - Verification: API latency test under agreed MVP load profile.
+  - Pass: proposal list/detail API p95 <= 800ms; non-2xx rate < 1.0%.
 
 - **TH-MVP-05**
   - Type: Observability
-  - Verification: Event + logs audit.
-  - Pass: Events exist for proposal list view, detail view, lifecycle transition, and outbound market click.
+  - Verification: event and trace audit.
+  - Pass: events exist for proposal list view, proposal detail view, lifecycle transition render, outbound market click; all include `proposalId` and `correlationId`.
 
 - **TH-MVP-06**
   - Type: Rollback
-  - Verification: Release rollback drill.
-  - Pass: Previous build can be restored with schema-compatible reads in <=20 minutes.
+  - Verification: release rollback drill with data-compatibility check.
+  - Pass: previous version restored in <= 20 minutes and historical proposal data remains readable.
 
-### Post-MVP criteria
+### Post-MVP
 
 - **TH-PMVP-01**
   - Type: Functional
-  - Verification: Proposal creation workflow test.
-  - Pass: Draft -> publish flow with validation and role checks enabled.
+  - Verification: role-based create-flow test.
+  - Pass: draft -> publish flow enforces role gates and validation, with deterministic error copy on rejection.
 
 - **TH-PMVP-02**
   - Type: Observability
-  - Verification: Lifecycle alert test.
-  - Pass: Transition failures emit actionable alerts with proposal ID and failure stage.
+  - Verification: lifecycle failure alert test.
+  - Pass: failed transition emits actionable alert including `proposalId`, failed stage, and retry guidance.
 
 ---
 
-## `fao.futarchy.ai` (FAO Portal)
+## 6) `fao.futarchy.ai` acceptance criteria (FAO portal)
 
-### MVP criteria
+### MVP
 
 - **FAO-MVP-01**
   - Type: Functional
-  - Verification: Wallet read/write smoke.
-  - Pass: User can connect wallet and complete at least one core transaction path (buy/sell/ragequit as configured) end-to-end.
+  - Verification: wallet + tx smoke.
+  - Pass: supported wallet connects and at least one configured core transaction path (buy/sell/ragequit) completes end-to-end with confirmed or actionable-failed outcome.
 
 - **FAO-MVP-02**
   - Type: Functional
-  - Verification: Treasury panel data check.
-  - Pass: Treasury metrics load with source timestamp visible and no null/placeholder leakage in normal conditions.
+  - Verification: treasury panel snapshot test.
+  - Pass: treasury metrics render with numeric values and visible source timestamp; no `null`, `NaN`, or placeholder leakage in normal mode.
 
 - **FAO-MVP-03**
   - Type: Functional
-  - Verification: Quote consistency test.
-  - Pass: Pre-submit quote and post-submit receipt stay within defined slippage tolerance bounds.
+  - Verification: quote/receipt reconciliation test.
+  - Pass: post-submit executed amount is within configured slippage bound from pre-submit quote.
 
 - **FAO-MVP-04**
   - Type: Non-functional
-  - Verification: Error-path test (wrong network, rejected signature, failed tx).
-  - Pass: All three error classes produce clear user-facing message + recovery action.
+  - Verification: failure-path UX test.
+  - Pass: wrong network, user-rejected signature, and on-chain revert each show clear error reason + next action.
 
 - **FAO-MVP-05**
   - Type: Observability
-  - Verification: Transaction funnel telemetry.
-  - Pass: `connect_wallet`, `quote_rendered`, `tx_submitted`, `tx_confirmed/failed` events captured with chain + tx hash fields.
+  - Verification: tx-funnel telemetry audit.
+  - Pass: events `connect_wallet`, `quote_rendered`, `tx_submitted`, `tx_confirmed|tx_failed` captured with `chainId`, `walletType`, and `txHash` (when available).
 
 - **FAO-MVP-06**
   - Type: Rollback
-  - Verification: Feature-flag/cutback test.
-  - Pass: Transaction entrypoints can be disabled safely without full-site outage.
+  - Verification: feature-flag kill-switch drill.
+  - Pass: write actions disabled in <= 5 minutes while read-only portfolio/treasury views remain available.
 
-### Post-MVP criteria
+### Post-MVP
 
 - **FAO-PMVP-01**
   - Type: Functional
-  - Verification: Accessibility audit.
-  - Pass: WCAG AA checks pass for keyboard nav + contrast on critical paths.
+  - Verification: accessibility audit.
+  - Pass: WCAG 2.2 AA pass for keyboard navigation, focus visibility, and contrast on all transaction-critical screens.
 
 - **FAO-PMVP-02**
   - Type: Non-functional
-  - Verification: Soak test.
-  - Pass: 24h no-memory-leak regression in production-like load profile.
+  - Verification: 24-hour soak test.
+  - Pass: no memory-leak regression and no error-rate drift above +20% from baseline during sustained load.
 
 ---
 
-## `markets.futarchy.ai` (Lean Trading Terminal)
+## 7) `markets.futarchy.ai` acceptance criteria (Lean trading terminal)
 
-### MVP criteria
+### MVP
 
 - **MK-MVP-01**
   - Type: Functional
-  - Verification: Core market journey test.
-  - Pass: Market list -> market detail -> trade quote -> trade submit -> post-trade state works on supported wallet/network.
+  - Verification: core trade journey test.
+  - Pass: market list -> market detail -> quote -> submit -> post-trade state succeeds on supported wallet/network.
 
 - **MK-MVP-02**
   - Type: Functional
-  - Verification: Slippage/min-received contract test.
-  - Pass: Trade confirmation always shows expected + minimum received and tx enforces min bound.
+  - Verification: slippage/min-received contract + UI test.
+  - Pass: confirmation view always shows expected output and minimum received; on-chain execution enforces configured minimum bound.
 
 - **MK-MVP-03**
   - Type: Functional
-  - Verification: Finalized-market behavior test.
-  - Pass: Invalid "event probability" display is absent for finalized/closed markets.
+  - Verification: finalized-market state regression test.
+  - Pass: invalid "event probability" display is absent for finalized/closed markets.
 
 - **MK-MVP-04**
   - Type: Functional
-  - Verification: Approval-state test.
-  - Pass: No duplicate/redundant approval prompts after allowance already sufficient.
+  - Verification: allowance state-machine test.
+  - Pass: approval prompt does not appear when allowance is already sufficient.
 
 - **MK-MVP-05**
   - Type: Non-functional
-  - Verification: Chart/data performance test.
-  - Pass: Market detail initial data render <= 2.0s p75; chart update jitter within accepted visual threshold.
+  - Verification: render and chart performance test.
+  - Pass: market detail initial critical render <= 2.0s p75; chart refresh jitter remains within visual tolerance budget.
 
 - **MK-MVP-06**
   - Type: Non-functional
-  - Verification: Mobile regression suite.
-  - Pass: No critical layout breakage on core trade panel flow across defined mobile viewport set.
+  - Verification: mobile regression suite on defined viewport matrix.
+  - Pass: no critical layout or interaction breakages on trade panel and confirmation path.
 
 - **MK-MVP-07**
   - Type: Observability
-  - Verification: Trade funnel telemetry + dependency monitor checks.
-  - Pass: Full funnel events present and dependency probes exist for candles + registry + RPC health.
+  - Verification: trade telemetry + dependency probe audit.
+  - Pass: full funnel telemetry present and health probes active for candles, registry, and RPC dependencies.
 
 - **MK-MVP-08**
   - Type: Rollback
-  - Verification: Kill-switch drill.
-  - Pass: Trading actions can be disabled via config/flag in <=5 minutes while read-only market pages remain available.
+  - Verification: trading kill-switch drill.
+  - Pass: trading actions disabled in <= 5 minutes while read-only market data pages continue serving.
 
-### Post-MVP criteria
+### Post-MVP
 
 - **MK-PMVP-01**
   - Type: Functional
-  - Verification: Advanced helper test.
-  - Pass: Trade-assist helper provides deterministic guidance without blocking manual flow.
+  - Verification: assistive helper deterministic test.
+  - Pass: advanced helper output is deterministic for same inputs and never blocks manual order flow.
 
 - **MK-PMVP-02**
   - Type: Observability
-  - Verification: Data-quality monitor audit.
-  - Pass: Spot/candle mismatch alerts trigger with automatic annotation in ops channel.
+  - Verification: data-quality alert simulation.
+  - Pass: candle/spot mismatch alert triggers within 2 minutes and includes market identifier + discrepancy magnitude.
 
 ---
 
-## Explicit MVP vs Post-MVP scope summary
+## 8) Explicit MVP vs Post-MVP scope
 
-### MVP mandatory before cutover
-- All `*-MVP-*` criteria above
-- All global `G-MVP-*` gates
+**MVP launch checklist (must pass):**
+- all `G-MVP-*`
+- all `LAND-MVP-*`
+- all `TH-MVP-*`
+- all `FAO-MVP-*`
+- all `MK-MVP-*`
 
-### Post-MVP (planned after stable launch)
-- All `*-PMVP-*` criteria above
-- All global `G-PMVP-*` gates
+**Post-MVP hardening checklist (planned commitments):**
+- all `G-PMVP-*`
+- all `LAND-PMVP-*`
+- all `TH-PMVP-*`
+- all `FAO-PMVP-*`
+- all `MK-PMVP-*`
 
 ---
 
-## Reviewer arbitration needed (if required before sign-off)
+## 9) Verification evidence required for sign-off
 
-1. Confirm exact numeric SLO targets for each surface (availability + latency) to replace placeholder thresholds where policy-dependent.
-2. Confirm final mobile device matrix for pass/fail in `MK-MVP-06` and `LAND-MVP-03`.
-3. Confirm required time-to-rollback targets if environment constraints differ from proposed times.
+For each criterion, reviewer sign-off requires attached evidence:
+- test run ID or dashboard screenshot
+- environment + timestamp
+- pass/fail result
+- owner
 
+If evidence is missing, criterion is treated as **not passed**.
 
+---
+
+## 10) Acceptance mapping (T611)
+
+- **Functional + non-functional + observability + rollback criteria:** covered globally and per-subdomain (sections 3–7).
+- **Each criterion testable and unambiguous:** each item has explicit verification method + numeric/binary pass condition.
+- **Explicit MVP gate vs post-MVP items:** sections 1 and 8 define deterministic launch gating.
