@@ -23,6 +23,10 @@ DASHBOARD_SERVICE="${OPENCLAW_DASHBOARD_SERVICE:-task-dashboard.service}"
 STUCK_THRESHOLD_MIN=15  # tasks in-progress longer than this are stuck
 HUMAN_REVIEW_SLO_SEC=$((4 * 60 * 60))
 SLO_ALERT_STATE_FILE="$WORKSPACE/data/watchdog-slo-alert-state.json"
+RECOVERY_GUARD_SCRIPT="$WORKSPACE/scripts/recovery_guard.py"
+RECOVERY_AUDIT_SINK_SCRIPT="$WORKSPACE/scripts/recovery_audit_sink.py"
+RECOVERY_AUDIT_TASK_ID="${RECOVERY_AUDIT_TASK_ID:-636}"
+RECOVERY_AUDIT_TASK_LOG="${RECOVERY_AUDIT_TASK_LOG:-$WORKSPACE/team/TASK_LOG.md}"
 
 DRY_RUN=false
 VERBOSE=false
@@ -50,6 +54,41 @@ log() {
   if $VERBOSE; then
     echo "[$ts] $1"
   fi
+}
+
+recovery_audit_required() {
+  local action_class="$1"
+  local detector="$2"
+  local phase="$3"
+  local summary="$4"
+  local detail="${5:-}"
+  local severity="${6:-info}"
+
+  if [[ ! -f "$RECOVERY_AUDIT_SINK_SCRIPT" ]]; then
+    log "  FAIL-CLOSED recovery_audit missing sink script: $RECOVERY_AUDIT_SINK_SCRIPT"
+    type report_incident &>/dev/null && report_incident error health-check-fail "Recovery audit sink missing: $action_class"
+    return 1
+  fi
+
+  local audit_out
+  if ! audit_out=$(python3 "$RECOVERY_AUDIT_SINK_SCRIPT" \
+      --task-id "$RECOVERY_AUDIT_TASK_ID" \
+      --action-class "$action_class" \
+      --detector "$detector" \
+      --phase "$phase" \
+      --status "in-progress" \
+      --severity "$severity" \
+      --summary "$summary" \
+      --detail "$detail" \
+      --task-log-path "$RECOVERY_AUDIT_TASK_LOG" \
+      --source "watchdog" 2>&1); then
+    log "  FAIL-CLOSED recovery_audit action=${action_class} detector=${detector} phase=${phase} output=${audit_out}"
+    type report_incident &>/dev/null && report_incident error health-check-fail "Recovery audit failed: action=${action_class} detector=${detector} phase=${phase}" "$audit_out"
+    return 1
+  fi
+
+  log "  recovery_audit ok action=${action_class} detector=${detector} phase=${phase}"
+  return 0
 }
 
 notify_group() {
@@ -88,21 +127,32 @@ if curl -sf -o /dev/null "$HEALTH_URL" 2>/dev/null; then
   log "  Gateway: healthy"
 else
   log "  Gateway: UNHEALTHY"
-  ((issues++))
+  issues=$((issues + 1))
 
   if ! $DRY_RUN; then
-    log "  Attempting gateway restart via systemd..."
-    systemctl --user restart openclaw-gateway.service 2>/dev/null || true
-    sleep 5
+    if recovery_audit_required \
+      "gateway-restart" \
+      "gateway-health" \
+      "attempt" \
+      "watchdog auto-restart gateway" \
+      "gateway health probe failed" \
+      "warning"; then
+      log "  Attempting gateway restart via systemd..."
+      systemctl --user restart openclaw-gateway.service 2>/dev/null || true
+      sleep 5
 
-    if curl -sf -o /dev/null "$HEALTH_URL" 2>/dev/null; then
-      log "  Gateway recovered after restart"
-      notify_urgent_restart "🔧 Watchdog: gateway was down, restarted successfully"
-      ((fixes++))
+      if curl -sf -o /dev/null "$HEALTH_URL" 2>/dev/null; then
+        log "  Gateway recovered after restart"
+        notify_urgent_restart "🔧 Watchdog: gateway was down, restarted successfully"
+        fixes=$((fixes + 1))
+      else
+        log "  Gateway still unhealthy after restart"
+        notify_urgent_restart "🚨 Watchdog: gateway is DOWN and restart failed. Manual intervention needed."
+        type report_incident &>/dev/null && report_incident error health-check-fail "Gateway down and restart failed"
+      fi
     else
-      log "  Gateway still unhealthy after restart"
-      notify_urgent_restart "🚨 Watchdog: gateway is DOWN and restart failed. Manual intervention needed."
-      type report_incident &>/dev/null && report_incident error health-check-fail "Gateway down and restart failed"
+      log "  Skipping gateway restart due to recovery audit failure (fail-closed)"
+      notify_urgent_restart "🚨 Watchdog: gateway restart skipped because recovery audit failed (fail-closed)."
     fi
   fi
 fi
@@ -114,21 +164,32 @@ if [[ "$executor_state" == "active" ]]; then
   log "  Executor: active ($EXECUTOR_SERVICE)"
 else
   log "  Executor: NOT ACTIVE ($EXECUTOR_SERVICE state=$executor_state)"
-  ((issues++))
+  issues=$((issues + 1))
 
   if ! $DRY_RUN; then
-    log "  Restarting executor via systemd..."
-    systemctl --user restart "$EXECUTOR_SERVICE" 2>/dev/null || true
-    sleep 2
-    executor_state=$(systemctl --user is-active "$EXECUTOR_SERVICE" 2>/dev/null || true)
-    if [[ "$executor_state" == "active" ]]; then
-      log "  Executor recovered via systemd"
-      notify_urgent_restart "🔧 Watchdog: executor service was down, restarted successfully"
-      ((fixes++))
+    if recovery_audit_required \
+      "executor-restart" \
+      "executor-health" \
+      "attempt" \
+      "watchdog auto-restart executor service" \
+      "executor service not active" \
+      "warning"; then
+      log "  Restarting executor via systemd..."
+      systemctl --user restart "$EXECUTOR_SERVICE" 2>/dev/null || true
+      sleep 2
+      executor_state=$(systemctl --user is-active "$EXECUTOR_SERVICE" 2>/dev/null || true)
+      if [[ "$executor_state" == "active" ]]; then
+        log "  Executor recovered via systemd"
+        notify_urgent_restart "🔧 Watchdog: executor service was down, restarted successfully"
+        fixes=$((fixes + 1))
+      else
+        log "  Executor still inactive after restart attempt"
+        notify_urgent_restart "🚨 Watchdog: executor service is down and restart failed"
+        type report_incident &>/dev/null && report_incident error health-check-fail "Executor service down and restart failed"
+      fi
     else
-      log "  Executor still inactive after restart attempt"
-      notify_urgent_restart "🚨 Watchdog: executor service is down and restart failed"
-      type report_incident &>/dev/null && report_incident error health-check-fail "Executor service down and restart failed"
+      log "  Skipping executor restart due to recovery audit failure (fail-closed)"
+      notify_urgent_restart "🚨 Watchdog: executor restart skipped because recovery audit failed (fail-closed)."
     fi
   fi
 fi
@@ -140,20 +201,31 @@ if [[ "$dashboard_state" == "active" ]]; then
   log "  Dashboard: active ($DASHBOARD_SERVICE)"
 else
   log "  Dashboard: NOT ACTIVE ($DASHBOARD_SERVICE state=$dashboard_state)"
-  ((issues++))
+  issues=$((issues + 1))
   if ! $DRY_RUN; then
-    log "  Restarting dashboard via systemd..."
-    systemctl --user restart "$DASHBOARD_SERVICE" 2>/dev/null || true
-    sleep 2
-    dashboard_state=$(systemctl --user is-active "$DASHBOARD_SERVICE" 2>/dev/null || true)
-    if [[ "$dashboard_state" == "active" ]]; then
-      log "  Dashboard recovered via systemd"
-      notify_status_updates "🔧 Watchdog: dashboard service was down, restarted successfully"
-      ((fixes++))
+    if recovery_audit_required \
+      "exporter-restart" \
+      "dashboard-health" \
+      "attempt" \
+      "watchdog auto-restart dashboard/exporter service" \
+      "dashboard service not active" \
+      "warning"; then
+      log "  Restarting dashboard via systemd..."
+      systemctl --user restart "$DASHBOARD_SERVICE" 2>/dev/null || true
+      sleep 2
+      dashboard_state=$(systemctl --user is-active "$DASHBOARD_SERVICE" 2>/dev/null || true)
+      if [[ "$dashboard_state" == "active" ]]; then
+        log "  Dashboard recovered via systemd"
+        notify_status_updates "🔧 Watchdog: dashboard service was down, restarted successfully"
+        fixes=$((fixes + 1))
+      else
+        log "  Dashboard still inactive after restart attempt"
+        notify_status_updates "🚨 Watchdog: dashboard service is down and restart failed"
+        type report_incident &>/dev/null && report_incident error health-check-fail "Dashboard service down and restart failed"
+      fi
     else
-      log "  Dashboard still inactive after restart attempt"
-      notify_status_updates "🚨 Watchdog: dashboard service is down and restart failed"
-      type report_incident &>/dev/null && report_incident error health-check-fail "Dashboard service down and restart failed"
+      log "  Skipping dashboard restart due to recovery audit failure (fail-closed)"
+      notify_status_updates "🚨 Watchdog: dashboard restart skipped because recovery audit failed (fail-closed)."
     fi
   fi
 fi
@@ -222,14 +294,25 @@ except: pass
 
   if [[ -n "$repair_ids" ]]; then
     log "  Found pending repair requests"
-    ((issues++))
+    issues=$((issues + 1))
     if ! $DRY_RUN; then
-      while IFS= read -r rid; do
-        log "  Auto-approving repair: $rid"
-        openclaw devices approve "$rid" >/dev/null 2>&1 || true
-        ((fixes++))
-      done <<< "$repair_ids"
-      notify_status_updates "🔧 Watchdog: auto-approved repair pairing request"
+      if recovery_audit_required \
+        "pairing-repair-approve" \
+        "pairing-health" \
+        "attempt" \
+        "watchdog auto-approve repair pairing requests" \
+        "pending repair IDs present" \
+        "warning"; then
+        while IFS= read -r rid; do
+          log "  Auto-approving repair: $rid"
+          openclaw devices approve "$rid" >/dev/null 2>&1 || true
+          fixes=$((fixes + 1))
+        done <<< "$repair_ids"
+        notify_status_updates "🔧 Watchdog: auto-approved repair pairing request"
+      else
+        log "  Skipping repair auto-approval due to recovery audit failure (fail-closed)"
+        notify_status_updates "🚨 Watchdog: repair pairing auto-approval skipped because recovery audit failed (fail-closed)."
+      fi
     fi
   else
     log "  Pairing: ok (no pending repairs)"
@@ -404,7 +487,7 @@ PY
 
 if [[ "$dashboard_ok" != "1" ]]; then
   log "  Dashboard checks: unavailable (${dashboard_check_json})"
-  ((issues++))
+  issues=$((issues + 1))
   type report_incident &>/dev/null && report_incident warning health-check-fail "Dashboard API unavailable for SLO/health checks"
 else
   slo_fail_count=$(python3 - "$dashboard_check_json" <<'PY'
@@ -451,7 +534,7 @@ PY
   log "  Dashboard checks: alloc=${alloc_decision} slo_fail=${slo_fail_count} fallback_active=${fallback_active} human_overdue=${human_overdue}"
 
   if [[ "$alloc_decision" != "allow" ]]; then
-    ((issues++))
+    issues=$((issues + 1))
     notify_status_updates "⚠️ Watchdog: allocation health decision is ${alloc_decision} (dispatch gate not fully open)"
     type report_incident &>/dev/null && report_incident warning health-check-fail "Allocation health decision=${alloc_decision}"
   fi
@@ -561,7 +644,7 @@ if [[ "$slo_resolved_count" -gt 0 ]]; then
   type report_incident &>/dev/null && report_incident info health-check-fail "SLO recovery observed" "resolved_count=${slo_resolved_count}"
 fi
   if [[ "$fallback_active" == "1" ]]; then
-    ((issues++))
+    issues=$((issues + 1))
     type report_incident &>/dev/null && report_incident info health-check-fail "Model health is running in local fallback mode (centralized source unavailable)"
   fi
   if [[ "$human_overdue" -gt 0 ]]; then
