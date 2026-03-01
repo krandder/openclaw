@@ -25,6 +25,16 @@ Applies to:
 Non-goal:
 - selecting a telemetry vendor; this document defines a vendor-neutral contract.
 
+## 1.1 Review-closure checklist (Round 1 feedback)
+
+This document is the required deliverable at:
+- `docs/ops/futarchy-web-redo/meta1/shared-telemetry-hooks-plan.md`
+
+Acceptance criteria coverage:
+- Canonical event schema + naming conventions: §§3–5
+- Privacy/redaction rules: §7 (+ CI checks in §9)
+- Dashboard KPI mapping for launch gates: §8 (+ release gating in §9)
+
 ## 2) Package and hook strategy
 
 Create `packages/telemetry` with strict shared interfaces.
@@ -163,6 +173,19 @@ Span names use operation style:
 - `data.adapter.fetch`
 
 Span attributes must use snake_case keys and stable enum values.
+
+### 4.3 Canonical dimension keys (for dashboards + joins)
+
+Every emitted product event and tx funnel event must include these stable dimensions in the envelope/context so KPI queries are portable across vendors:
+- `environment`
+- `surface`
+- `release_id`
+- `chain_id` (when chain-aware flow)
+- `connector_type` (when wallet interaction exists)
+- `action_type` (for tx/governance/market actions)
+- `result.status` (for outcome slices)
+
+Dimensions that are optional in the schema but absent for a given flow must be emitted as explicit `null` (not omitted) in warehouse exports to prevent query drift.
 
 ## 5) Required event registry (minimum)
 
@@ -385,3 +408,33 @@ T632 is complete when:
 - telemetry envelope and naming rules are explicit and versioned
 - privacy/redaction policy is enforceable in code and CI
 - launch dashboards and go/no-go KPI gates are fully mapped for all target surfaces
+
+## 13) Per-app implementation checklist (execution aid)
+
+Each app (`landing`, `townhall`, `fao`, `markets`) must complete all items before launch gate review:
+- wire `TelemetryProvider` at app shell/root and attach `release_id`, `environment`, `surface`
+- replace ad hoc analytics calls with `useTelemetryEvent(<domain>)`
+- instrument route view + primary CTA events from §5.1
+- instrument all transaction entry points with `operation_id` and funnel stage emitter
+- verify trace propagation on at least one happy path and one failure path
+- verify privacy middleware blocks forbidden fields and tokenizes D1 for analytics sink
+- add synthetic telemetry assertions in CI for top-3 user journeys per app
+- confirm dashboard panels return non-empty series in preview and staging
+
+Exit criteria per app:
+- `required_events_emitted / required_events_expected >= 95%`
+- no raw identifier leakage in analytics
+- funnel terminal outcomes visible and sliceable by `chain_id` + `connector_type`
+
+## 14) OpenTelemetry mapping guidance (for traces consistency)
+
+To keep vendor portability while aligning with ecosystem tooling:
+- `trace_id`, `span_id`, and `parent_span_id` map directly to W3C/OpenTelemetry IDs
+- `event_name` maps to span event name when `event_kind=trace_span`
+- envelope `context` keys become span attributes under stable prefixes:
+  - `app.surface`, `app.route_key`, `tx.operation_id`, `tx.action_type`, `wallet.connector_type`
+- terminal tx outcomes must set span status:
+  - `succeeded -> OK`
+  - `failed_*`, `cancelled`, `expired`, `timeout` -> ERROR with normalized `error_code`
+
+This mapping is mandatory for tx and data-fetch paths so traces, product events, and funnel records can be joined reliably during incident triage.
