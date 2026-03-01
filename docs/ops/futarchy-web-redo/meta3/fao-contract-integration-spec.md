@@ -1,302 +1,349 @@
-# WEBREDO-M3-02 — FAO Live Contract Integration Spec (Sale + Holdings)
+# WEBREDO-M3-02 FAO Live Contract Reads/Writes Integration Spec
 
-Date: 2026-02-26  
+Status: execution-ready  
 Task: T658  
-Parent: T598 (META-3)
+Parent: T598 (META-3)  
+Scope: `apps/fao` `/sale` and `/holdings` live on-chain integration
 
-## Objective
+Acceptance coverage quick map:
+- **Read/write method matrix + preconditions**: Sections 4 and 5
+- **Failure/retry/confirmation handling**: Sections 6 and 7
+- **Event reconciliation requirements**: Section 8
+- **Chain-aware safety guards**: Sections 2, 3, and 5.4
 
-Define an implementation-ready contract integration plan for FAO sale and holdings flows with chain-aware preflight safety checks, deterministic failure/retry/confirmation handling, and explicit event reconciliation requirements.
+## 1) Purpose
 
----
+Define an implementation-ready contract integration plan for FAO sale and holdings pages with chain-aware safety guards.
 
-## 1) Scope and principles
+This spec is the execution contract for:
+- read/write method matrix with hard preconditions
+- failure/retry/confirmation behavior
+- event + post-state reconciliation requirements before UX finalization
 
-In scope:
-- read paths needed for sale quoting/eligibility and holdings surfaces,
-- write paths for buy/sell/ragequit (or equivalent exit action),
-- allowance/approval orchestration,
-- transaction confirmation and post-confirmation reconciliation.
+Out of scope:
+- protocol economics changes
+- ABI redesigns or contract upgrades
 
-Principles:
-- chain-aware safety checks are mandatory before any write.
-- no silent failures; every failure maps to a typed user-visible state.
-- reconcile UI state from authoritative on-chain events, not optimistic assumptions.
-- preserve raw token precision end-to-end (base units/wei).
+## 2) Non-negotiable integration rules
 
----
+1. **Writes are wallet-signed only** (no app-side key custody).
+2. **All reads/writes are chain-scoped** (`chainId` + deployment registry check before RPC call).
+3. **No write without preflight** (allowance/balance/quote/deadline/simulation as applicable).
+4. **Receipt success is not enough**; write is complete only after reconciliation.
+5. **Fail closed under ambiguity**; if chain, config, or state integrity is uncertain, disable write CTA.
 
-## 2) Chain-aware integration model
+## 3) Chain-aware contract surface
 
-Supported chain set is runtime-configured and explicit (no implicit fallback).
+### 3.1 Required deployment map per `chainId`
 
-Per-chain runtime contract map must define:
-- chain id
-- contract addresses (sale, token, treasury, optional ragequit adapter)
-- ABI version id
-- block confirmation policy
-- finality/reorg tolerance settings
+`packages/config` + `packages/contracts-client` must expose typed addresses:
+- `saleContract`
+- `faoToken`
+- `paymentToken` (buy side token)
+- `treasury` (optional read-only metrics)
 
-Safety gates by chain:
-- reject writes on unsupported chain id.
-- enforce expected contract bytecode hash or deployment version marker (where available).
-- block writes when chain health is `critical` unless operator override policy explicitly allows degraded operation.
+Boot/runtime validation:
+- address exists for every required contract
+- checksum valid
+- ABI binding exists for contract/version pair
+- unsupported chain yields deterministic guard code (`CHAIN_UNSUPPORTED`)
 
----
+### 3.2 Runtime guard checks (before every write)
 
-## 3) Read/write method matrix with preconditions (required)
+Required guards (all must pass):
+- `wallet.chainId === routeChainId`
+- deployment entry exists and is active
+- capability enabled for requested action (`buy|sell|claim|redeem|rageQuit`)
+- no config hash drift for active deployment profile
 
-## 3.1 Read methods
+Guard failure codes:
+- `CHAIN_UNSUPPORTED`
+- `CHAIN_MISMATCH`
+- `DEPLOYMENT_MISSING`
+- `CAPABILITY_UNAVAILABLE`
+- `CONFIG_VERSION_MISMATCH`
 
-- `readSaleConfig()`
-  - purpose: fetch sale parameters and status windows
-  - preconditions: supported chain + configured sale contract
-  - failure handling: degrade panel; disable writes if config unavailable
+## 4) Read method matrix (sale + holdings)
 
-- `readQuote(side, amountRaw)`
-  - purpose: deterministic quote for buy/sell/ragequit preview
-  - preconditions: valid side; amount > 0; sale active (or explicit post-sale behavior)
-  - failure handling: show `quote_unavailable` and guard submit
+All reads are exposed via `FaoReadClient`/`FaoAllowanceClient` adapters in `packages/contracts-client` and consumed through `packages/data`.
 
-- `readAccountBalances(account)`
-  - purpose: base token/stable balance, FAO token balance
-  - preconditions: connected account (or anonymous read mode if supported)
-  - failure handling: show stale/unknown balances with timestamp
+### 4.1 Sale route reads (`/sale`)
 
-- `readAllowance(owner, spender)`
-  - purpose: determine approval requirement
-  - preconditions: token + spender known
-  - failure handling: treat as unknown; block direct submit until resolved
+| Method | Purpose | Preconditions | Freshness / Retry | Used by UI |
+|---|---|---|---|---|
+| `saleState()` | open/paused/closed flags, phase windows, caps | active chain + `saleContract` resolved | fresh <= 30s for write gating; retry transient RPC 1/2/4/8s (max 5) | CTA enabled state, route banners |
+| `quoteBuy(amountIn)` | expected FAO out, fee components, preview slippage | `amountIn > 0`, supported chain | quote TTL 45s (default), stale => requote | buy panel quote + min-received calc |
+| `quoteSell(amountIn)` | expected payment out + impact | `amountIn > 0`, supported chain | quote TTL 45s (default), stale => requote | sell panel quote + min-received calc |
+| `userSalePosition(account)` | purchased/allocated/claimable/redeemable summary | valid account address | refresh on account/chain/tx-finalized events | sale summary + holdings sync |
+| `saleLimits(account?)` + `paymentTokenConfig()` | min/max order, per-wallet cap, decimals | deployment resolved | cache allowed for 5m, bust on chain change | form validation bounds + helper copy |
 
-- `readHoldingsSnapshot(account)`
-  - purpose: holdings breakdown, cost basis inputs, claimable/locked amounts
-  - preconditions: connected account for private detail
-  - failure handling: switch to aggregate fallback and stale indicator
+### 4.2 Holdings route reads (`/holdings`)
 
-- `readClaimableOrExitPreview(account, amountRaw)`
-  - purpose: preview output for ragequit/exit flow
-  - preconditions: account + amount valid; action enabled by config
-  - failure handling: disable confirmation and show retry CTA
+| Method | Purpose | Preconditions | Freshness / Retry | Used by UI |
+|---|---|---|---|---|
+| `balanceOf(account)` on `faoToken` | spendable FAO amount | valid account + token address | write-gating freshness <= 30s | holdings total + sell max |
+| `allowance(owner, saleContract)` on `paymentToken` | buy allowance readiness | valid owner + spender | write-gating freshness <= 30s | approval stepper (buy) |
+| `allowance(owner, saleContract)` on `faoToken` | sell allowance readiness | valid owner + spender | write-gating freshness <= 30s | approval stepper (sell) |
+| `claimable(account)` / `redeemable(account)` | action eligibility + amounts | capability enabled for chain | refresh on finalized tx or manual resync | claim/redeem CTA states |
+| `totalSupply()` + optional treasury reads | context-only metrics | addresses resolved | non-blocking; may use index/cache source | informational cards |
 
-## 3.2 Write methods
+### 4.3 Read source + stale policy
 
-- `approve(spender, amountRaw)`
-  - purpose: set token allowance
-  - preconditions:
-    - wallet connected
-    - supported chain
-    - allowance insufficient
-    - amountRaw > 0
-  - guardrails:
-    - require explicit approval scope display (`exact` vs `max`)
-    - warn for unlimited approval
+- Write-blocking inputs (allowance, balances, quote, sale state) must come from direct RPC `eth_call`.
+- Indexed/cache sources are allowed only for non-blocking display metrics.
+- Freshness classes:
+  - `fresh`: <= 30s
+  - `aging`: > 30s and <= 120s
+  - `stale`: > 120s
+- `stale` write-blocking input => force refresh and disable submit until fresh snapshot is available.
 
-- `buy(amountInRaw, minOutRaw, deadline?)`
-  - purpose: execute buy on sale contract
-  - preconditions:
-    - all chain/account gates pass
-    - allowance sufficient (or native path exempt)
-    - quote freshness within threshold
-    - slippage bounds set
-  - guardrails:
-    - if quote stale, require refresh before submit
-    - enforce minOut from latest accepted quote
+## 5) Write method matrix with preconditions
 
-- `sell(amountInRaw, minOutRaw, deadline?)`
-  - purpose: execute sell
-  - preconditions: same as buy + sufficient token balance
-  - guardrails:
-    - show realized/unrealized impact estimate pre-submit
+Writes are executed via `packages/tx-engine` state machine.
 
-- `ragequit(amountInRaw, minOutRaw?, deadline?)` (if enabled)
-  - purpose: controlled exit path
-  - preconditions:
-    - feature flag enabled
-    - explicit risk disclosure acknowledged
-    - sufficient balance and valid preview
-  - guardrails:
-    - second confirmation step for irreversible/impactful exits
+### 5.1 Buy write path
 
-- `claim(...)` (if sale/vesting model supports)
-  - purpose: claim claimable allocations/rewards
-  - preconditions: claimable > 0, account eligible
-  - guardrails: idempotent submit protections in UI
+| Step | Contract method | Hard preconditions | Safety guards |
+|---|---|---|---|
+| Optional approval | `paymentToken.approve(saleContract, amount)` | connected wallet, supported/matching chain, `amountIn > 0`, allowance insufficient | default exact approval or bounded buffer policy; for zero-reset tokens: `approve(0)` then target approval |
+| Submit buy | `saleContract.buy(amountIn, minFaoOut, deadline, recipient)` (ABI alias acceptable) | fresh quote (`age <= QUOTE_TTL_SEC`), valid `minFaoOut`, allowance sufficient at submit-time, sale not paused/closed, simulation passes when enabled | hard deadline required, chain mismatch hard-block, slippage bound hard-block |
 
----
+### 5.2 Sell write path
 
-## 4) Transaction state machine and confirmation handling
+| Step | Contract method | Hard preconditions | Safety guards |
+|---|---|---|---|
+| Optional approval | `faoToken.approve(saleContract, amount)` | connected wallet, chain valid, sell allowance insufficient | same approval policy as buy |
+| Submit sell | `saleContract.sell(faoAmountIn, minPaymentOut, deadline, recipient)` (ABI alias acceptable) | FAO balance sufficient, fresh sell quote, allowance sufficient where required, simulation passes when enabled | block if balance changed after quote and no requote; block when sale state flips paused/closed |
 
-Canonical tx states:
-- `idle`
-- `preflight_blocked`
-- `awaiting_signature`
-- `signature_rejected`
-- `submitted_pending`
-- `safe_pending_execution` (safe-specific)
-- `confirming`
-- `confirmed`
-- `reconcile_pending`
-- `reconcile_ok`
-- `reconcile_mismatch`
+### 5.3 Holdings action path (chain/capability gated)
+
+| Action | Contract method | Preconditions | Safety guards |
+|---|---|---|---|
+| Claim | `saleContract.claim(...)` | capability enabled, `claimable > 0`, no pending same-action tx | idempotency key `(account, chainId, actionType)` while pending |
+| Redeem | `saleContract.redeem(...)` | capability enabled, `redeemable > 0`, no pending same-action tx | same idempotency + fresh pre-state snapshot |
+| Rage quit (if enabled) | `saleContract.rageQuit(...)` | capability enabled + user eligibility true | irreversible-action confirm modal required before signature prompt |
+
+### 5.4 Submit-time preflight checklist (required)
+
+Immediately before opening wallet signature prompt:
+1. Re-read chain/account binding from wallet provider.
+2. Re-read write-blocking state snapshot (allowance, balance, sale state, quote age).
+3. Recompute slippage guard values (`minOut`) from latest quote.
+4. Validate deadline is still in future (at least `MIN_DEADLINE_BUFFER_SEC`, default 20s).
+5. Run simulation/preflight call if feature flag enabled for chain.
+6. If any check fails, abort submit and return deterministic error code.
+
+## 6) Failure taxonomy + retry policy
+
+### 6.1 Error classes
+
+- **User deterministic**: signature rejected, insufficient funds, insufficient allowance, slippage exceeded, quote expired.
+- **Policy deterministic**: unsupported chain, chain mismatch, paused sale, capability off, config mismatch.
+- **Transient infra**: RPC timeout, nonce fetch error, temporary provider disconnect, delayed propagation.
+- **Ambiguous finality**: tx hash known but receipt unavailable; reorg/replacement uncertainty; event/state divergence.
+
+### 6.2 Retry contract
+
+- Never auto-retry wallet signature requests.
+- Auto-retry allowed for transient reads + receipt polling only.
+- Backoff: `1s -> 2s -> 4s -> 8s` (max 5 attempts).
+- If submit uncertainty occurs after hash known, switch to reconciliation mode; do **not** resubmit blindly.
+- If replacement tx detected (same nonce, new hash): mark prior hash `superseded`, continue tracking replacement hash.
+
+### 6.3 Required user recovery actions
+
+- `Switch network`
+- `Refresh quote`
+- `Retry preflight`
+- `Open block explorer`
+- `Resync holdings`
+
+## 7) Confirmation and finality handling
+
+### 7.1 Canonical tx lifecycle states
+
+`awaiting_signature -> submitted -> included -> reconciling -> finalized`
+
+Failure/exception states:
 - `failed`
+- `unknown_needs_manual_check`
+- `finalized_with_event_gap`
+- `reconciliation_mismatch`
 
-Rules:
-- transition from `submitted_pending` to `confirmed` requires chain receipt success.
-- transition to `reconcile_ok` requires event/state reconciliation (Section 6), not just receipt.
-- Safe path must preserve `safe_pending_execution` sentinel behavior until on-chain execution hash is confirmed.
+### 7.2 Confirmation depth policy
 
-Confirmation policy:
-- chain-specific confirmation depth (e.g., N blocks) before marking durable confirmed.
-- if tx is replaced/cancelled, emit explicit replacement state and rebind tracking to replacement hash.
-- on app reload, recover tx state from persisted tx reference + chain receipts/events.
+Use `CONFIRMATION_TARGET_BY_CHAIN` config:
+- fast-finality L2: default 1-2 confirmations
+- probabilistic-finality L1: default 2-5 confirmations
 
----
+Rule: receipt success at depth below target remains `included`, not `finalized`.
 
-## 5) Failure and retry handling (required)
+### 7.3 Timeouts
 
-## 5.1 Failure taxonomy
+- submit hash wait: 90s
+- receipt soft timeout: 120s
+- receipt hard timeout: 10m
 
-- `wallet_not_connected`
-- `wrong_chain`
-- `insufficient_balance`
-- `allowance_required`
-- `quote_stale`
-- `simulation_failed`
-- `user_rejected_signature`
-- `rpc_submit_failed`
-- `tx_reverted`
-- `confirmation_timeout`
-- `reorg_detected`
-- `reconciliation_failed`
-- `indexer_lag_critical`
+At hard timeout, transition to `unknown_needs_manual_check`, show explorer CTA, and keep background reconciliation worker active.
 
-Each failure class must map to:
-- stable error code
-- user-facing explanation
-- retryability (`retryable`/`non_retryable`)
-- recommended next action
+## 8) Event reconciliation requirements
 
-## 5.2 Retry policy
+### 8.1 Required event families by action
 
-- pre-submit failures (`quote_stale`, transient RPC read failure): immediate retry allowed after refresh.
-- submit failures (`rpc_submit_failed`): bounded exponential backoff with jitter.
-- confirmation timeout: continue background tracking and offer “resume tracking”.
-- reconciliation failures: retry reconciliation job up to configured cap before escalating to operator path.
+- Buy: purchase/mint/allocation event with actor + in/out amounts.
+- Sell: sell/burn/redemption event with actor + in/out amounts.
+- Approval: ERC-20 `Approval(owner, spender, value)`.
+- Claim/Redeem/RageQuit: action-specific completion event with actor + amount fields.
 
-Never auto-resubmit write transactions after user signature rejection.
+Adapter layer maps ABI-specific names/signatures to canonical families.
 
-## 5.3 Idempotency and duplicate protection
+### 8.2 Reconciliation algorithm (must run after receipt success)
 
-- maintain per-action idempotency key for UI submission session.
-- disable duplicate submit while tx in `awaiting_signature|submitted_pending|confirming`.
-- if duplicate detected from external wallet race, reconcile to latest canonical tx hash and warn user.
+1. Parse receipt logs for expected canonical event family.
+2. Validate actor address equals active account.
+3. Validate event values within pre-submit tolerance bands.
+4. Execute post-state reads at latest confirmed block:
+   - balances
+   - allowances
+   - claimable/redeemable/position fields relevant to action
+5. Compare expected deltas vs observed deltas.
+6. Mark lifecycle outcome:
+   - `finalized` (event + state consistent)
+   - `finalized_with_event_gap` (event missing but state consistent)
+   - `reconciliation_mismatch` (event/state inconsistent)
 
----
+### 8.3 Reorg/replacement handling
 
-## 6) Event reconciliation requirements (required)
+- Keep monitor active until confirmation depth target reached.
+- If inclusion is reorged out before depth target:
+  - revert to `submitted` when replacement likely
+  - or `failed_reorg` when dropped without replacement
+- Re-run full reconciliation for replacement hash.
+- Persist reconciliation records keyed by `(chainId, txHash, account)` for auditability.
 
-## 6.1 Reconciliation sources
+### 8.4 Required reconciliation follow-up actions
 
-Primary:
-- on-chain logs for sale/token/ragequit contracts.
+If reconciliation does not end in `finalized`, client UX must surface deterministic follow-up:
+- `finalized_with_event_gap`
+  - mark action as completed with warning badge
+  - persist `eventGap=true` on tx record
+  - expose `View raw receipt` and `Resync holdings` actions
+- `reconciliation_mismatch`
+  - block optimistic balance updates from local cache
+  - force full holdings/sale state refetch at latest confirmed block
+  - show `State mismatch detected — refresh and retry` with explorer link
+- `unknown_needs_manual_check`
+  - keep background receipt/event polling active for up to 24h
+  - keep tx in unresolved bucket until manual resolve or late finalization
 
-Secondary:
-- indexer/subgraph materialized views.
+Implementation requirement: unresolved outcomes are not silently discarded; they remain queryable from tx history and telemetry export.
 
-Policy:
-- on-chain event/receipt truth is authoritative when conflict exists.
-- indexer may lag; lag must be surfaced with freshness state.
+## 9) Implementation blueprint (package responsibilities)
 
-## 6.2 Reconciliation checkpoints
+- `packages/contracts-client`
+  - typed FAO read/write/allowance adapters
+  - deployment resolver + capability map
+  - canonical event family decoder map
+- `packages/data`
+  - read freshness stamps + stale gating logic
+  - source policy (direct RPC vs index/cache)
+- `packages/tx-engine`
+  - write preflight runner
+  - tx lifecycle + replacement handling
+  - confirmation depth + reconciliation orchestrator
+- `apps/fao/features/sale`
+  - quote TTL UX + buy/sell stepper + recovery CTAs
+- `apps/fao/features/holdings`
+  - claim/redeem/ragequit gating + resync entry points
 
-For each write tx, reconcile at minimum:
-- expected event emitted with matching account and amounts,
-- balance/allowance deltas align with emitted event,
-- holdings snapshot updated to include transaction effect,
-- activity feed entry created with tx hash and outcome.
+## 10) Telemetry + audit requirements
 
-## 6.3 Reconciliation outcome states
+Required telemetry events:
+- `fao_tx_started`
+- `fao_tx_submitted`
+- `fao_tx_included`
+- `fao_tx_reconciling`
+- `fao_tx_finalized`
+- `fao_tx_finalized_with_event_gap`
+- `fao_tx_reconciliation_mismatch`
+- `fao_tx_unknown_timeout`
+- `fao_quote_expired`
+- `fao_chain_guard_blocked`
 
-- `reconcile_ok`: all required checks pass.
-- `reconcile_partial`: on-chain confirmed but indexer lag prevents full materialization; show degraded freshness.
-- `reconcile_mismatch`: contradictory deltas or missing critical event; operator escalation required.
+Required dimensions:
+- `chainId`, `route`, `actionType`, `account`, `txHash` (if present), `errorCode`, `confirmationDepth`, `quoteAgeSec`, `preflightVersion`
 
-## 6.4 Reorg handling
+Persist per-write audit object:
+- pre-state snapshot hash
+- submit params hash
+- tx hash + nonce + replacement lineage
+- receipt metadata
+- reconciliation outcome + timestamps
 
-- monitor finalized depth window for reorg signals.
-- if reorg invalidates prior confirmed tx, rollback optimistic holdings mutation and emit `reorg_detected` + recompute snapshots.
+## 11) Test and acceptance checklist for WEBREDO-M3-02
 
----
+Required before reviewer sign-off:
+- read/write matrix implemented in typed adapter interfaces
+- unit tests for precondition guards + error code mapping
+- contract mock/integration tests for:
+  - approval required vs not required branches
+  - quote expiry before submit
+  - chain mismatch hard-block
+  - receipt success + missing expected event
+  - expected event present + post-state mismatch
+  - nonce replacement flow
+  - reorg before confirmation depth target
+- component tests for state transitions and all recovery CTAs
 
-## 7) Holdings model and update contract
+## 12) Implementation-ready interface contract (handoff appendix)
 
-Holdings panel must be derived from:
-- on-chain balances (authoritative value)
-- contract-derived claimable/locked values
-- event-derived activity timeline
-- optional cost-basis source for PnL approximation (explicitly labeled)
+This appendix defines the minimum API shape expected by frontend + tx engine implementers.
 
-Update cadence:
-- immediate refresh on tx state transition to `confirmed`
-- deferred reconciliation refresh for indexer-dependent fields
-- periodic background refresh with freshness indicators (`fresh|stale|degraded|unknown`)
+```ts
+// packages/contracts-client
+export interface FaoReadClient {
+  saleState(chainId: number): Promise<SaleState>
+  quoteBuy(chainId: number, amountIn: bigint): Promise<Quote>
+  quoteSell(chainId: number, amountIn: bigint): Promise<Quote>
+  userSalePosition(chainId: number, account: Address): Promise<UserSalePosition>
+  saleLimits(chainId: number, account?: Address): Promise<SaleLimits>
+  paymentTokenConfig(chainId: number): Promise<TokenConfig>
+  faoBalance(chainId: number, account: Address): Promise<bigint>
+  allowance(chainId: number, token: Address, owner: Address, spender: Address): Promise<bigint>
+  claimable(chainId: number, account: Address): Promise<bigint>
+  redeemable(chainId: number, account: Address): Promise<bigint>
+}
 
----
+export interface FaoWriteClient {
+  approvePaymentToken(input: ApproveInput): Promise<TxSubmitResult>
+  approveFaoToken(input: ApproveInput): Promise<TxSubmitResult>
+  buy(input: BuyInput): Promise<TxSubmitResult>
+  sell(input: SellInput): Promise<TxSubmitResult>
+  claim(input: ClaimInput): Promise<TxSubmitResult>
+  redeem(input: RedeemInput): Promise<TxSubmitResult>
+  rageQuit(input: RageQuitInput): Promise<TxSubmitResult>
+}
 
-## 8) Safety guard checklist before write
+export type GuardCode =
+  | 'CHAIN_UNSUPPORTED'
+  | 'CHAIN_MISMATCH'
+  | 'DEPLOYMENT_MISSING'
+  | 'CAPABILITY_UNAVAILABLE'
+  | 'CONFIG_VERSION_MISMATCH'
+  | 'QUOTE_EXPIRED'
+  | 'ALLOWANCE_INSUFFICIENT'
+  | 'BALANCE_INSUFFICIENT'
+  | 'SALE_UNAVAILABLE'
+```
 
-Must pass all before enabling submit:
-- wallet connected and account present
-- chain supported and matches configured deployment
-- contracts resolved and healthy
-- amount valid and within user balance constraints
-- quote/simulation fresh and within slippage limits
-- allowance satisfied (or approval step complete)
-- dependency health not `critical` for required services
+Implementation requirements:
+- All write entrypoints must run `runPreflight(actionType, input)` and return deterministic `GuardCode` errors.
+- `TxSubmitResult` must include `chainId`, `account`, `nonce`, `txHash` (when available), and `submittedAt`.
+- Lifecycle updates must be emitted through a single tx-event bus consumed by `/sale` and `/holdings` stores.
 
-If any check fails, submit action remains disabled with explicit reason.
+## 13) Acceptance mapping
 
----
-
-## 9) Telemetry and audit requirements
-
-Required events:
-- `fao.contract.read_failed`
-- `fao.tx.preflight_blocked`
-- `fao.tx.submitted`
-- `fao.tx.confirmed`
-- `fao.tx.reconciled`
-- `fao.tx.reconcile_mismatch`
-- `fao.tx.retry_invoked`
-
-Payload minimum:
-- chain id
-- action type (`approve|buy|sell|ragequit|claim`)
-- tx hash (when available)
-- correlation id
-- freshness/health state
-- error code (if failed)
-
-Privacy:
-- never log secrets or full sensitive wallet metadata beyond required on-chain identifiers.
-
----
-
-## 10) Implementation handoff checklist
-
-- typed contract adapters generated/validated per chain.
-- method matrix mapped to feature hooks/services.
-- tx state machine implemented with persisted resume support.
-- reconciliation workers/checkpoints implemented and tested.
-- failure taxonomy integrated into UX copy/state components.
-- E2E scenarios cover approve/buy/sell/ragequit success + key failure classes.
-
----
-
-## 11) Acceptance mapping
-
-This spec satisfies T658 acceptance by defining:
-
-- **Read/write method matrix with preconditions**: explicit read and write operation matrix with guardrails and preflight criteria.
-- **Failure/retry/confirmation handling**: canonical tx state machine, failure taxonomy, retry policy, and confirmation rules.
-- **Event reconciliation requirements**: authoritative source policy, reconciliation checkpoints/outcomes, and reorg-aware recovery behavior.
+- **Read/write method matrix with preconditions**: Sections 4 and 5.
+- **Failure/retry/confirmation handling**: Sections 6 and 7.
+- **Event reconciliation requirements**: Section 8.
+- **Implementation-ready handoff detail**: Section 12.
