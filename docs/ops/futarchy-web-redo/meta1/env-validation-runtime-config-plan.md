@@ -1,247 +1,293 @@
 # WEBREDO-M1-09 — Shared Env Validation + Runtime Config Loader Plan
 
-Date: 2026-02-28  
-Task: T629  
+Date: 2026-03-01  
+Task: T629 (revision)  
 Parent: T596 (META-1)
 
 ## Objective
 
-Define one shared environment schema + runtime config loading system for all Futarchy Web Redo apps/packages so every surface starts with deterministic config, fails safely, and preserves strict client/server secret boundaries.
+Define one shared runtime-config system for all Futarchy Web Redo surfaces (`landing`, `townhall`, `markets`, `fao`, and server workers/APIs) so that:
+
+- env variables are typed and centrally validated,
+- required vs optional behavior is explicit by surface,
+- startup fails safely and deterministically when config is invalid,
+- secrets never leak into public/client runtime config.
 
 ---
 
-## 1) Shared package scope
+## 1) Shared package boundary
 
 Target package: `packages/runtime-config`
 
-Proposed modules:
+### 1.1 Package modules
 
-- `src/schema/`
-  - common primitives (URL, address, chain id list, enum parsers)
-  - per-surface schemas (`landing`, `townhall`, `markets`, `fao`, `api`, `indexer`, `jobs`)
-- `src/policy/`
-  - environment policy matrix (`local`, `staging`, `production`, `ci-test`)
-  - required/optional/forbidden taxonomy logic
-- `src/loaders/`
-  - `loadServerConfig(surface, env, profile)`
-  - `loadPublicConfig(surface, env, profile)`
-- `src/validation/`
-  - startup validator pipeline
-  - structured error formatter
-  - redaction helpers
-- `src/contracts/`
-  - typed slices consumed by shared packages (`wallet`, `data`, `contracts`, `telemetry`, `flags`)
+- `src/schema/common.ts`
+  - shared primitives/coercers (`url`, `int`, `bool`, `duration`, `csv`, `json`)
+- `src/schema/public.ts`
+  - browser-safe/non-secret config schemas
+- `src/schema/server.ts`
+  - server-only/secret-capable schemas
+- `src/schema/packages.ts`
+  - shared package knobs (contracts/data/tx/telemetry)
+- `src/schema/ci.ts`
+  - CI/build/deploy metadata schema
+- `src/loader/loadPublicConfig.ts`
+- `src/loader/loadServerConfig.ts`
+- `src/loader/loadPackagesConfig.ts`
+- `src/loader/loadCiConfig.ts`
+- `src/validation/diagnostics.ts`
+  - structured error/warning contract + redaction
 
-Public API:
+### 1.2 Non-negotiable rules
 
-- `validateRuntimeEnv(input): ValidationResult`
-- `loadServerConfig(surface, profile): ServerConfig`
-- `loadPublicConfig(surface, profile): PublicConfig`
-- `getConfigSlice(config, slice): Slice`
-- `redactConfig(config): RedactedConfig`
-
----
-
-## 2) Required/optional taxonomy by surface
-
-Classification used in all schemas:
-
-- `required.hard` → startup must fail when missing/invalid
-- `required.soft` → startup allowed only in explicit degraded mode
-- `optional` → default/omit with warning
-- `forbidden` → presence is a config error for that surface/profile
-
-### 2.1 Common baseline (all server surfaces)
-
-- `NODE_ENV` → `required.hard` (`development|test|production`)
-- `APP_ENV` → `required.hard` (`local|staging|production|ci-test`)
-- `LOG_LEVEL` → `optional` (default `info`)
-- `CHAIN_ID_DEFAULT` → `required.hard`
-- `SUPPORTED_CHAIN_IDS` → `required.hard`
-- `CONFIG_SCHEMA_VERSION` → `required.hard`
-
-### 2.2 Surface-specific requirements
-
-**Landing (`futarchy.ai`)**
-
-- `NEXT_PUBLIC_APP_BASE_URL` → `required.hard`
-- `NEXT_PUBLIC_TOWNHALL_URL` → `required.hard`
-- `NEXT_PUBLIC_MARKETS_URL` → `required.hard`
-- `NEXT_PUBLIC_FAO_URL` → `required.hard`
-- write-scoped keys (DB service keys, signer keys) → `forbidden`
-
-**Townhall (`townhall.futarchy.ai`)**
-
-- governance read endpoint(s) (`SUBGRAPH_URL_*`/adapter endpoint) → `required.hard`
-- proposal write relay/admin API URL → `required.hard` for privileged flows
-- `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` → `required.hard` if walletconnect enabled
-- dispute/oracle optional integrations → `required.soft`
-
-**Markets (`markets.futarchy.ai`)**
-
-- market data endpoint + fallback endpoint list → `required.hard`
-- quote/simulation endpoint (if off-chain assisted) → `required.hard`
-- tx guardrail config (`MAX_SLIPPAGE_BPS_DEFAULT`, etc.) → `required.hard`
-- advanced analytics provider token → `required.soft`
-
-**FAO (`fao.futarchy.ai`)**
-
-- treasury/portfolio data endpoint(s) → `required.hard`
-- token sale/exit contract manifest reference → `required.hard`
-- wallet connector public config → `required.hard`
-- vesting analytics integration → `required.soft`
-
-**API / Worker surfaces (`api`, `indexer`, `jobs`)**
-
-- private RPC/API credentials → `required.hard`
-- DB connection + write role credentials → `required.hard`
-- queue/broker credentials (if enabled) → `required.hard`
-- client-only env (`NEXT_PUBLIC_*`) → `forbidden`
-
-### 2.3 Cross-cutting domain sets
-
-- **Contracts**
-  - `CONTRACT_MANIFEST_URI` → `required.hard`
-  - `CONTRACT_MANIFEST_CHECKSUM` → `required.hard` in `staging/production`, optional in `local`
-- **Telemetry**
-  - telemetry endpoint → `required.soft` in `local/staging`, `required.hard` in `production`
-  - write tokens are server-only, never public
-- **Feature Flags**
-  - provider key or local file path → `required.hard` for staged rollout surfaces
+- Runtime code outside this package must not read `process.env` directly.
+- Config loaders return immutable typed objects.
+- Only `publicConfig` is allowed to cross server → client boundary.
+- Secret-looking keys/values in public namespace are hard validation errors.
 
 ---
 
-## 3) Runtime profile policy
+## 2) Required/optional variable taxonomy by surface
 
-- `local`
-  - allows controlled defaults and mocked endpoints
-  - does not allow production-tagged credentials
-- `staging`
-  - schema shape must match production
-  - permits staging credentials only
-- `production`
-  - strict validation (all hard requirements + forbidden checks)
-  - degraded mode disabled unless explicitly approved
-- `ci-test`
-  - deterministic fixture config
-  - missing external integrations can be replaced by test adapters
+Taxonomy labels:
 
----
+- `required.hard` → startup must fail if missing/invalid
+- `required.soft` → allowed only in explicit degraded mode (never implicit)
+- `optional` → may default with warning
+- `forbidden` → key must not appear for that surface
 
-## 4) Startup validation behavior + failure policy
+## 2.1 Public/browser surface (`publicConfig`)
 
-Validation pipeline:
+Applies to: client bundles for `landing`, `townhall`, `markets`, `fao`
 
-1. read raw env input
-2. normalize/coerce values (booleans, numbers, URLs, arrays)
-3. apply surface schema rules
-4. apply profile policy (`required.hard/soft/optional/forbidden`)
-5. enforce cross-field invariants
-   - if walletconnect enabled → require project id
-   - if telemetry export enabled → require endpoint + token on server surfaces
-   - if checksum enforcement enabled → require manifest checksum
-6. build immutable config object + typed slices
+`required.hard`
 
-Failure policy:
+- `NEXT_PUBLIC_APP_ENV` (`local|preview|staging|production`)
+- `NEXT_PUBLIC_DEFAULT_CHAIN_ID`
+- `NEXT_PUBLIC_SUPPORTED_CHAIN_IDS`
+- `NEXT_PUBLIC_MARKETS_BASE_URL`
+- `NEXT_PUBLIC_TOWNHALL_BASE_URL`
+- `NEXT_PUBLIC_FAO_BASE_URL`
 
-- `required.hard` failure:
-  - fail closed (non-zero exit)
-  - do not bind HTTP listener or worker loop
-  - emit redacted structured startup error
-- `required.soft` failure:
-  - enter `degradedMode=true` only if `ALLOW_DEGRADED_MODE=true`
-  - emit explicit degraded capabilities list
-  - in production, default policy is deny degraded mode
-- `optional` missing:
-  - apply default
-  - emit startup warning + metric
-- `forbidden` present:
-  - fail in `staging/production`
-  - warn (config hygiene violation) in `local` if policy permits
+`optional`
 
-Health exposure (`/health/config`, internal-only):
+- `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`
+- `NEXT_PUBLIC_SENTRY_DSN`
+- `NEXT_PUBLIC_TELEMETRY_SAMPLE_RATE`
+- `NEXT_PUBLIC_FEATURE_FLAG_BOOTSTRAP`
+- `NEXT_PUBLIC_READONLY_MODE` (default `false`)
+- `NEXT_PUBLIC_STATUS_PAGE_URL`
 
-- schema version
-- surface + profile
-- degraded mode flag
-- missing optional count
-- never raw secret values
+`forbidden`
 
----
+- secret-capable names in public namespace (e.g., `*_SECRET`, `*_TOKEN`, `*_PRIVATE_KEY`, service-role credentials)
 
-## 5) Secrets boundary + non-secret separation
+## 2.2 Server surface (`serverConfig`)
 
-### 5.1 Secret classes (server-only)
+Applies to: SSR/API/workers/indexers/jobs across all apps
 
-Never available to client bundles:
+`required.hard`
 
-- private RPC keys/tokens
-- DB service role credentials
-- signing/private keys
-- privileged telemetry/observability ingest tokens
-- queue broker auth credentials
+- `APP_ENV` (`local|ci|staging|production`)
+- `RPC_PRIMARY_URL`
+- `CHECKPOINT_API_URL`
+- `SUBGRAPH_API_URL`
+- `SESSION_ENCRYPTION_KEY`
+- `FEATURE_FLAG_PROVIDER_MODE` (`static|remote`)
 
-### 5.2 Public non-secret classes
+`required.soft`
 
-Allowed for client runtime:
+- `OTEL_EXPORTER_OTLP_ENDPOINT` (hard in production where tracing is mandatory)
 
-- public app URLs and route destinations
-- public chain metadata (`chainId`, explorer URL)
-- explicit public feature flags
-- version/build metadata
+`optional`
 
-### 5.3 Enforcement rules
+- `RPC_FALLBACK_URLS`
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `OTEL_EXPORTER_OTLP_HEADERS`
+- `SENTRY_AUTH_TOKEN`
+- `RATE_LIMIT_REDIS_URL`
 
-- public config must be generated by `loadPublicConfig`, never by direct `process.env` reads in UI code
-- only allowlisted keys may enter public config artifact
-- denylist guard rejects accidental inclusion of secret-shaped names (`*_SECRET`, `*_TOKEN`, `*_PRIVATE_KEY`, service-role keys, signer keys)
-- server config may include secrets but logs/errors always pass through `redactConfig`
+`forbidden`
 
----
+- client-only alias keys that should never drive server behavior (e.g., `NEXT_PUBLIC_*` as authoritative server inputs)
 
-## 6) Consumption contract across packages
+## 2.3 Shared packages surface (`packagesConfig`)
 
-Shared packages must consume typed config slices only:
+Applies to: shared runtime packages (`contract-client`, `data-access`, `tx-orchestration`, `telemetry-hooks`)
 
-- `contract-client` → contract manifest + chain adapter slice
-- `wallet-connector` → wallet/public chain slice
-- `data-access` → endpoint/fallback/retry slice
-- `telemetry-hooks` → telemetry slice
-- app shell → routing + feature flag slice
+`required.hard`
 
-Rule: direct `process.env` access outside `packages/runtime-config` is disallowed by lint/CI guard.
+- `CHAIN_FINALITY_POLICY_JSON`
+- `DATA_FRESHNESS_POLICY_JSON`
+- `TX_TIMEOUT_MS`
 
----
+`optional`
 
-## 7) Test and rollout plan
+- `TX_RETRY_MAX_ATTEMPTS`
+- `TX_RETRY_BACKOFF_MS`
+- `DATA_ACCESS_FALLBACK_ORDER`
+- `CONTRACT_CLIENT_DIAGNOSTICS_LEVEL`
 
-Validation tests:
+## 2.4 CI/release surface (`ciConfig`)
 
-- valid fixtures for every `(surface, profile)` pair
-- hard-fail fixtures for missing/invalid `required.hard`
-- forbidden-variable fixtures
+Applies to: build/deploy/release workflows
 
-Boundary tests:
+`required.hard`
 
-- assert public loader output never contains server secret keys
-- assert redaction in startup error logs and debug dumps
+- `CI_APP_NAME`
+- `CI_TARGET_ENV`
+- `CI_RELEASE_ID`
+- `CI_ARTIFACT_DIGEST`
+- `CI_CONFIG_SCHEMA_VERSION`
 
-Startup behavior tests:
+`optional`
 
-- fail-closed path exits non-zero before service bootstrap
-- degraded mode requires explicit allow flag
+- `CI_FREEZE_OVERRIDE` (break-glass, audited)
+- `CI_CANARY_PERCENTAGES`
+- `CI_POST_DEPLOY_CHECK_TIMEOUT_MS`
 
-Rollout:
+## 2.5 Local/test overlay policy
 
-1. ship shared package and wire `markets` first (canary)
-2. migrate `townhall`, `fao`, `landing`
-3. migrate `api/indexer/jobs`
-4. enforce lint/CI rule and block raw env access outside package
+`required.hard`
+
+- `APP_ENV=local`
+- at least one valid read path (`RPC_PRIMARY_URL` or approved mock endpoint)
+
+`optional`
+
+- `USE_FIXTURE_DATA`
+- `DISABLE_TELEMETRY`
+- `MOCK_WALLET`
+- `E2E_BASE_URL`
+
+Policy:
+
+- Local can default only keys explicitly marked defaultable.
+- Provided values must still pass full schema validation.
 
 ---
 
-## 8) Acceptance mapping (T629)
+## 3) Startup validation behavior and failure policy
 
-- **Required/optional taxonomy by surface**: defined via class model + per-surface requirements and profile matrix.
-- **Startup validation behavior and failure policy**: deterministic validation pipeline, fail-closed hard failures, explicit degraded-mode handling.
-- **Secrets boundary and non-secret separation**: explicit server-only vs public classes, allowlist/denylist enforcement, redaction and public loader restrictions.
+## 3.1 Deterministic startup flow (all surfaces)
+
+1. Read environment once at process start.
+2. Normalize/coerce primitive types.
+3. Validate schema presence + type/format/range.
+4. Enforce cross-field invariants, e.g.:
+   - default chain must be included in supported chains,
+   - remote flag mode requires remote endpoint,
+   - checksum/version dependencies must match policy.
+5. Emit structured diagnostics (machine parseable, redacted).
+6. Freeze and export typed config object.
+
+## 3.2 Failure policy by runtime profile
+
+`staging` / `production`
+
+- any `required.hard` failure → hard startup failure (non-zero exit)
+- invalid optional value (if present) → hard failure (misconfiguration)
+- `forbidden` key present → hard failure
+- `required.soft` failure → only allowed with explicit degraded-mode flag and capability downgrade list
+
+`ci`
+
+- any schema/dependency/boundary violation → fail pipeline pre-deploy
+- unknown keys in strict mode → fail (drift prevention)
+
+`local`
+
+- `required.hard` missing/invalid → fail with remediation hint
+- invalid optional present → fail unless key is explicitly defaultable
+- unknown keys → warning by default, fail in strict-local mode
+
+## 3.3 Diagnostic contract
+
+Each validation issue includes:
+
+- `code`: `MISSING_REQUIRED | INVALID_FORMAT | OUT_OF_RANGE | UNKNOWN_VAR | DEPENDENCY_VIOLATION | BOUNDARY_VIOLATION`
+- `surface`: `public | server | packages | ci`
+- `variable`
+- `severity`: `error | warning`
+- `message`
+- `hint` (actionable fix)
+
+Security rule: never print raw secret values in diagnostics.
+
+---
+
+## 4) Secrets boundary and non-secret config separation
+
+## 4.1 Explicit config split
+
+- `publicConfig` (non-secret, browser-safe, serializable)
+- `serverConfig` (server-only, secret-capable)
+
+Boundary invariants:
+
+- client modules may import only `publicConfig` types/values,
+- server modules may import both,
+- build/lint checks block `serverConfig` imports from client code.
+
+## 4.2 Secret vs non-secret classes
+
+Treat as secret (server-only):
+
+- session/signing/encryption/private keys
+- service-role credentials
+- DB auth credentials
+- privileged API tokens
+- telemetry ingest auth headers
+
+Treat as non-secret (public-safe):
+
+- public URLs/endpoints
+- chain/network IDs
+- release metadata (version/digest)
+- non-privileged feature defaults
+
+## 4.3 Enforcement controls
+
+- allowlist-only projection for `publicConfig`
+- secret-pattern denylist checks for public namespace
+- startup redaction for known secret keys/patterns
+- CI guard: no raw env reads outside `packages/runtime-config`
+- CODEOWNERS protection on schema/loader files
+
+---
+
+## 5) Integration contract across apps and packages
+
+- App/server entrypoints call `loadServerConfig()` exactly once.
+- Client bootstrap calls `loadPublicConfig()` exactly once.
+- Shared packages receive typed config slices via constructor/factory injection.
+- Tests use loader override helpers for deterministic fixtures.
+
+---
+
+## 6) Rollout and enforcement plan
+
+1. Advisory mode (warnings) for one sprint on non-prod.
+2. Enforce hard-fail in CI + staging.
+3. Enforce hard-fail in production.
+4. Turn on strict unknown-key policy after cleanup.
+
+Operational artifacts:
+
+- generated `.env.example` (non-secret keys)
+- generated `.env.secrets.example` (key names only)
+- schema version changelog + migration notes
+- CI config-drift report
+
+---
+
+## 7) Acceptance mapping (T629)
+
+- **Required/optional taxonomy by surface**: Section 2
+- **Startup validation behavior and failure policy**: Section 3
+- **Secrets boundary + non-secret separation explicit**: Section 4
+
+Deliverable:
+
+- `docs/ops/futarchy-web-redo/meta1/env-validation-runtime-config-plan.md`
