@@ -113,6 +113,47 @@ class RollbackTriggerIntegrationTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return json.loads(proc.stdout)
 
+    def test_override_aborts_fail_closed_when_audit_fails(self):
+        baseline_state = json.loads((self.workspace / "data" / "recovery" / "override-state.json").read_text(encoding="utf-8"))
+        guard_before = json.loads((self.workspace / "data" / "recovery" / "watchdog-recovery-state.json").read_text(encoding="utf-8"))
+
+        proc = subprocess.run(
+            [
+                "python3",
+                str(OVERRIDE_SCRIPT),
+                "forceRecover",
+                "--operator-id",
+                "hermes",
+                "--operator-role",
+                "hermes",
+                "--reason",
+                "Manual restart after failing watchdog action.",
+                "--incident-id",
+                "INC-ROLLBACK",
+                "--target-detector-id",
+                "gateway-health",
+                "--action-class",
+                "restart",
+                "--expected-rollback-plan",
+                "rollback-plan",
+            ],
+            capture_output=True,
+            text=True,
+            env=_env(self.workspace, {"RECOVERY_AUDIT_SIMULATE_TASK_LOG_FAIL": "1"}),
+        )
+
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("audit sink failed", proc.stderr)
+
+        state_after = json.loads((self.workspace / "data" / "recovery" / "override-state.json").read_text(encoding="utf-8"))
+        self.assertEqual(state_after, baseline_state, "override state must not mutate when audit fails")
+
+        guard_after = json.loads((self.workspace / "data" / "recovery" / "watchdog-recovery-state.json").read_text(encoding="utf-8"))
+        self.assertEqual(guard_after["safeMode"], guard_before["safeMode"], "safe-mode must stay unchanged when audit fails")
+
+        override_log = self.workspace / "data" / "recovery" / "override-log.jsonl"
+        self.assertFalse(override_log.exists(), "manual override log must not be written when audit fails")
+
     def test_retrigger_triggers_rollback(self):
         override = self._run_override()
         action_id = override["commandId"]
