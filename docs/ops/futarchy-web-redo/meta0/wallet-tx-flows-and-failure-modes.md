@@ -2,146 +2,141 @@
 
 Date: 2026-03-02  
 Task: T607  
-Parent: T595 (META-0)  
-Status: Execution-ready
+Parent: T595 (META-0)
 
 ## Objective
 
-Map wallet and transaction flows end-to-end across current Futarchy app surfaces, including:
+Map wallet connection and transaction flows end-to-end across current Futarchy app surfaces, including:
 
 - wallet connection and chain readiness,
-- approval choreography,
+- allowance/approval choreography,
 - signing and submission,
-- confirmation (EOA and Safe),
-- post-trade reconciliation.
+- confirmation (EOA and Safe branches),
+- post-trade/post-action reconciliation.
 
-Also define:
+Also provide:
 
-- explicit failure taxonomy (user, RPC, chain, indexing, UI state),
+- explicit failure taxonomy (`user`, `RPC`, `chain`, `indexing`, `UI state`),
 - ranked failure hotspots,
-- practical quick wins for immediate reliability gains.
+- quick-win mitigations for short-cycle reliability gains.
 
 ---
 
-## 1) Scope and app surfaces
+## 1) Current app surfaces and flow anchors
 
-Primary app surfaces evaluated:
+Current app surfaces referenced in this map:
 
-- `interface`
-- `futarchy-web`
-- `fao_interface`
+- `interface` (legacy swap/trade flow family)
+- `futarchy-web` (`app.futarchy.fi` routes including market/detail flows)
+- `fao_interface` (approve-and-call governance/treasury actions)
 
-Flow anchors used for this map:
+Flow anchors used consistently:
 
-- wallet/provider bootstrapping and chain checks
-- allowance + approval paths
-- tx execution paths (EOA and Safe)
-- receipt waiting and state transitions
-- index/subgraph reconciliation after on-chain success
+1. Connect wallet
+2. Verify/switch chain
+3. Preflight reads (allowance/balance/quote/simulation)
+4. Approval path (ERC20 and/or Permit2 where applicable)
+5. Sign + submit action tx
+6. Confirm on-chain
+7. Reconcile UI state with indexer/subgraph and direct reads
 
 ---
 
-## 2) Canonical end-to-end transaction model
+## 2) Unified lifecycle model (canonical state machine)
 
-All tx flows normalize to this lifecycle:
+All app-specific flows normalize to this canonical lifecycle:
 
 1. `wallet_unconnected`
 2. `wallet_connected_chain_unready`
 3. `preflight_validated`
-4. `approval_required?`
+4. `approval_required` (optional)
 5. `approval_submitted`
 6. `approval_confirmed`
 7. `execution_signing`
 8. `execution_submitted`
 9. `execution_confirmed_onchain`
 10. `reconciliation_pending`
-11. `reconciled` OR `reconciliation_degraded`
+11. terminal: `reconciled` | `reconciliation_degraded` | `execution_failed`
 
-This model should be shared across apps even if UX differs per surface.
+Design rule: terminal `success` is only valid after reconciliation criteria are met.
 
 ---
 
-## 3) Core sequence flows (equivalent diagrams)
+## 3) Sequence maps (core tx paths)
 
-## 3.1 Wallet connect + chain readiness
+## 3.1 Wallet connect + chain readiness (all surfaces)
 
 ```mermaid
 sequenceDiagram
   participant U as User
   participant UI as App UI
   participant WL as Wallet Layer
-  participant W as Wallet
-  participant RPC as RPC/Public Client
+  participant W as Wallet Provider
+  participant RPC as Public Client/RPC
 
   U->>UI: Connect wallet
   UI->>WL: connect()
   WL->>W: eth_requestAccounts
 
-  alt Accepted
+  alt accepted
     W-->>WL: account[]
     WL->>W: eth_chainId
-    alt Wrong chain
+    alt wrong chain
       WL->>W: wallet_switchEthereumChain
-      alt Unknown chain
+      alt unknown chain
         WL->>W: wallet_addEthereumChain
       end
     end
-    WL-->>UI: signer + chain ready
-  else Rejected/Pending/Error
+    WL->>RPC: sanity read (blockNumber)
+    WL-->>UI: wallet_ready(account, chainId)
+  else rejected or provider busy
     W-->>WL: 4001 / -32002 / provider error
-    WL-->>UI: connect_failed(reason)
+    WL-->>UI: connect_failed(errorCode)
   end
 ```
 
-## 3.2 Swap intent path (approval + execution, EOA and Safe)
+## 3.2 Trade path (approval + execute), EOA and Safe
 
 ```mermaid
 sequenceDiagram
   participant U as User
-  participant UI as Swap UI
+  participant UI as Markets/Interface UI
   participant TX as Tx Orchestrator
   participant W as Wallet (EOA/Safe)
-  participant C as Contracts (ERC20/Permit2/Router)
-  participant RPC as RPC + Safe service
+  participant C as Token+Router Contracts
+  participant RPC as RPC/Safe Service
 
-  U->>UI: Confirm swap
-  UI->>TX: startIntent(intentId)
+  U->>UI: Confirm trade intent
+  UI->>TX: begin(intent)
 
-  TX->>RPC: read allowance(token->Permit2)
-  alt allowance insufficient
-    TX->>W: sign approve ERC20
-    W->>C: approve tx
-    TX->>RPC: wait receipt
+  TX->>RPC: check allowances + balances
+  alt approval required
+    TX->>W: request approval signature/tx
+    W->>C: approve()
+    TX->>RPC: wait approval receipt
   end
 
-  TX->>RPC: read Permit2 allowance(owner/token->router)
-  alt permit2 insufficient/expired
-    TX->>W: sign Permit2 approve
-    W->>C: permit2 tx
-    TX->>RPC: wait receipt
-  end
-
-  TX->>W: sign execute swap
-  alt EOA
-    W->>C: execute tx
+  TX->>W: request execution signature
+  alt EOA path
+    W->>C: execute()
     TX->>RPC: wait tx receipt
-  else Safe
-    W-->>TX: SAFE_TRANSACTION_SENT(safeTxHash)
-    TX->>RPC: poll Safe status
+  else Safe path
+    W-->>TX: safeTxHash
+    TX->>RPC: poll safe status
     TX->>RPC: resolve canonical txHash + receipt
   end
 
-  TX-->>UI: confirmed_on_chain(txHash)
-  UI->>TX: start reconciliation
+  TX-->>UI: execution_confirmed_onchain(txHash)
+  UI->>TX: enter reconciliation flow
 ```
 
-## 3.3 FAO approve-and-call path
+## 3.3 FAO approve-and-call action path
 
 ```mermaid
 sequenceDiagram
   participant U as User
-  participant UI as FAO Panel
-  participant H as ApproveAndCall Hook
+  participant UI as FAO UI
+  participant H as Action Hook
   participant W as Wallet
   participant C as FAO Contracts
   participant RPC as RPC
@@ -150,50 +145,49 @@ sequenceDiagram
   U->>UI: Submit action
   UI->>H: validate + build params
 
-  H->>RPC: allowance check
+  H->>RPC: allowance + preconditions
   alt allowance insufficient
     H->>W: sign approve
     W->>C: approve tx
     H->>RPC: wait receipt
   end
 
-  H->>RPC: optional simulate()
+  H->>RPC: optional simulation/static call
   alt simulation fails
-    H-->>UI: block submit + show reason
+    H-->>UI: block submit + reason
   else simulation passes
     H->>W: sign execute
     W->>C: execute tx
     H->>RPC: wait receipt
-    H-->>UI: confirmed_on_chain
-    UI->>IDX: refetch by txHash/account
+    H-->>UI: confirmed_onchain
+    UI->>IDX: reconcile by txHash/account
   end
 ```
 
-## 3.4 Post-trade reconciliation (common)
+## 3.4 Post-confirmation reconciliation (shared)
 
 ```mermaid
 sequenceDiagram
-  participant UI as App UI
-  participant TX as Tx State Layer
-  participant RPC as On-chain reads
-  participant IDX as Subgraph/Indexer
+  participant UI as UI State
+  participant RPC as On-chain Reads
+  participant IDX as Indexer/Subgraph
 
-  TX-->>UI: execution_confirmed_onchain(txHash)
   UI->>RPC: refresh balances/positions directly
-  UI->>IDX: query trade/position by txHash + account
+  UI->>IDX: fetch activity/position by txHash + account
 
-  alt index updated
-    IDX-->>UI: row visible + derived stats updated
-    UI->>TX: state = reconciled
-  else index lag/error
-    UI->>TX: state = reconciliation_pending/degraded
-    UI->>IDX: retry with bounded backoff
+  alt index updated and coherent
+    IDX-->>UI: records visible + derived values aligned
+    UI-->>UI: state = reconciled
+  else lag/partial mismatch
+    IDX-->>UI: missing/stale/timeout
+    UI-->>UI: state = reconciliation_pending or reconciliation_degraded
+    UI->>IDX: bounded retry backoff
   end
 ```
 
 ---
 
-## 4) Failure taxonomy (explicit)
+## 4) Explicit failure taxonomy
 
 ## 4.1 User-domain failures
 
@@ -208,122 +202,148 @@ sequenceDiagram
 - `RPC_TIMEOUT`
 - `RPC_RATE_LIMIT`
 - `RPC_UNAVAILABLE`
-- `PROVIDER_STATE_MISMATCH` (wallet provider vs app public client divergence)
-- `FEE_DATA_UNAVAILABLE`
-- `NONCE_FETCH_FAILED`
+- `RPC_FEE_ESTIMATE_FAILED`
+- `RPC_NONCE_READ_FAILED`
+- `PROVIDER_CLIENT_SPLIT_BRAIN` (wallet provider state diverges from app public client)
 
 ## 4.3 Chain/execution failures
 
 - `TX_REVERT`
-- `INSUFFICIENT_FUNDS_FOR_GAS`
-- `TX_UNDERPRICED_OR_REPLACED`
-- `TX_DROPPED`
-- `ALLOWANCE_CONFIRMED_EXECUTION_FAILED` (partial-completion class)
+- `INSUFFICIENT_GAS_FUNDS`
+- `UNDERPRICED_OR_REPLACED`
+- `TX_DROPPED_FROM_MEMPOOL`
+- `APPROVAL_CONFIRMED_EXECUTION_FAILED` (partial completion class)
+- `SAFE_EXECUTION_STALLED`
 
 ## 4.4 Indexing/reconciliation failures
 
 - `INDEX_LAG`
-- `INDEX_INCONSISTENT_WITH_RECEIPT`
-- `TX_CONFIRMED_NOT_VISIBLE_IN_ACTIVITY`
-- `INDEX_QUERY_TIMEOUT`
+- `INDEX_TIMEOUT`
+- `INDEX_ONCHAIN_MISMATCH`
+- `CONFIRMED_TX_NOT_RENDERED`
 
-## 4.5 UI/state orchestration failures
+## 4.5 UI/state-orchestration failures
 
 - `STEP_STATE_DESYNC`
 - `DUPLICATE_SUBMIT`
 - `STALE_INTENT_REUSED`
+- `PREMATURE_SUCCESS_TOAST`
 - `SAFE_STATUS_GAP`
-- `SUCCESS_SHOWN_BEFORE_RECONCILIATION`
 
-## 4.6 Failure policy expectations
+## 4.6 Mandatory error payload contract
 
-For every failure class, UI should emit:
+Every failure shown in UI should include:
 
 - stable `errorCode`,
-- recoverability class (`retryable`, `user_action_required`, `non_retryable`),
-- recommended action CTA,
-- telemetry with `intentId` and current tx step.
+- `errorDomain` (`USER|RPC|CHAIN|INDEX|UI_STATE`),
+- recoverability (`retryable|user_action_required|non_retryable`),
+- recommended CTA,
+- correlation fields (`intentId`, `chainId`, `txHash`/`safeTxHash` if present).
 
 ---
 
-## 5) Ranked failure hotspots + quick wins
+## 5) Ranked failure hotspots (impact × frequency)
 
-Scoring model:
+Scoring scale:
 
 - Impact: 1–5
 - Frequency: 1–5
-- Score = Impact × Frequency
+- Priority score = Impact × Frequency
 
-## 5.1 Hotspot ranking
+1. **Approval/execution orchestration drift** — score **25** (5×5)
+   - Typical symptom: duplicate prompts, wrong step progression, stale intent reuse.
 
-1. **Multi-step approval/execution orchestration drift** — Score **25** (5×5)
-   - Symptom: duplicate approval prompts, wrong step labels, partial completion confusion.
-2. **Safe branch async complexity** — Score **20** (5×4)
-   - Symptom: safeTxHash known but canonical txHash/receipt delayed; user sees ambiguous pending.
-3. **Post-confirmation reconciliation lag** — Score **16** (4×4)
-   - Symptom: success toast appears but balances/history still stale.
-4. **Chain readiness inconsistency across apps** — Score **12** (4×3)
-   - Symptom: submit enabled in one surface, blocked/rejected in another.
-5. **Simulation-to-execution state drift (FAO)** — Score **9** (3×3)
-   - Symptom: simulation passes, execution fails due to changed state.
-6. **RPC/provider split-brain behavior** — Score **9** (3×3)
-   - Symptom: wallet network/account differs from app assumptions.
+2. **Safe async confirmation gap** — score **20** (5×4)
+   - Typical symptom: `safeTxHash` exists but canonical `txHash`/receipt not surfaced clearly.
 
-## 5.2 Quick wins (0–2 sprints)
+3. **Post-confirmation reconciliation lag** — score **16** (4×4)
+   - Typical symptom: success appears, but balances/activity remain stale or contradictory.
 
-1. **Shared tx state machine package** (highest ROI)
-   - unify state transitions and error mapping across all apps.
-2. **Deterministic approval checkpoint cache**
-   - key by `{chainId, owner, token, spender, permitVersion}` to avoid redundant prompts.
-3. **Explicit Safe statuses in UI**
-   - `queued`, `awaiting_signers`, `executing`, `confirmed_onchain`.
-4. **Split success into two phases**
-   - `confirmed_on_chain` and `reconciled` (never collapse these).
-5. **Single preflight gate (`canSubmitTx`)**
-   - enforce wallet connected + correct chain + provider health + intent freshness.
-6. **Bounded reconciliation retries with visible degraded state**
-   - avoid silent stale UI after confirmed tx.
+4. **Chain readiness inconsistency across surfaces** — score **12** (4×3)
+   - Typical symptom: one app allows submit while another blocks the same account/chain state.
+
+5. **Simulation-to-execution drift in FAO actions** — score **9** (3×3)
+   - Typical symptom: simulation passes, execution later reverts from state movement.
+
+6. **Provider/public-client split-brain** — score **9** (3×3)
+   - Typical symptom: wallet/network account indicators mismatch backend reads.
 
 ---
 
-## 6) Recommended minimum telemetry contract
+## 6) Quick wins (ranked, short-cycle)
 
-Per intent/step event:
+1. **Shared tx state machine package (highest ROI)**
+   - Enforce one transition graph and one error mapping across all apps.
+
+2. **Single preflight gate (`canSubmitTx`)**
+   - Block execution until wallet, chain, preconditions, and intent freshness all pass.
+
+3. **Two-phase success model in UI**
+   - Separate `confirmed_on_chain` from `reconciled`; never collapse into one “done” state.
+
+4. **Deterministic approval checkpoint cache**
+   - Cache key: `{chainId, owner, token, spender, permitVersion}` to avoid duplicate approval prompts.
+
+5. **Explicit Safe status ladder**
+   - `queued -> awaiting_signers -> executing -> confirmed_onchain -> reconciled`.
+
+6. **Bounded reconciliation retries + degraded banner**
+   - Make lag visible and actionable; avoid silent stale views after confirmations.
+
+---
+
+## 7) Recommended telemetry minimum (for validation)
+
+Per step event:
 
 - `intentId`
 - `appSurface` (`interface|futarchy-web|fao_interface`)
 - `walletType` (`EOA|SAFE`)
-- `flowType` (`SWAP|BUY|SELL|RAGEQUIT|APPROVAL`)
-- `step` (`CONNECT|CHAIN_READY|APPROVE|SIMULATE|SIGN|SUBMIT|CONFIRM|RECONCILE`)
+- `flowType` (`TRADE|APPROVAL|GOV_ACTION`)
+- `step` (`CONNECT|CHAIN_READY|PREFLIGHT|APPROVE|SIGN|SUBMIT|CONFIRM|RECONCILE`)
 - `chainId`
 - `txHash` (when available)
-- `safeTxHash` (when Safe)
-- `errorDomain` (`USER|RPC|CHAIN|INDEX|UI_STATE`)
-- `errorCode`
+- `safeTxHash` (Safe branch)
+- `errorDomain`, `errorCode`
 - `latencyMs`
 
-Without this, hotspot ranking cannot be validated empirically.
+Without this telemetry contract, hotspot ranking quality degrades to anecdotal.
 
 ---
 
-## 7) Operational definition of tx UX completion
+## 8) Risks, unknowns, and validation method
 
-A transaction flow is considered complete only when one is true:
+Known unknowns:
 
-1. on-chain receipt confirmed **and** direct state delta validated, or
-2. on-chain receipt confirmed **and** indexed activity/position reconciliation completed.
+- exact per-surface connector fallback behavior under WalletConnect relay degradation,
+- exact Safe service lag profile under production load,
+- real-world frequency distribution per failure class (needs telemetry normalisation).
 
-Until then, UI state must remain `reconciliation_pending` or `reconciliation_degraded`.
+Primary risks:
+
+- reconciliation ambiguity driving false “success” perception,
+- duplicate prompts causing abandonment,
+- inconsistent chain gating creating cross-app trust loss.
+
+Validation method:
+
+1. Run deterministic fixture-based E2E flow checks for canonical states.
+2. Replay failure injections per taxonomy domain (`USER/RPC/CHAIN/INDEX/UI_STATE`).
+3. Correlate telemetry funnel drop-offs with failure classes to re-rank hotspots.
+4. Confirm quick-win impact via pre/post metrics:
+   - duplicate approval prompt ratio,
+   - submit->confirm p95,
+   - confirm->reconcile completion rate.
 
 ---
 
-## 8) Acceptance mapping (T607)
+## 9) Acceptance mapping (T607)
 
 - **Sequence diagrams or equivalent for core tx paths**
-  - Covered in Section 3 (wallet readiness, swap EOA/Safe, FAO approve-and-call, reconciliation).
+  - Covered in Section 3 (connect/readiness, trade EOA+Safe, FAO approve-and-call, reconciliation).
 
 - **Explicit failure taxonomy (user, RPC, chain, indexing, UI state)**
-  - Covered in Section 4 with stable failure classes and handling expectations.
+  - Covered in Section 4 with stable domain-specific failure classes.
 
 - **Ranked failure hotspots with suggested quick wins**
-  - Covered in Section 5 with scored ranking and prioritized remediation steps.
+  - Covered in Sections 5 and 6 with prioritized scores and mitigations.
