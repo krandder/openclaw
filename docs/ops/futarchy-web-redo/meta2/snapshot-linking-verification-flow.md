@@ -1,122 +1,178 @@
 # WEBREDO-M2-04 — Snapshot Linking + Verification Flow
 
-Date: 2026-02-26  
+Date: 2026-03-02  
 Task: T642  
-Parent: T597 (META-2)
+Parent: T597 (META-2)  
+Status: Execution-ready
 
 ## Objective
 
-Define the end-to-end flow for linking proposals to Snapshot spaces/proposals and verifying integrity, freshness, and consistency, including stale-link handling and operator escalation for mismatches.
+Define deterministic Snapshot linking and verification for Townhall proposals, with:
+
+- strict link validation rules,
+- integrity and freshness verification lifecycle,
+- explicit fallback behavior when Snapshot data is stale/unavailable,
+- operator escalation and audited remediation for mismatches.
+
+This flow must avoid silent trust of unverifiable links and prevent ambiguous governance state.
 
 ---
 
-## 1) Scope and entities
+## 1) Scope and canonical entities
 
-Entities:
-- `TownhallProposal` (local governance proposal record)
-- `SnapshotLink` (link metadata and verification status)
-- `SnapshotProposalRef` (`space`, `proposalId`, `url`, `createdAt`)
-- `VerificationRecord` (checks, outcomes, timestamps)
+## 1.1 In scope
 
-Use cases:
-- create new Snapshot proposal from Townhall flow
-- attach existing Snapshot proposal link
-- verify linked Snapshot state during lifecycle
+- Create-and-link Snapshot references during proposal creation.
+- Attach-existing-link flows for already-created Snapshot proposals.
+- Continuous/on-demand link verification (integrity + freshness).
+- Stale-link handling and user/operator UX.
+- Escalation path for mismatch and repeated verification failure.
+
+## 1.2 Canonical entities
+
+- `TownhallProposal`
+- `SnapshotLink`
+  - `linkId`
+  - `proposalId` (Townhall)
+  - `snapshotSpace`
+  - `snapshotProposalId`
+  - `snapshotUrlCanonical`
+  - `linkState`
+- `SnapshotVerificationRecord`
+  - `verificationId`
+  - `checkedAt`
+  - `source` (live api/cache/manual override)
+  - `checks[]` (field-level results)
+  - `resultState`
+  - `staleReason` (nullable)
+  - `traceId`
+
+All records are append-only; corrections are modeled as new events, never destructive rewrites.
 
 ---
 
-## 2) Linking flow overview
+## 2) Linking flow
 
-Paths:
+## 2.1 Create-and-link path
 
-1. **Create-and-link**
-   - user submits Townhall proposal
-   - system creates Snapshot proposal (or receives callback reference)
-   - link record created with verification pending
+1. Proposal submission reaches `snapshot_link_pending`.
+2. Snapshot proposal is created (or callback provides ref).
+3. `SnapshotLink` is created with `linked_unverified` state.
+4. Immediate verification job is enqueued.
+5. State transitions to one of:
+   - `verified_ok`
+   - `verified_warning`
+   - `verified_mismatch`
+   - `verification_failed`
 
-2. **Attach-existing-link**
-   - user/operator provides Snapshot URL or `(space, proposalId)`
-   - system validates and links if checks pass
+## 2.2 Attach-existing-link path
 
-3. **Re-verify link**
-   - periodic or on-demand verification refreshes integrity/freshness state
+1. User/operator supplies Snapshot URL or `(space, proposalId)`.
+2. Structural + host validation runs.
+3. Existence check confirms proposal resolvable.
+4. Link is persisted as `linked_unverified` only if checks pass.
+5. Verification runs and state updates as above.
+
+## 2.3 Re-verify path
+
+Triggered by:
+- scheduled refresh,
+- lifecycle-critical transitions,
+- manual user/operator retry,
+- post-rebind safety check.
+
+Re-verify appends new `SnapshotVerificationRecord` and updates current derived state.
 
 ---
 
-## 3) Link validation rules
+## 3) Link validation rules (required)
 
 ## 3.1 Structural validation
 
 Required fields:
 - `snapshotSpace` (required)
 - `snapshotProposalId` (required)
-- canonical `snapshotUrl` (required for UI)
+- `snapshotUrlCanonical` (required in UI/API responses)
 
-Format rules:
-- URL host allowlist includes official Snapshot host(s)
-- proposal id shape validation (length/pattern)
-- space format validation (namespace rules)
+Rules:
+- URL must parse and match allowed Snapshot host list.
+- `snapshotSpace` format must match namespace rules.
+- `snapshotProposalId` format/length must match expected identifier pattern.
+- Canonical URL normalization removes tracking/query noise where policy allows.
 
-Reject if:
-- malformed URL
-- unsupported host
-- missing space/proposal id
+Reject codes (blocking):
+- `SNAPSHOT_URL_MALFORMED`
+- `SNAPSHOT_HOST_NOT_ALLOWED`
+- `SNAPSHOT_SPACE_INVALID`
+- `SNAPSHOT_PROPOSAL_ID_INVALID`
 
 ## 3.2 Existence validation
 
-- linked proposal must resolve from Snapshot API/index
-- response must include expected canonical proposal metadata
+Must confirm linked reference is resolvable via Snapshot source.
 
-Reject if:
-- proposal not found
-- API schema invalid/unparseable
+Reject when:
+- proposal does not exist,
+- source returns incompatible/invalid schema,
+- identity fields in payload are missing.
+
+Reject codes:
+- `SNAPSHOT_PROPOSAL_NOT_FOUND`
+- `SNAPSHOT_SCHEMA_INVALID`
 
 ## 3.3 Integrity validation
 
-Integrity checks compare Townhall and Snapshot fields:
-- title hash match (normalized)
-- body/content hash match (normalized markdown)
-- author/creator compatibility rule (exact or mapped-author allowlist)
-- timeline consistency (snapshot start/end vs townhall governance window tolerance)
+Compare normalized Townhall payload against Snapshot payload:
+
+- `titleDigest` comparison (normalized text)
+- `bodyDigest` comparison (normalized markdown/plain projection)
+- `authorIdentity` compatibility (exact/mapped allowlist)
+- `voteWindow` consistency (within tolerance window)
+- optional metadata checks (proposal type/category tags)
 
 Outcomes:
 - `integrity_ok`
 - `integrity_warning` (non-critical drift)
 - `integrity_mismatch` (critical mismatch)
 
-## 3.4 Staleness validation
+Critical mismatches must block dependent sensitive actions until resolved/overridden.
 
-- link freshness computed from last verified timestamp + source age
-- stale thresholds:
-  - warning: `> 10m`
-  - critical: `> 30m` (configurable)
+## 3.4 Freshness / stale-link validation
+
+Derived from `lastVerifiedAt` and source health.
+
+Default thresholds (configurable):
+- stale warning: `> 10m`
+- stale critical: `> 30m`
 
 Stale reasons:
-- `snapshot_unreachable`
 - `verification_overdue`
-- `head_lag_exceeded`
+- `snapshot_unreachable`
+- `source_head_lag`
+
+A stale link is never silently treated as fully verified.
 
 ---
 
-## 4) Fallback handling
+## 4) Fallback handling (required)
 
-When Snapshot API unavailable or stale:
+When live verification cannot complete:
 
-1. preserve existing link but mark status `degraded`
-2. keep last known good verification record
-3. schedule retry with backoff
-4. show UI banner: `verification temporarily unavailable`
+1. Preserve link; set state to `stale_warning|stale_critical|verification_failed`.
+2. Keep last known good verification record with timestamp and source.
+3. Schedule retries with bounded exponential backoff.
+4. Render explicit degraded-state banner in UI.
 
-Fallback precedence for verification reads:
-1. live Snapshot API
-2. cached last verified record (within max stale window)
-3. operator-confirmed frozen snapshot state (manual override, audited)
+Fallback read order:
+1. live Snapshot verification
+2. cached verification record (marked with age)
+3. operator override record (audited, time-bounded)
 
-No silent “valid” fallback when integrity cannot be checked.
+Prohibited behavior:
+- no implicit promotion to `verified_ok` when verification is unavailable.
 
 ---
 
-## 5) Verification state model (UI and backend)
+## 5) Verification state model (backend + UI)
 
 Canonical states:
 - `unlinked`
@@ -131,120 +187,145 @@ Canonical states:
 - `verification_failed`
 - `operator_override`
 
-State transitions:
-- `linked_unverified -> verifying -> verified_ok|verified_warning|verified_mismatch|verification_failed`
-- freshness decay can move `verified_ok|warning -> stale_warning -> stale_critical`
-- operator action can transition to `operator_override`
+Required transition behaviors:
+- `linked_unverified -> verifying -> verified_* | verification_failed`
+- `verified_ok|verified_warning -> stale_warning -> stale_critical` (time-driven)
+- `verified_mismatch -> operator_override` only via authorized operator action with reason
+- any `operator_override` must expire or require periodic reaffirmation (policy-defined)
 
 ---
 
-## 6) Verification UI states and behavior
+## 6) Verification UI states (required)
 
-## 6.1 Proposal detail card indicators
+## 6.1 Status badges
 
 - green: `Verified`
-- amber: `Verified with warnings` / `Stale`
-- red: `Mismatch` / `Verification failed`
+- amber: `Verified with warnings` / `Stale warning`
+- red: `Mismatch` / `Stale critical` / `Verification failed`
 - gray: `Unlinked` / `Pending`
 
-## 6.2 Detail panel content
+Status rendering must include icon + text (not color-only).
 
-Show:
-- linked Snapshot URL
-- last verified timestamp
-- verification checks summary
-- mismatch details (field-level)
-- retry action availability
+## 6.2 Link verification panel
 
-## 6.3 UX actions by state
+Must display:
+- canonical Snapshot URL
+- current verification state
+- last verified timestamp + source
+- check-by-check integrity result table
+- stale reason (if any)
+- available actions by role
 
-- `verified_ok`: view link
-- `verified_warning`: view warnings + re-verify
-- `stale_warning`: retry verification
-- `stale_critical`: retry + operator notify CTA
-- `verified_mismatch`: lock sensitive actions + operator escalation CTA
-- `verification_failed`: fallback info + retry schedule
+## 6.3 User-visible actions by state
 
----
-
-## 7) Operator escalation path for mismatches
-
-Escalation triggers:
-- `verified_mismatch`
-- `stale_critical` beyond escalation SLA
-- repeated verification failures above threshold
-
-Escalation workflow:
-1. auto-create incident/event with proposal + snapshot refs
-2. notify operator channel and assigned owner
-3. freeze dependent governance actions if mismatch is critical
-4. operator reviews diff and chooses action:
-   - relink to correct snapshot
-   - mark false-positive (operator override with reason)
-   - invalidate proposal link and require re-link
-
-Audit requirements:
-- all overrides and relinks require reason + actor + timestamp
-- immutable audit trail for compliance/review
+- `verified_ok`: open link
+- `verified_warning`: view warnings + retry verify
+- `stale_warning`: retry verify
+- `stale_critical`: retry + contact/escalate CTA
+- `verified_mismatch`: show diff + escalation CTA; disable sensitive dependent actions
+- `verification_failed`: show fallback mode and retry schedule
 
 ---
 
-## 8) Retry and scheduling policy
+## 7) Operator escalation path for mismatches (required)
 
-Verification retries:
-- exponential backoff for transient failures
-- capped retry attempts per window
-- periodic baseline re-verify cadence for active proposals
+## 7.1 Escalation triggers
 
-Suggested defaults:
-- transient retry: 30s, 60s, 120s, 300s
-- periodic active proposal verify: every 5m
-- archived/closed proposal verify: every 1h or on-demand
+- state enters `verified_mismatch`
+- `stale_critical` persists beyond configured SLA
+- verification fails repeatedly above threshold in rolling window
+
+## 7.2 Escalation workflow
+
+1. Emit incident event with proposal + snapshot references and mismatch diff.
+2. Notify configured operator channel/on-call target.
+3. Apply protection policy:
+   - freeze dependent governance actions when mismatch is critical.
+4. Operator performs one audited action:
+   - `reverify_now`
+   - `rebind_snapshot_reference`
+   - `operator_override_false_positive`
+   - `invalidate_link_and_require_relink`
+5. Post-action verification is mandatory and logged.
+
+## 7.3 Audit requirements
+
+Every escalation/remediation action must include:
+- `actorId`
+- `reasonCode` + free-text rationale
+- `timestamp`
+- `beforeState` / `afterState`
+- `incidentId` and `traceId`
+
+No anonymous overrides allowed.
+
+---
+
+## 8) Retry, scheduling, and stale recovery policy
+
+Default retry backoff (transient failure):
+- 30s, 60s, 120s, 300s, 600s (cap)
+
+Baseline verify cadence:
+- active/live proposals: every 5m
+- scheduled but not live: every 15m
+- closed proposals: every 1h or on-demand
+
+Stale recovery:
+- successful verification immediately clears stale flags,
+- mismatch results supersede stale state and trigger escalation logic.
 
 ---
 
 ## 9) Security and abuse guardrails
 
-- host/domain allowlist for snapshot links (prevent phishing injection)
-- sanitize rendered external metadata fields
-- prohibit arbitrary script-bearing URLs
-- rate limit link verification requests to prevent abuse
+- strict Snapshot host allowlist
+- sanitize all externally sourced text before rendering
+- deny non-HTTPS links
+- rate-limit attach/reverify requests per actor + proposal
+- preserve canonicalized URL to prevent phishing-style visual spoofing
 
 ---
 
-## 10) Telemetry and observability hooks
+## 10) Telemetry hooks
 
-Events:
+Required events:
 - `snapshot.link.created`
 - `snapshot.link.validation.failed`
-- `snapshot.verify.started|success|warning|mismatch|failed`
+- `snapshot.verify.started`
+- `snapshot.verify.ok|warning|mismatch|failed`
 - `snapshot.link.stale.warning|critical`
-- `snapshot.link.operator.override`
+- `snapshot.link.escalation.triggered`
+- `snapshot.link.operator.action`
 
-KPIs:
-- link verification success rate
-- mismatch rate
+Core KPIs:
+- link validation failure rate
+- verification success/mismatch rates
 - stale-critical dwell time
-- mean time to operator resolution
+- mean time to mismatch resolution
 
 ---
 
-## 11) Test scenarios (spec-level)
+## 11) Spec-level verification scenarios
 
-- valid link attach/create flows
-- malformed/unsupported URL rejection
-- not-found proposal rejection
-- integrity mismatch detection for title/body/author/timing
-- stale transition behavior and retry scheduling
-- fallback behavior during API outage
-- operator override and relink audit path
+1. Valid create-and-link transition reaches `verified_ok`.
+2. Malformed/unsupported URL rejected with deterministic error code.
+3. Not-found Snapshot proposal rejected.
+4. Integrity mismatch detection across title/body/author/window checks.
+5. Freshness decay transitions verified -> stale warning -> stale critical.
+6. Snapshot outage triggers fallback mode without false `verified_ok`.
+7. Escalation path fires on mismatch and records audit metadata.
+8. Operator rebind/override requires reason and post-action re-verification.
 
 ---
 
-## 12) Acceptance mapping
+## 12) Acceptance mapping (T642)
 
-This flow satisfies T642 acceptance by defining:
+- **Link validation rules + fallback handling**
+  - Sections 3 and 4 define structural/existence/integrity/freshness rules and deterministic degraded fallback behavior.
 
-- **Link validation rules + fallback handling**: structural/existence/integrity/staleness checks and deterministic degraded fallback behavior.
-- **Verification UI states**: explicit state model and user-visible state/action mapping.
-- **Operator escalation path for mismatches**: trigger rules, incident workflow, freeze/relink/override actions, and audit requirements.
+- **Verification UI states**
+  - Sections 5 and 6 define canonical state machine plus required user-facing status/action mapping.
+
+- **Operator escalation path for mismatches**
+  - Section 7 defines triggers, workflow, protection actions, and auditable operator remediation.
