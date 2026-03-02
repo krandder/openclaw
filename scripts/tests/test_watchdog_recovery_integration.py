@@ -49,6 +49,76 @@ class WatchdogRecoveryIntegrationTests(unittest.TestCase):
             "auto",
         ]
 
+    def _write_fake(self, base: pathlib.Path, name: str, content: str) -> None:
+        p = base / name
+        p.write_text(content, encoding="utf-8")
+        p.chmod(0o755)
+
+    def _run_watchdog_with_simulated_audit_failure(self, extra_env: dict[str, str]) -> tuple[subprocess.CompletedProcess[str], pathlib.Path, pathlib.Path]:
+        td = tempfile.TemporaryDirectory(prefix="t636_watchdog_")
+        self.addCleanup(td.cleanup)
+        ws = pathlib.Path(td.name)
+
+        (ws / "scripts").mkdir(parents=True, exist_ok=True)
+        (ws / "logs").mkdir(parents=True, exist_ok=True)
+        (ws / "team").mkdir(parents=True, exist_ok=True)
+        (ws / "data" / "recovery").mkdir(parents=True, exist_ok=True)
+        (ws / "data" / "incidents").mkdir(parents=True, exist_ok=True)
+        (ws / ".taskmaster" / "tasks").mkdir(parents=True, exist_ok=True)
+
+        (ws / "team" / "TASK_LOG.md").write_text("", encoding="utf-8")
+        (ws / ".taskmaster" / "tasks" / "tasks.json").write_text('{"master":{"tasks":[]}}', encoding="utf-8")
+
+        for name in ["recovery_guard.py", "recovery_audit_sink.py", "task_log_append.py", "incident.py"]:
+            (ws / "scripts" / name).symlink_to(WORKSPACE / "scripts" / name)
+
+        fake_bin = ws / "fake-bin"
+        fake_bin.mkdir(parents=True, exist_ok=True)
+        calls = ws / "calls.log"
+
+        self._write_fake(
+            fake_bin,
+            "curl",
+            """#!/usr/bin/env bash
+exit 1
+""",
+        )
+        self._write_fake(
+            fake_bin,
+            "systemctl",
+            """#!/usr/bin/env bash
+set -euo pipefail
+echo "systemctl $*" >> "${CALLS_LOG}"
+if [[ "${1:-}" == "--user" && "${2:-}" == "is-active" ]]; then
+  echo "inactive"
+  exit 0
+fi
+exit 0
+""",
+        )
+        self._write_fake(
+            fake_bin,
+            "openclaw",
+            """#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == "devices" && "${2:-}" == "list" ]]; then
+  echo '{"pending":[]}'
+  exit 0
+fi
+exit 0
+""",
+        )
+
+        env = os.environ.copy()
+        env["OPENCLAW_STATE_DIR"] = str(ws)
+        env["OPENCLAW_DISABLE_INCIDENT_TELEGRAM"] = "1"
+        env["CALLS_LOG"] = str(calls)
+        env["PATH"] = f"{fake_bin}:{env['PATH']}"
+        env.update(extra_env)
+
+        cp = subprocess.run(["bash", str(WATCHDOG)], text=True, capture_output=True, env=env)
+        return cp, ws, calls
+
     def test_watchdog_contains_guard_and_audit_markers(self) -> None:
         text = WATCHDOG.read_text(encoding="utf-8")
         required_markers = [
@@ -103,6 +173,37 @@ class WatchdogRecoveryIntegrationTests(unittest.TestCase):
             )
             d3 = json.loads(decide_3)
             self.assertTrue(d3.get("allow"), f"Post-reset decision not allowed: {d3}")
+
+    def test_watchdog_fail_closed_when_task_log_sink_fails(self) -> None:
+        cp, ws, calls = self._run_watchdog_with_simulated_audit_failure(
+            {"RECOVERY_AUDIT_SIMULATE_TASK_LOG_FAIL": "1"}
+        )
+        self.assertEqual(cp.returncode, 0, cp.stderr)
+
+        log_text = (ws / "logs" / "watchdog.log").read_text(encoding="utf-8")
+        self.assertIn("FAIL-CLOSED recovery_audit", log_text)
+        self.assertIn("Skipping gateway restart due to recovery audit failure", log_text)
+
+        calls_text = calls.read_text(encoding="utf-8") if calls.exists() else ""
+        self.assertNotIn("restart openclaw-gateway.service", calls_text)
+
+    def test_watchdog_fail_closed_when_incident_sink_fails(self) -> None:
+        cp, ws, calls = self._run_watchdog_with_simulated_audit_failure(
+            {"RECOVERY_AUDIT_SIMULATE_INCIDENT_FAIL": "1"}
+        )
+        self.assertEqual(cp.returncode, 0, cp.stderr)
+
+        log_text = (ws / "logs" / "watchdog.log").read_text(encoding="utf-8")
+        self.assertIn("FAIL-CLOSED recovery_audit", log_text)
+        self.assertIn("Skipping gateway restart due to recovery audit failure", log_text)
+
+        calls_text = calls.read_text(encoding="utf-8") if calls.exists() else ""
+        self.assertNotIn("restart openclaw-gateway.service", calls_text)
+
+        fallback = ws / "data" / "recovery" / "audit-failures.jsonl"
+        self.assertTrue(fallback.exists())
+        row = json.loads(fallback.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(row["sink"], "incident")
 
 
 if __name__ == "__main__":
