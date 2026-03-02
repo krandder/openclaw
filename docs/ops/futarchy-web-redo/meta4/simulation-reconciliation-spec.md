@@ -1,282 +1,383 @@
-# WEBREDO-M4-07 — Pre-Trade Simulation + Post-Trade Reconciliation Spec
+# WEBREDO-M4-07 Pre-Trade Simulation + Post-Trade Reconciliation Spec
 
 Task: T677  
-Parent: T599 (META-4)  
-Status: Draft for review  
-Date: 2026-02-28  
-Owner: coder
+Status: Draft for execution  
+Owner: META-4 execution correctness + deterministic mismatch handling  
+Depends on: WEBREDO-M4-05 deterministic quote engine spec, WEBREDO-M4-03 market detail contract, META-1 error taxonomy  
+Scope: pre-submit simulation gate, post-settlement reconciliation engine, retry/escalation behavior
 
-## 1) Objective
+## 1) Purpose
 
-Define deterministic pre-trade simulation and post-trade reconciliation flows for market operations, with explicit mismatch policy and escalation paths.
+Define deterministic pre-trade simulation and post-trade reconciliation flows so execution outcomes are explainable, replayable, and safe under drift.
 
-Scope includes:
-- buy/sell/split/merge/redeem pre-trade simulation,
-- post-trade expected-vs-actual reconciliation,
-- retry/escalation behavior when discrepancies are detected.
+This spec answers:
+- What is the canonical simulation input/output contract before signing/submitting?
+- How are expected quote outcomes compared with actual execution results after settlement?
+- What retry and escalation policy is required when mismatches or uncertain states occur?
 
-Non-goals:
-- changing settlement execution logic,
-- replacing chain index infrastructure,
-- introducing non-deterministic fallback pricing.
+This spec defines execution safety contracts and mismatch policy. It does not define wallet UI polish or chain-specific MEV strategy.
 
----
+## 2) In scope and non-goals
 
-## 2) Simulation input/output contract (required)
+In scope:
+- canonical pre-trade simulation request/response schema
+- deterministic simulation decision reducer (`allow|block|requote|retry|escalate`)
+- post-trade expected-vs-actual reconciliation schema and discrepancy taxonomy
+- retry budgets/backoff policy for transient failures
+- escalation path for unresolved or high-severity discrepancies
 
-### 2.1 Simulation request contract
+Out of scope:
+- quote generation internals (covered in M4-05)
+- cross-chain bridge finality semantics
+- accounting/bookkeeping outside trade-level reconciliation record
 
-Required request fields:
-- `simulationId`
-- `requestIdempotencyKey`
-- `operation` (`buy|sell|split|merge|redeem`)
-- `marketId`
-- `userAddress`
-- `stateSnapshotId`
+## 3) Determinism principles
+
+1. **Same evidence, same verdict**: identical normalized inputs MUST produce identical policy decisions.
+2. **Integer economics only**: amount deltas are computed in raw integer units; no float tolerances for economic fields.
+3. **Fail closed on uncertainty**: unknown or conflicting execution state blocks user-success claims.
+4. **Policy before UX**: reducer decision is authoritative; UX cannot override safety class.
+5. **Audit-first**: every simulation/reconciliation decision is reconstructable from stored artifacts.
+
+## 4) End-to-end lifecycle
+
+1. Quote is produced (M4-05) with `quoteId`, `quoteKey`, `snapshotRef`, and protection fields (`minOutRaw`, max-in where relevant).
+2. Pre-trade simulation runs against normalized submit payload and latest chain state.
+3. Simulation reducer emits one deterministic decision:
+   - `ALLOW_SUBMIT`
+   - `REQUOTE_REQUIRED`
+   - `RETRYABLE_SIMULATION_FAILURE`
+   - `BLOCK_SUBMIT`
+   - `ESCALATE`
+4. If allowed, signed tx is submitted and tracked to terminal state (`confirmed|reverted|dropped|unknown`).
+5. Post-trade reconciliation compares expected vs actual deltas and emits final reconciliation verdict:
+   - `MATCH`
+   - `BENEFICIAL_DRIFT`
+   - `ACCEPTED_WITHIN_POLICY`
+   - `DISCREPANCY_RETRYABLE`
+   - `DISCREPANCY_ESCALATED`
+
+## 5) Pre-trade simulation contract
+
+### 5.1 Simulation request (required fields)
+
+- `simulationId` (deterministic UUIDv5 or hash-based id from request fingerprint)
 - `chainId`
-- `inputs` (operation-specific normalized quantities)
-- `constraints`:
+- `marketId`
+- `operation` (`buy|sell|split|merge|redeem`)
+- `quoteRef`:
+  - `quoteId`
+  - `quoteKey`
+  - `inputHash`
+  - `snapshotRef`
+  - `engineVersion`
+  - `feeScheduleVersion`
+- `submitIntent` (normalized exact payload that would be signed)
+- `protection`:
+  - `minOutRaw` (or per-leg)
+  - `maxInRaw` for exact-out flows
   - `slippageBps`
-  - `deadlineTs`
-  - `maxFeeBps` (if applicable)
-- `engineVersion`
-- `roundingPolicyVersion`
+- `account`:
+  - `sender`
+  - `noncePolicy` (`next|explicit`)
+  - `balanceProofRef` (optional cache key)
+- `executionContext`:
+  - `blockTag` (`latest|pending|number`)
+  - `rpcPolicyRef`
+  - `deadlineMs`
 
-Request requirements:
-- must reference an explicit `stateSnapshotId`,
-- all numeric fields normalized to canonical decimal scale,
-- missing/invalid fields return deterministic validation errors.
+Fingerprint:
+`simulationKey = hash(chainId, marketId, operation, quoteKey, submitIntent, protection, sender, blockTag, engineVersion, feeScheduleVersion)`
 
-### 2.2 Simulation response contract
+Contract:
+- identical `simulationKey` MUST map to identical economic comparison fields and decision code
+- non-deterministic metadata (latency, rpc host, trace ids) is excluded from `simulationKey`
 
-Required response fields:
-- `simulationId`
-- `requestHash`
-- `operation`
-- `marketId`
-- `stateSnapshotId`
-- `status` (`ok|blocked|invalid`)
-- `computed`:
-  - `expectedInput`
-  - `expectedOutput`
-  - `minOutput` / `maxInput` (operation-dependent)
-  - `feeAmount`
-  - `priceImpactBps`
-  - `gasEstimate`
-- `checks`:
-  - `liquidityCheck`
-  - `slippageCheck`
-  - `constraintCheck`
-  - `policyCheck`
-- `executable` (bool)
-- `expiresAt`
-- `warnings[]`
-- `errorCode` (if non-`ok`)
+### 5.2 Simulation response (required fields)
 
-### 2.3 Determinism contract
+- `simulationId`, `simulationKey`
+- `status` (`ok|invalid|rpc_error|timeout|unavailable`)
+- `decision` (`ALLOW_SUBMIT|REQUOTE_REQUIRED|RETRYABLE_SIMULATION_FAILURE|BLOCK_SUBMIT|ESCALATE`)
+- `decisionReasonCode` (single canonical top reason)
+- `reasonCodes[]` (ordered by severity then deterministic lexical tie-break)
+- `simulatedAtMs`
+- `blockRef`:
+  - `blockNumber`
+  - `blockHash` (if available)
+  - `stateRootRef` (optional)
+- `expectedFromQuote`:
+  - `amountInRaw`
+  - `expectedOutRaw`
+  - `minOutRaw`
+  - `feeRaw`
+- `simulatedOutcome`:
+  - `amountInRaw`
+  - `amountOutRaw`
+  - `feeRaw`
+  - `gasUsedEstimate`
+  - `revertCode` (if simulation reverted)
+- `delta`:
+  - `outDeltaRaw = simulatedOutcome.amountOutRaw - expectedFromQuote.expectedOutRaw`
+  - `feeDeltaRaw = simulatedOutcome.feeRaw - expectedFromQuote.feeRaw`
+  - `minOutHeadroomRaw = simulatedOutcome.amountOutRaw - expectedFromQuote.minOutRaw`
+- `artifacts`:
+  - `traceRef` (call trace / sim trace pointer)
+  - `rpcResponseHash`
+  - `policyVersion`
 
-For identical normalized request + identical snapshot:
-- `requestHash` must be identical,
-- `computed` object must be byte-equivalent,
-- only transport metadata may differ (`servedAt`, trace headers).
+### 5.3 Simulation output invariants (normative)
 
-### 2.4 Operation-specific checks
+To keep replay deterministic, implementations MUST enforce:
 
-- BUY/SELL: quote drift and slippage tolerance checks.
-- SPLIT/MERGE: token-balance symmetry and unit-ratio checks.
-- REDEEM: resolution snapshot finalized and payout-vector validity checks.
+- `status=ok` implies `simulatedOutcome` and `delta` are present.
+- `status!=ok` implies `simulatedOutcome.amountOutRaw` is omitted (not zero-filled) and `decision` MUST be one of `RETRYABLE_SIMULATION_FAILURE|ESCALATE|BLOCK_SUBMIT`.
+- `decisionReasonCode` MUST equal the first element of `reasonCodes[]`.
+- `reasonCodes[]` MUST be stable-sorted by `(severityRank, lexicalCode)`.
+- `expectedFromQuote.minOutRaw` MUST equal the submit protection value used for signing.
+- `simulationKey` and `decision` are immutable once persisted; retried attempts produce new attempt artifacts but cannot mutate prior attempt records.
 
-### 2.5 Pre-trade UX gating
+### 5.4 Pre-trade decision rules
 
-- `status=ok && executable=true` required to enable submit CTA.
-- `status=blocked` must display deterministic reason and remediation.
-- expired simulation (`now > expiresAt`) requires mandatory re-simulate.
+Ordered rules (first match wins):
 
----
+1. **Malformed or quote mismatch**
+   - if quote/input hash/snapshot/version mismatch -> `REQUOTE_REQUIRED` (`SIM_QUOTE_MISMATCH`)
+2. **Hard simulation revert**
+   - if deterministic revert (`ALLOWANCE`, `BALANCE`, `DEADLINE`, `INVALID_MARKET`) -> `BLOCK_SUBMIT`
+3. **Min-out violation in simulation**
+   - if `simulatedOutcome.amountOutRaw < minOutRaw` -> `BLOCK_SUBMIT` (`SIM_MIN_OUT_VIOLATION`)
+4. **Economic drift requiring requote**
+   - if simulation succeeds but quote-sensitive fields differ from current policy assumptions (snapshot drift, fee schedule drift) -> `REQUOTE_REQUIRED`
+5. **Transient infra failure**
+   - `timeout|rpc_error|unavailable` and retry budget remaining -> `RETRYABLE_SIMULATION_FAILURE`
+6. **Uncertain/contradictory results**
+   - conflicting node responses after retry budget -> `ESCALATE`
+7. **Otherwise**
+   - `ALLOW_SUBMIT`
 
-## 3) Post-trade compare + discrepancy policy (required)
+Determinism rule: reason precedence is fixed (`security` > `economic` > `integrity` > `infrastructure` > `informational`).
 
-### 3.1 Reconciliation trigger points
+## 6) Post-trade reconciliation contract
 
-Run reconciliation when:
-- transaction confirms on-chain,
-- transaction is replaced/repriced,
-- transaction fails after simulation accepted,
-- delayed indexer update arrives.
+### 6.1 Reconciliation input (required)
 
-### 3.2 Comparison inputs
+- `reconciliationId` (deterministic from `txHash + quoteKey + policyVersion`)
+- `txRef`:
+  - `txHash`
+  - `chainId`
+  - `sender`
+  - `submittedAtMs`
+  - `includedBlockNumber` (nullable until known)
+- `quoteRef` (`quoteId`, `quoteKey`, `snapshotRef`, `engineVersion`, `feeScheduleVersion`)
+- `preTradeSimulationRef` (`simulationId`, `decision`, `simulated block`)
+- `expectedSettlement`:
+  - `expectedInRaw`
+  - `expectedOutRaw`
+  - `minOutRaw`
+  - `expectedFeeRaw`
+  - `expectedTokenDelta[]` (token address -> signed raw delta)
+- `actualSettlement` (from receipt/log decoding/state diff):
+  - `actualInRaw`
+  - `actualOutRaw`
+  - `actualFeeRaw`
+  - `actualTokenDelta[]`
+  - `txStatus` (`success|reverted|dropped|unknown`)
+  - `revertReason` (if present)
+  - `confirmations`
+- `policyVersion`
 
-Compare these datasets:
-1. simulation snapshot (`simulationId`, `requestHash`, expected computed fields),
-2. execution receipt (actual input/output, paid fee, gas used, status),
-3. post-trade indexed state (balances/positions after settlement window).
+### 6.2 Reconciliation output (required)
 
-### 3.3 Core comparison fields
+- `reconciliationId`
+- `verdict` (`MATCH|BENEFICIAL_DRIFT|ACCEPTED_WITHIN_POLICY|DISCREPANCY_RETRYABLE|DISCREPANCY_ESCALATED`)
+- `severity` (`info|warning|error|critical`)
+- `discrepancyClass` (single top class)
+- `discrepancyClasses[]` (all classes)
+- `economicDelta`:
+  - `outDeltaRaw = actualOutRaw - expectedOutRaw`
+  - `feeDeltaRaw = actualFeeRaw - expectedFeeRaw`
+  - `vsMinOutDeltaRaw = actualOutRaw - minOutRaw`
+- `reasonCodes[]`
+- `recommendedAction` (`close|user_notice|auto_retry_reconcile|manual_review|halt_market_path`)
+- `auditRef` (immutable audit blob hash)
+- `reconciledAtMs`
 
-Required field-level comparison:
-- `actualInput` vs `expectedInput`
-- `actualOutput` vs `expectedOutput`
-- `actualFee` vs `feeAmount`
-- `actualPriceImpact` vs `priceImpactBps`
-- post-balance delta vs expected balance delta
+### 6.3 Discrepancy taxonomy + deterministic policy
 
-### 3.4 Discrepancy classification
+Classes and required handling:
 
-- `NONE`: all fields within tolerance.
-- `MINOR`: within non-economic tolerance (display precision/rounding-only).
-- `MATERIAL`: economic difference beyond tolerance but non-critical.
-- `CRITICAL`: policy breach, impossible state, or safety threshold violation.
+- `NO_DISCREPANCY`
+  - Criteria: all economic fields match exactly
+  - Verdict: `MATCH`, Action: `close`
 
-Tolerance baseline:
-- quantity tolerance: `<= 1` base unit where expected,
-- fee tolerance: `<= 1` base unit,
-- price impact tolerance: `<= 2 bps` unless operation-specific override.
+- `BENEFICIAL_OUT_DELTA`
+  - Criteria: `actualOutRaw > expectedOutRaw` and all guardrails satisfied
+  - Verdict: `BENEFICIAL_DRIFT`, Action: `close` + informational telemetry
 
-### 3.5 Discrepancy policy actions
+- `WITHIN_POLICY_NON_ECONOMIC_DRIFT`
+  - Criteria: economic match, non-economic differences only (gas usage, non-critical logs)
+  - Verdict: `ACCEPTED_WITHIN_POLICY`, Action: `close`
 
-#### NONE
-- mark reconciliation `pass`.
+- `UNDER_DELIVERY`
+  - Criteria: `actualOutRaw < expectedOutRaw`
+  - If `actualOutRaw < minOutRaw`: severity `critical`, verdict `DISCREPANCY_ESCALATED`, action `halt_market_path`
+  - Else: severity `error`, verdict `DISCREPANCY_ESCALATED`, action `manual_review`
 
-#### MINOR
-- mark `pass_with_note` + telemetry only.
+- `OVER_CHARGE`
+  - Criteria: `actualInRaw > expectedInRaw` or `actualFeeRaw > expectedFeeRaw` beyond allowed explicit policy toggle
+  - Verdict: `DISCREPANCY_ESCALATED`, action `manual_review`
 
-#### MATERIAL
-- mark `needs_review`,
-- disable automation-dependent follow-up actions,
-- surface user-visible discrepancy notice.
+- `UNEXPECTED_TOKEN_DELTA`
+  - Criteria: decoded token balance deltas differ from expected token map
+  - Verdict: `DISCREPANCY_ESCALATED`, action `manual_review`
 
-#### CRITICAL
-- mark `hard_fail`,
-- block related new submits for affected market/user path until cleared,
-- open operator incident with attached evidence payload.
+- `UNCERTAIN_EXECUTION_STATE`
+  - Criteria: receipt unavailable, reorg window unresolved, conflicting indexer/node views
+  - Verdict: `DISCREPANCY_RETRYABLE` while retry budget remains, then `DISCREPANCY_ESCALATED`
 
-### 3.6 Deterministic mismatch payload
+No tolerance windows are allowed for economic raw amount comparisons unless a policy version explicitly adds one; if enabled later, tolerance must be encoded in `policyVersion` and audit record.
 
-Mismatch record must include:
-- `simulationId`, `requestHash`, `txHash`, `marketId`, `operation`
-- expected vs actual field map
-- tolerance thresholds used
-- discrepancy class
-- firstSeenAt / lastSeenAt
-- policy version and reconciliation engine version
+### 6.4 Deterministic compare algorithm (normative)
 
----
+Comparator order (stop at first terminal class):
 
-## 4) Retry/escalation behavior (required)
+1. Validate artifact completeness (quoteRef, txRef, expectedSettlement, actualSettlement). Missing mandatory evidence -> `UNCERTAIN_EXECUTION_STATE`.
+2. If `txStatus` is `unknown|dropped` and retry budget remains -> `UNCERTAIN_EXECUTION_STATE`.
+3. If `txStatus=reverted` -> classify `UNDER_DELIVERY` with severity `critical` unless explicit non-economic revert policy says otherwise.
+4. Compare token map cardinality and keys; any mismatch -> `UNEXPECTED_TOKEN_DELTA`.
+5. Compare per-token signed raw deltas; first mismatch key (lexical order) is primary evidence key.
+6. Compare aggregate economics in fixed order: `actualOutRaw`, `actualInRaw`, `actualFeeRaw`.
+7. Assign class using section 6.3 rules.
+8. Resolve verdict/action from class with a static lookup table keyed by `(class, policyVersion)`.
 
-### 4.1 Pre-trade simulation retry
+Determinism constraints:
 
-Retry conditions:
-- transient dependency errors,
-- stale snapshot,
-- timeout before deterministic response.
+- Normalization must canonicalize token addresses to lowercase checksum-free hex before compare.
+- Integer parsing must reject scientific notation and decimal strings.
+- Multi-source receipt/indexer disagreements are not averaged; they map to `UNCERTAIN_EXECUTION_STATE`.
 
-Retry policy:
-- max 3 immediate retries,
-- backoff: 1s -> 2s -> 4s + jitter,
-- preserve identical idempotency key for true retry,
-- if snapshot changes, regenerate request and note snapshot drift.
+## 7) Retry policy
 
-### 4.2 Post-trade reconciliation retry
+### 7.1 Pre-trade simulation retries
 
-Retry reconciliation when:
-- receipt unavailable,
-- indexer lag exceeds threshold,
-- chain reorg risk window not elapsed.
+Allowed only for infrastructure/transient classes (`timeout`, `rpc_error`, `node_unavailable`, `rate_limited`).
 
-Retry policy:
-- periodic retry up to 10 minutes,
-- then every 5 minutes until SLA ceiling (60 minutes),
-- unresolved after SLA triggers escalation.
+- `maxAttempts = 3` (initial + 2 retries)
+- Backoff schedule: `250ms`, `750ms` (deterministic, no random jitter in policy decisions)
+- Each attempt logs `attemptIndex`, `rpcEndpointRef`, `responseHash`
+- If any retry returns deterministic hard-fail (`minOut violation`, hard revert), stop early and return terminal decision
 
-### 4.3 Escalation tiers
+Retry exhaustion result:
+- unresolved transient failure -> `RETRYABLE_SIMULATION_FAILURE` if user can manually retry
+- contradictory successful outcomes across nodes -> `ESCALATE`
 
-- Tier 1 (auto): repeated MATERIAL mismatches for same market in 15m window.
-- Tier 2 (operator): any CRITICAL mismatch.
-- Tier 3 (incident): cross-market systemic mismatch or policy checksum mismatch.
+### 7.2 Post-trade reconciliation retries
 
-### 4.4 Escalation payload and actions
+Used when final state is uncertain, not when deterministic discrepancy already exists.
 
-Escalation payload must include:
-- mismatch record,
-- recent simulation/reconciliation attempts,
-- dependency health snapshot,
-- impacted users/markets count.
+- Poll/fetch retry budget:
+  - `maxReceiptFetchAttempts = 6`
+  - Backoff: `1s`, `2s`, `4s`, `8s`, `16s`, `32s`
+- Reorg safety gate:
+  - do not mark final `MATCH`/`ESCALATED` until `minConfirmations` policy reached
+- Multi-source check (if enabled): compare RPC receipt + indexer decode; mismatch -> `UNCERTAIN_EXECUTION_STATE`
 
-Operator actions:
-- acknowledge incident,
-- place market/path in guarded mode,
-- request forced re-simulation,
-- clear block with audit reason after remediation.
+After budget exhaustion or confirmation timeout:
+- emit `DISCREPANCY_ESCALATED`
+- create manual review ticket with full artifacts
 
-### 4.5 User-facing behavior under escalation
+## 8) Escalation behavior
 
-- show deterministic status banner (`Simulation issue`, `Reconciliation delay`, `Execution mismatch`).
-- prohibit silent retries that change economics.
-- require explicit user refresh after escalated mismatch resolution.
+Escalation triggers:
+- any `critical` discrepancy class
+- repeated unresolved uncertain state after retry exhaustion
+- deterministic mismatch on protected fields (`minOut`, token deltas, fee overcharge)
+- contradictory evidence that violates deterministic reducer assumptions
 
----
+Required escalation actions:
+- freeze affected execution path for that market/operation tuple (`marketId + operation`) when severity is `critical`
+- emit high-priority incident event with reason code and artifact refs
+- generate operator packet:
+  - quote payload + hashes
+  - simulation trace refs
+  - tx receipt/log decode artifacts
+  - reconciliation diff object
+  - reducer policy version and exact rule id hit
+- user-facing status must be explicit: `Trade submitted; reconciliation pending manual review` (never false-success)
 
-## 5) Error taxonomy
+## 9) Telemetry + audit requirements
 
-Canonical error codes:
-- `SIMULATION_INPUT_INVALID`
-- `SIMULATION_SNAPSHOT_STALE`
-- `SIMULATION_TIMEOUT`
-- `SIMULATION_BLOCKED_POLICY`
-- `RECONCILIATION_DATA_MISSING`
-- `RECONCILIATION_MISMATCH_MATERIAL`
-- `RECONCILIATION_MISMATCH_CRITICAL`
+Minimum events:
+- `pretrade_simulation_started`
+- `pretrade_simulation_completed`
+- `pretrade_simulation_decision`
+- `posttrade_reconciliation_started`
+- `posttrade_reconciliation_completed`
+- `posttrade_discrepancy_detected`
+- `posttrade_escalation_triggered`
 
-All errors must include:
-- `errorCode`
-- `messageKey`
-- `simulationId` (if available)
-- `requestHash` (if available)
-- `marketId`
-- `operation`
+Required dimensions:
+- `chainId`, `marketId`, `operation`
+- `quoteId`, `quoteKey`, `simulationId`, `reconciliationId`, `txHash`
+- `snapshotRef`, `engineVersion`, `feeScheduleVersion`, `policyVersion`
+- `decision`, `verdict`, `discrepancyClass`, `reasonCodes`
+- attempt counts and terminal retry cause
 
----
+Audit retention:
+- all terminal non-match verdicts: retain full artifacts for incident forensics
+- all matches: retain compact summary + hashes sufficient for replay verification
 
-## 6) Telemetry and audit
+## 10) Reducer pseudocode (normative behavior)
 
-Required events:
-- `simulation_requested`
-- `simulation_completed`
-- `simulation_retry`
-- `reconciliation_started`
-- `reconciliation_passed`
-- `reconciliation_mismatch_detected`
-- `reconciliation_escalated`
+```text
+pretrade_decide(input):
+  if quote_or_input_mismatch(input): return REQUOTE_REQUIRED
+  sim = run_simulation(input)
+  if sim.status in TRANSIENT_ERROR:
+    sim = retry_per_policy(sim)
+  if sim.conflicting_results: return ESCALATE
+  if sim.reverted_hard: return BLOCK_SUBMIT
+  if sim.out < input.minOut: return BLOCK_SUBMIT
+  if sim.requires_requote: return REQUOTE_REQUIRED
+  if sim.status still transient: return RETRYABLE_SIMULATION_FAILURE
+  return ALLOW_SUBMIT
 
-Required audit fields:
-- simulationId
-- requestHash
-- txHash
-- discrepancyClass
-- retryCount
-- escalationTier
-- policyVersion
+reconcile(expected, actual):
+  if actual.state_uncertain: return RETRY_OR_ESCALATE_PER_POLICY
+  diff = compute_raw_deltas(expected, actual)
+  class = classify_discrepancy(diff, expected, actual)
+  return verdict_for(class, policy_version)
+```
 
----
+## 11) Acceptance mapping for WEBREDO-M4-07 (explicit)
 
-## 7) Validation scenarios
+Deliverable file: `docs/ops/futarchy-web-redo/meta4/simulation-reconciliation-spec.md`
 
-1. Deterministic simulation replay:
-   - same snapshot + same request => identical outputs/hash.
-2. Expired simulation:
-   - execute blocked until re-simulated.
-3. Material mismatch:
-   - flagged with `needs_review`, user notified.
-4. Critical mismatch:
-   - guarded mode + incident escalation.
-5. Indexer lag:
-   - reconciliation retries until data available or SLA escalation.
+- **A1 — simulation input/output contract**
+  - Input contract: section 5.1
+  - Output contract: section 5.2
+  - Deterministic invariants + reducer behavior: sections 5.3, 5.4, and 10
 
----
+- **A2 — post-trade compare + discrepancy policy**
+  - Reconciliation input/output contracts: sections 6.1 and 6.2
+  - Deterministic discrepancy taxonomy and handling: section 6.3
+  - Canonical compare algorithm and normalization rules: section 6.4
 
-## 8) Acceptance mapping
+- **A3 — retry/escalation behavior**
+  - Pre-trade retry policy: section 7.1
+  - Post-trade retry policy: section 7.2
+  - Escalation triggers and required operator/user actions: section 8
 
-- **Simulation input/output contract** → Section 2 defines required request/response fields, determinism guarantees, and gating behavior.
-- **Post-trade compare + discrepancy policy** → Section 3 defines comparison fields, discrepancy classes, tolerance baselines, and policy actions.
-- **Retry/escalation behavior** → Section 4 defines retry algorithms, escalation tiers, payloads, and user/operator behavior.
+## 12) Reviewer verification checklist
+
+- Confirm section 5 defines both required simulation request and response fields.
+- Confirm section 6 defines compare inputs/outputs and deterministic discrepancy classes.
+- Confirm section 7 defines bounded retries with fixed schedules and exhaustion behavior.
+- Confirm section 8 defines escalation triggers plus mandatory operational and user-facing outputs.
+- Confirm section 11 maps all acceptance criteria to exact sections in this file.
+
+## 13) Out of scope
+
+- arbitrage/MEV mitigation strategy
+- accounting netting across multiple trades
+- customer support playbooks beyond required machine verdicts and incident packet data
