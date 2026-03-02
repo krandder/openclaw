@@ -54,11 +54,12 @@
 
 /* ── Rose accent ── */
 .dark .bg-rose-50          { background-color: rgb(76 5 25); }
+.dark .bg-rose-100         { background-color: rgb(76 5 25); }
 .dark .border-rose-200     { border-color: rgb(159 18 57); }
 .dark .border-rose-300     { border-color: rgb(225 29 72); }
 .dark .text-rose-700       { color: rgb(253 164 175); }
-.dark .text-rose-800       { color: rgb(254 205 211); }
-.dark .text-rose-900       { color: rgb(255 228 230); }
+.dark .text-rose-800       { color: rgb(255 228 230); }
+.dark .text-rose-900       { color: rgb(255 241 242); }
 
 /* ── Emerald accent ── */
 .dark .bg-emerald-50       { background-color: rgb(2 44 34); }
@@ -83,6 +84,12 @@
 .dark .text-amber-700      { color: rgb(252 211 77); }
 .dark .text-amber-800      { color: rgb(253 230 138); }
 .dark .text-amber-900      { color: rgb(254 243 199); }
+
+/* ── Orange accent ── */
+.dark .bg-orange-50        { background-color: rgb(67 20 7); }
+.dark .border-orange-200   { border-color: rgb(154 52 18); }
+.dark .text-orange-700     { color: rgb(253 186 116); }
+.dark .text-orange-900     { color: rgb(255 237 213); }
 
 /* ── Indigo accent ── */
 .dark .bg-indigo-50        { background-color: rgb(30 27 75); }
