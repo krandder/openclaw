@@ -17,6 +17,7 @@ export const STATUS_FILTER_OPTIONS: Array<{ value: DisplayStatus; label: string 
   { value: "running", label: "Running" },
   { value: "ready", label: "Ready" },
   { value: "retry", label: "Retry" },
+  { value: "exhausted", label: "Exhausted" },
   { value: "review", label: "Review" },
   { value: "analysis", label: "Analysis" },
   { value: "blocked", label: "Blocked" },
@@ -42,6 +43,7 @@ const ALL_DISPLAY_STATUSES: DisplayStatus[] = [
   "starting",
   "retry",
   "waiting",
+  "exhausted",
   "review",
   "analysis",
   "done",
@@ -57,6 +59,7 @@ const STATUS_LABELS: Record<DisplayStatus, string> = {
   starting: "Starting",
   retry: "Retry",
   waiting: "Waiting",
+  exhausted: "Exhausted",
   review: "Review",
   analysis: "Analysis",
   done: "Done",
@@ -72,6 +75,7 @@ const STATUS_TONES: Record<DisplayStatus, StatusOutput["tone"]> = {
   starting: "cyan",
   retry: "yellow",
   waiting: "yellow",
+  exhausted: "yellow",
   review: "violet",
   analysis: "orange",
   done: "green",
@@ -89,11 +93,12 @@ const STATUS_SORT_RANK: Record<DisplayStatus, number> = {
   starting: 4,
   retry: 5,
   waiting: 6,
-  blocked: 7,
-  failed: 8,
-  done: 9,
-  canceled: 10,
-  pending: 11,
+  exhausted: 7,
+  blocked: 8,
+  failed: 9,
+  done: 10,
+  canceled: 11,
+  pending: 12,
 };
 
 export function normalizePriority(priority: unknown): NormalizedPriority {
@@ -120,6 +125,7 @@ export function computeDisplayStatus(input: {
   if (condition === "ready") return "ready";
   if (condition === "leased") return "starting";
   if (condition === "retryWait") return "retry";
+  if (condition === "exhausted") return "exhausted";
   if (condition === "waiting") return "waiting";
 
   if (phase === "review") return "review";

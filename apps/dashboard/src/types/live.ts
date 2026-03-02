@@ -40,10 +40,12 @@ export interface AttentionData {
   blocked: number;
   failed: number;
   stalled: number;
+  exhausted: number;
   tasks: {
     blocked: AttentionTask[];
     failed: AttentionTask[];
     stalled: AttentionTask[];
+    exhausted: AttentionTask[];
   };
 }
 

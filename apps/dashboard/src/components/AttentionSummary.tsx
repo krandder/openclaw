@@ -38,7 +38,8 @@ export default function AttentionSummary({ attention, error }: AttentionSummaryP
     );
   }
 
-  const total = attention.blocked + attention.failed + attention.stalled;
+  const total =
+    (attention.blocked || 0) + (attention.failed || 0) + (attention.exhausted || 0) + (attention.stalled || 0);
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4">
@@ -51,9 +52,10 @@ export default function AttentionSummary({ attention, error }: AttentionSummaryP
         <p className="mt-3 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">All clear</p>
       ) : (
         <div className="mt-3 space-y-2">
-          <Row label="Blocked" count={attention.blocked} tone="red" href="/live#attention-blocked" />
-          <Row label="Failed" count={attention.failed} tone="red" href="/live#attention-failed" />
-          <Row label="Stalled" count={attention.stalled} tone="yellow" href="/live#attention-stalled" />
+          <Row label="Blocked" count={attention.blocked || 0} tone="red" href="/live#attention-blocked" />
+          <Row label="Failed" count={attention.failed || 0} tone="red" href="/live#attention-failed" />
+          <Row label="Exhausted" count={attention.exhausted || 0} tone="yellow" href="/live#attention-exhausted" />
+          <Row label="Stalled" count={attention.stalled || 0} tone="yellow" href="/live#attention-stalled" />
         </div>
       )}
 

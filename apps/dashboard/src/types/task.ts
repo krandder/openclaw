@@ -1,5 +1,5 @@
 export type Phase = "analysis" | "decomposition" | "execution" | "review";
-export type Condition = "ready" | "leased" | "active" | "waiting" | "retryWait";
+export type Condition = "ready" | "leased" | "active" | "waiting" | "retryWait" | "exhausted";
 export type Terminal = "done" | "failed" | "blocked" | "canceled";
 
 export interface AttemptBudget {
@@ -48,6 +48,7 @@ export type DisplayStatus =
   | "starting"
   | "retry"
   | "waiting"
+  | "exhausted"
   | "review"
   | "analysis"
   | "done"

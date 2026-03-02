@@ -24,7 +24,7 @@ const PAGE_SIZE = 50;
 
 const PHASE_OPTIONS = ["analysis", "execution", "review", "decomposition", "terminal"] as const;
 const ACTIVE_CHIP_STATUSES: DisplayStatus[] = ["running", "ready", "retry", "review", "analysis"];
-const ATTENTION_CHIP_STATUSES: DisplayStatus[] = ["blocked", "failed"];
+const ATTENTION_CHIP_STATUSES: DisplayStatus[] = ["blocked", "failed", "exhausted"];
 
 type SortKey = "id" | "status" | "priority" | "agent" | "phase" | "updated";
 type SortDirection = "asc" | "desc";
@@ -412,9 +412,13 @@ export default function TaskList() {
     const counts = {
       running: 0,
       ready: 0,
-      blocked: 0,
-      done: 0,
+      exhausted: 0,
       review: 0,
+      analysis: 0,
+      done: 0,
+      blocked: 0,
+      humanReview: 0,
+      waiting: 0,
     };
 
     for (const task of tasks) {
@@ -422,9 +426,20 @@ export default function TaskList() {
       if (!task.terminal && (task.condition === "ready" || task.condition === "leased" || task.condition === "retryWait")) {
         counts.ready += 1;
       }
+      if (!task.terminal && task.condition === "exhausted") counts.exhausted += 1;
+      if (!task.terminal && task.condition === "waiting") counts.waiting += 1;
       if (task.terminal === "blocked" || task.terminal === "failed") counts.blocked += 1;
       if (task.terminal === "done" || task.terminal === "canceled") counts.done += 1;
       if (!task.terminal && task.phase === "review") counts.review += 1;
+      if (!task.terminal && task.phase === "analysis") counts.analysis += 1;
+      if (
+        !task.terminal &&
+        task.phase === "review" &&
+        typeof task.metadata.reviewer === "string" &&
+        task.metadata.reviewer.startsWith("human")
+      ) {
+        counts.humanReview += 1;
+      }
     }
 
     return counts;
@@ -632,47 +647,109 @@ export default function TaskList() {
         </button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <button
-          type="button"
-          onClick={() => setStatusFilter(["running"])}
-          className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-left"
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Running</p>
-          <p className="mt-1 text-2xl font-semibold text-blue-900">{formatNumber(statusCounts.running)}</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStatusFilter(["ready", "retry"])}
-          className="rounded-lg border border-cyan-200 bg-cyan-50 p-3 text-left"
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide text-cyan-700">Ready</p>
-          <p className="mt-1 text-2xl font-semibold text-cyan-900">{formatNumber(statusCounts.ready)}</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStatusFilter(["blocked", "failed"])}
-          className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-left"
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide text-rose-700">Blocked</p>
-          <p className="mt-1 text-2xl font-semibold text-rose-900">{formatNumber(statusCounts.blocked)}</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStatusFilter(["done", "canceled"])}
-          className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-left"
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Done</p>
-          <p className="mt-1 text-2xl font-semibold text-emerald-900">{formatNumber(statusCounts.done)}</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStatusFilter(["review"])}
-          className="rounded-lg border border-violet-200 bg-violet-50 p-3 text-left"
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">Review</p>
-          <p className="mt-1 text-2xl font-semibold text-violet-900">{formatNumber(statusCounts.review)}</p>
-        </button>
+      <div className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <button
+            type="button"
+            onClick={() => setStatusFilter(["running"])}
+            className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-left"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Running</p>
+            {initialLoading ? (
+              <div className="mt-2 h-7 w-12 animate-pulse rounded bg-blue-200" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-blue-900">{formatNumber(statusCounts.running)}</p>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter(["ready", "retry"])}
+            className="rounded-lg border border-cyan-200 bg-cyan-50 p-3 text-left"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-cyan-700">Ready</p>
+            {initialLoading ? (
+              <div className="mt-2 h-7 w-12 animate-pulse rounded bg-cyan-200" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-cyan-900">{formatNumber(statusCounts.ready)}</p>
+            )}
+            {statusCounts.waiting > 0 ? (
+              <p className="mt-0.5 text-xs text-cyan-600">{statusCounts.waiting} waiting</p>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter(["exhausted"])}
+            className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-left"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Exhausted</p>
+            {initialLoading ? (
+              <div className="mt-2 h-7 w-12 animate-pulse rounded bg-amber-200" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-amber-900">{formatNumber(statusCounts.exhausted)}</p>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter(["review"])}
+            className="rounded-lg border border-violet-200 bg-violet-50 p-3 text-left"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">Review</p>
+            {initialLoading ? (
+              <div className="mt-2 h-7 w-12 animate-pulse rounded bg-violet-200" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-violet-900">{formatNumber(statusCounts.review)}</p>
+            )}
+            {statusCounts.humanReview > 0 ? (
+              <p className="mt-0.5 text-xs text-violet-600">{statusCounts.humanReview} human</p>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter(["analysis"])}
+            className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-left"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">Analysis</p>
+            {initialLoading ? (
+              <div className="mt-2 h-7 w-12 animate-pulse rounded bg-orange-200" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-orange-900">{formatNumber(statusCounts.analysis)}</p>
+            )}
+          </button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => setStatusFilter(["done", "canceled"])}
+            className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-left"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Done</p>
+            {initialLoading ? (
+              <div className="mt-2 h-7 w-12 animate-pulse rounded bg-emerald-200" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-emerald-900">{formatNumber(statusCounts.done)}</p>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter(["blocked", "failed"])}
+            className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-left"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-rose-700">Blocked</p>
+            {initialLoading ? (
+              <div className="mt-2 h-7 w-12 animate-pulse rounded bg-rose-200" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-rose-900">{formatNumber(statusCounts.blocked)}</p>
+            )}
+          </button>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-left">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Total</p>
+            {initialLoading ? (
+              <div className="mt-2 h-7 w-12 animate-pulse rounded bg-slate-200" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-slate-900">{formatNumber(totalCount)}</p>
+            )}
+          </div>
+        </div>
       </div>
 
       {initialLoading ? <SkeletonRows /> : null}
