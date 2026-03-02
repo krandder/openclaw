@@ -207,6 +207,28 @@ Definition of ready:
 
 ---
 
+### 3.1 Maturity state model (within each tier)
+
+Each component in a tier must carry one lifecycle state:
+
+- `draft`
+  - API unstable, docs incomplete, not allowed in production app routes.
+- `experimental`
+  - usable behind feature flags, breaking changes allowed with notice.
+- `beta`
+  - API mostly stable, migration notes required for any breaking change.
+- `stable`
+  - production default; requires full accessibility + visual regression + usage docs.
+- `deprecated`
+  - replacement component linked; CI warning starts immediately and blocks after sunset date.
+
+Promotion rules:
+
+- `draft -> experimental`: token contract complete + Storybook examples present.
+- `experimental -> beta`: keyboard and axe baseline pass in CI.
+- `beta -> stable`: no open accessibility criticals, no unresolved API review comments, migration guide published.
+- `stable -> deprecated`: successor designated + removal timeline announced.
+
 ## 4) Adoption strategy
 
 ## Phase A — Token baseline rollout
