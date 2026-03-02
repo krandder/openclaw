@@ -1,81 +1,90 @@
 # WEBREDO-M1-03 — Shared Contract Client Package Plan
 
-Date: 2026-02-26  
+Date: 2026-03-02  
 Task: T623  
-Parent: T596 (META-1)
+Parent: T596 (META-1)  
+Status: Execution-ready
 
 ## Objective
 
-Define a shared, typed, chain-aware contract client package that is the single onchain access layer for:
+Define a shared, typed, chain-aware contract client package as the single onchain access layer for:
 
 - FAO sale/treasury flows,
 - arbitration/evaluation lifecycle,
-- markets/governance metadata + trading execution surfaces.
+- market metadata and trading execution.
 
-This package should eliminate per-app ad hoc contract calls and normalize simulation, write orchestration, error handling, and upgrade/version compatibility.
+Goals:
+
+- remove ad-hoc direct contract calls from app UI layers,
+- standardize read/write/simulate/confirm contracts,
+- provide deterministic failure handling and test hooks,
+- support controlled manifest/version upgrades across chains.
 
 ---
 
-## 1) Package boundary and structure
+## 1) Package boundary and architecture
 
 Target package: `packages/contract-client`
 
-Proposed internal modules:
+Proposed structure:
 
 - `src/chains/`
-  - chain registry, transport config, fallback policy
+  - chain registry + transport profiles + fallback policy
 - `src/manifest/`
-  - versioned address + ABI manifest loaders
+  - versioned address/ABI manifest loader and compatibility guard
 - `src/types/`
-  - generated contract call/event types
+  - ABI-generated typed read/write/event interfaces
 - `src/domains/fao/`
-  - FAOToken, FAOSale, treasury-related reads/writes
+  - FAO token/sale/treasury clients
 - `src/domains/arbitration/`
-  - FutarchyArbitration + evaluator state adapters
+  - arbitration lifecycle and evaluator clients
 - `src/domains/markets/`
-  - aggregator/org/proposal metadata + pool/trade write helpers
+  - market metadata and trade execution clients
 - `src/simulate/`
-  - preflight simulation adapters and guardrails
+  - preflight simulation and policy gates
 - `src/errors/`
-  - normalized error taxonomy and mapping
+  - normalized error taxonomy + mapper
 - `src/testing/`
-  - mocks, deterministic fixtures, fork-test helpers
+  - mocks, fixtures, fork/replay helpers
 
-Consumer rule:
-- apps must consume domain clients only; no direct walletClient/publicClient contract calls in app UI code.
+Boundary rule:
+
+- app surfaces (`townhall`, `markets`, `fao`) consume domain clients only,
+- app code must not call public/wallet contract methods directly.
 
 ---
 
-## 2) Per-contract interface map
+## 2) Per-contract interface map (required)
 
-## 2.1 FAO domain (source anchor: `futarchy-fi/FAO/src/*`, `fao_interface/src/abi/*`)
+## 2.1 FAO domain
 
-### FAOToken
+### FAOToken contract client
 
-Read interfaces:
-- `balanceOf(address)`
+Read methods:
+- `balanceOf(account)`
 - `allowance(owner, spender)`
-- token metadata (`decimals`, `symbol`, `totalSupply`)
+- `decimals()`, `symbol()`, `totalSupply()`
 
-Write interfaces:
+Write methods:
 - `approve(spender, amount)`
-- role-aware mint/burn admin methods (if exposed to admin surfaces)
+- admin-gated methods (if exposed) in separated admin client surface
 
 Events:
-- standard ERC20 `Transfer`, `Approval`
+- `Transfer`
+- `Approval`
 
-Client surface:
+Typed API surface:
 - `fao.token.getBalance(...)`
 - `fao.token.getAllowance(...)`
 - `fao.token.approve(...)`
 
-### FAOSale
+### FAOSale contract client
 
-Read interfaces:
-- quote/read-only sale state (price/phase/limits as exposed)
-- participant purchase/exit relevant state
+Read methods:
+- quote and sale phase/state reads
+- participant purchase/exit state reads
 
-Write interfaces:
+Write methods:
 - `buy(...)`
 - `ragequit(...)`
 
@@ -83,79 +92,70 @@ Events:
 - buy/purchase events
 - ragequit/exit events
 
-Client surface:
+Typed API surface:
 - `fao.sale.quoteBuy(...)`
 - `fao.sale.quoteExit(...)`
 - `fao.sale.buy(...)`
 - `fao.sale.ragequit(...)`
 
----
+## 2.2 Arbitration domain
 
-## 2.2 Arbitration domain (source anchor: `FutarchyArbitration.sol` lineage)
+### FutarchyArbitration contract client
 
-### FutarchyArbitration
-
-Read interfaces:
+Read methods:
 - evaluator address/role state
 - proposal evaluation status
 - resolution status/outcome view
 
-Write interfaces:
-- evaluator-admin writes (owner-gated)
-- lifecycle transition calls (if exposed)
+Write methods:
+- evaluator/lifecycle admin writes (admin client only)
 
 Events:
-- evaluator set/changed
+- evaluator changed
 - evaluation lifecycle transitions
-- resolution finalized events
+- resolution finalized
 
-Client surface:
+Typed API surface:
 - `arb.getEvaluator(...)`
 - `arb.getProposalStatus(...)`
-- `arb.setEvaluator(...)` (admin client)
 - `arb.getResolution(...)`
+- `arb.admin.setEvaluator(...)`
 
-Guard:
-- ownership-protected writes are separated into explicit admin sub-client to avoid accidental consumer exposure.
+## 2.3 Markets domain
 
----
+### Metadata contracts (aggregator/org/proposal)
 
-## 2.3 Markets/governance metadata + trading domain (source anchors: `futarchy-web` and `interface` constants/adapters)
-
-### Aggregator/Organization/Proposal metadata contracts
-
-Read interfaces:
-- metadata/title/display names
+Read methods:
+- metadata/title/context labels
 - relationship traversal (aggregator -> org -> proposals)
 
-Write interfaces:
-- create/update metadata (role-gated)
-- editor/owner changes where available
+Write methods:
+- metadata updates (role-gated)
 
 Events:
 - metadata created/updated
 - ownership/editor changes
 
-Client surface:
+Typed API surface:
 - `markets.meta.getAggregator(...)`
 - `markets.meta.getOrganization(...)`
 - `markets.meta.getProposal(...)`
-- `markets.meta.updateProposalMetadata(...)` (admin/editor context)
+- `markets.meta.updateProposalMetadata(...)`
 
-### Trading execution interfaces (router/pool wrappers)
+### Trade execution contracts (router/pool/permit path)
 
-Read interfaces:
-- allowance checks
-- pool state required for quote/simulation
+Read methods:
+- allowance and preflight reads
+- pool state reads for quote/simulation
 
-Write interfaces:
-- approval flows (token -> permit2/spender)
-- swap execution entrypoints
+Write methods:
+- token approvals
+- swap/execute entrypoints
 
 Events:
-- swap/trade execution receipts and decoded logs
+- swap execution and decoded logs
 
-Client surface:
+Typed API surface:
 - `markets.trade.prepareApprovalPlan(...)`
 - `markets.trade.approveIfNeeded(...)`
 - `markets.trade.executeSwap(...)`
@@ -163,73 +163,84 @@ Client surface:
 
 ---
 
-## 3) Typed interface strategy
+## 3) Typed client contract and chain-aware adapters
 
-Type approach:
-- ABI-driven type generation (e.g., viem typegen) at build-time.
-- exported types:
-  - `ReadArgs`, `WriteArgs`, `EventPayload`, `Result` per contract method.
+## 3.1 Result envelope policy
 
-API shape:
-- strongly typed methods return discriminated result envelopes:
-  - `{ ok: true, data, txHash?, receipt? }`
-  - `{ ok: false, error: ContractClientError }`
+All public client methods return discriminated results:
 
-No raw throw in app-facing methods by default (except programmer misuse).
+- success: `{ ok: true, data, txHash?, receipt?, meta }`
+- failure: `{ ok: false, error: ContractClientError, meta }`
+
+No raw provider exceptions should leak into app layers.
+
+## 3.2 Chain-aware creation
+
+Factory entrypoint:
+
+- `createContractClient({ chainId, walletMode, environment, manifestVersion? })`
+
+Adapter requirements:
+
+- resolve addresses from manifest (no hardcoded app addresses)
+- support `walletMode` variants (`eoa`, `safe`)
+- reject unsupported chain/config with deterministic error code
+
+## 3.3 Admin segregation
+
+Admin and public operations are separated:
+
+- `client.public.*`
+- `client.admin.*`
+
+Admin writes require explicit capability context and are unavailable in default public clients.
 
 ---
 
-## 4) Chain-aware adapter model
+## 4) Versioning and upgrade strategy (required)
 
-- Chain registry is explicit (`mainnet`, `gnosis`, `sepolia` etc.)
-- Domain clients require `chainId` + runtime transport profile.
-- Address resolution from **versioned manifest**, never hardcoded in app code.
-- Distinct adapters for wallet type:
-  - EOA adapter
-  - Safe adapter (safeTxHash + delayed execution receipt bridging)
+## 4.1 Manifest versioning
 
-Runtime selection:
-- `createContractClient({ chainId, walletMode, environment })`
-
----
-
-## 5) Versioning and upgrade strategy
-
-## 5.1 Manifest versioning
+Manifest format:
 
 - `contracts-manifest/v{major}.{minor}.{patch}.json`
-- tracks per-chain:
+- per-chain entries:
   - contract addresses
   - ABI checksum/version
   - activation block (optional)
 
-Compatibility policy:
-- patch: non-breaking metadata/bugfix
+Semver policy:
+
+- patch: metadata fix / non-breaking adjustments
 - minor: additive methods/events
-- major: breaking method/event or semantic changes
+- major: breaking method/event/semantic changes
 
-## 5.2 Client package semver
+## 4.2 Client package versioning
 
-- package semver tied to public API shape
-- manifest semver tied to deployed contract surface
+- package semver covers public TS API contract
+- manifest semver covers deployment surface
 - compatibility matrix published in docs:
-  - client `x.y.z` supports manifest `a.b.*`
+  - client `x.y.z` supports manifest ranges
 
-## 5.3 Upgrade workflow
+## 4.3 Upgrade workflow
 
-1. deployment emits manifest candidate
-2. CI verifies ABI compatibility and typegen output
-3. canary app consumes new manifest under feature flag
-4. promote to default manifest after smoke + replay checks
+1. deployment emits candidate manifest
+2. CI validates ABI/type compatibility
+3. generate and review typed diff report
+4. canary app rollout via feature flag
+5. promote as default after smoke/replay checks
 
 Rollback:
-- pin client to prior manifest version; no app code edit needed.
+
+- pin previous manifest version with no app code rewrite
 
 ---
 
-## 6) Failure handling model
+## 5) Failure handling model (required)
 
-Normalized error classes:
+## 5.1 Normalized error classes
+
+Mandatory codes:
 
 - `USER_REJECTED`
 - `CHAIN_MISMATCH`
@@ -242,67 +253,88 @@ Normalized error classes:
 - `INDEXING_LAG`
 - `CONFIG_MISSING`
 
-Each error includes:
-- `domain`, `contract`, `method`, `chainId`
-- `phase` (`prepare|simulate|submit|confirm|reconcile`)
-- raw provider/revert details for diagnostics
-- user-safe message key for UI copy layer (T626 alignment)
+## 5.2 Error payload shape
 
-Fail-fast guards:
-- missing manifest/address => hard error before any submit attempt
-- simulation-required write paths abort if simulation fails (unless explicit override in admin mode)
+Each error includes:
+
+- `code`
+- `domain` (`fao|arbitration|markets`)
+- `contract`
+- `method`
+- `chainId`
+- `phase` (`prepare|simulate|submit|confirm|reconcile`)
+- `retryable`
+- `raw` provider/revert metadata (diagnostic-only)
+- `messageKey` for UI copy layer
+
+## 5.3 Fail-fast guardrails
+
+- missing manifest/address => fail before submit
+- chain mismatch => fail before sign/approval prompts
+- simulation-required writes cannot execute after failed simulation (unless explicit admin override)
 
 ---
 
-## 7) Simulation and testing hooks
+## 6) Simulation and testing hooks (required)
 
-## 7.1 Simulation hooks
+## 6.1 Simulation hooks
 
-For all write methods:
-- `simulateX(...)` returns expected call + decoded revert risk context
-- `executeX(...)` requires either:
-  - successful simulation token, or
-  - explicit `unsafeBypassSimulation` flag (admin-only path)
+Every write operation exposes:
 
-Simulation output envelope:
-- gas estimate
-- preconditions snapshot (allowance, balance, chain)
-- slippage/minReceived checks
-- revert classification when known
+- `simulateX(...)`
+- `executeX(...)`
 
-## 7.2 Testing hooks
+Execution gate:
 
-- deterministic fixtures for each domain contract call
+- `executeX` requires successful simulation token/context,
+- or explicit `unsafeBypassSimulation=true` (admin-only path).
+
+Simulation result envelope must include:
+
+- estimated gas
+- precondition snapshot (allowance, balances, chain)
+- revert classification if available
+- policy checks (slippage/minReceived, stale quote constraints)
+
+## 6.2 Testing hooks
+
+Required harnesses:
+
+- deterministic fixtures for each contract/domain method
 - mock transport adapter with scripted responses
-- fork test helpers for gnosis/mainnet replay scenarios
-- receipt decoder golden tests (event parsing stability)
-- state-machine tests for approve->submit->confirm->reconcile paths
+- fork test helpers (mainnet/gnosis where relevant)
+- receipt decoder golden tests
+- stateful integration tests for `approve -> submit -> confirm -> reconcile`
 
 CI minimum:
-- unit tests on all domain clients
-- contract integration tests against fixture or fork
-- manifest compatibility checks and typegen drift checks
+
+- unit tests (domain clients + error mapper)
+- integration tests (read/write flows with mocks/forks)
+- manifest compatibility and typegen drift checks
 
 ---
 
-## 8) Adoption plan
+## 7) Adoption strategy
 
 Phase 1:
-- FAO domain first (`FAOToken`, `FAOSale`) + arbitration read clients
+- implement FAO domain clients + arbitration reads
 
 Phase 2:
-- markets metadata read/write adapters + approvals execution wrapper
+- implement markets metadata + trade execution clients
 
 Phase 3:
-- enforce “no direct contract call” lint rule in app repos
-- migrate all existing hooks (`useFutarchy`, `useApproveAndCall`, swap helpers) to package adapters
+- enforce lint rule banning direct app-level contract calls
+- migrate existing hooks/utilities to shared client package
 
 ---
 
-## 9) Acceptance mapping
+## 8) Acceptance mapping (T623)
 
-This plan satisfies acceptance by including:
+- **Per-contract interface map**
+  - Covered in Section 2 (FAO, arbitration, markets with typed method/event surfaces).
 
-- **Per-contract interface map**: FAO, arbitration, markets metadata/trade contract surfaces and method families.
-- **Versioning + upgrade strategy**: dual semver model (client + manifest), compatibility matrix, staged rollout and rollback.
-- **Failure handling + simulation/testing hooks**: normalized error taxonomy, simulation gates, deterministic test/fork hooks.
+- **Versioning and upgrade strategy**
+  - Covered in Section 4 (manifest semver, client semver, compatibility matrix, rollout/rollback workflow).
+
+- **Failure handling and simulation/testing hooks defined**
+  - Covered in Sections 5 and 6 (normalized errors, fail-fast policy, simulate/execute contract, CI test hooks).
