@@ -1,282 +1,333 @@
 # WEBREDO-M1-02 — Shared Component Library + Tokenized Design System Plan
 
-Date: 2026-02-28  
+Date: 2026-03-02  
 Task: T622  
-Parent: T596 (META-1)
+Parent: T596 (META-1)  
+Status: Execution-ready
 
 ## Objective
 
-Define and scaffold a shared, token-first design system and component library for all Futarchy web surfaces (`futarchy.ai`, `townhall`, `markets`, `fao`) so that:
+Define a shared, token-first design system and component library used by all Futarchy web surfaces (`futarchy.ai`, `townhall`, `markets`, `fao`) with:
 
-- visual consistency is enforced by tokens, not ad hoc CSS,
-- behavior and accessibility are standardized at component primitives,
-- migration from `interface`/`futarchy-web` can proceed incrementally with low regression risk.
+- strict token governance (no ad-hoc style values),
+- component maturity tiers and staged adoption,
+- accessibility baseline requirements enforced from Tier 0 onward.
+
+This document defines architecture, taxonomy, governance, and rollout strategy.
 
 ---
 
-## 1) Proposed package scaffold (shared foundation)
+## 1) Monorepo scaffold and package boundaries
 
-Target workspace shape (aligned with META-1 package strategy):
+Proposed package layout:
 
 - `packages/design-tokens`
-  - canonical token source (JSON/TS)
-  - theme bundles (light/dark/high-contrast)
-  - generated CSS variables + TS types
+  - source-of-truth token definitions
+  - generated CSS variables + typed TS exports
+  - theme bundles (`dark`, `light`, `high-contrast`)
 - `packages/ui-primitives`
-  - low-level accessible primitives (Button, Input, Dialog, Menu, Tooltip, etc.)
-  - no app business logic
+  - low-level accessible primitives (Button, Input, Dialog, etc.)
+  - no business logic
 - `packages/ui-composites`
-  - higher-level reusable patterns (TradeFormShell, WalletStatusBanner, TxTimeline, MarketCard, EmptyState)
+  - reusable Futarchy patterns (TxTimeline, WalletBanner, ProposalCard, MarketCard)
 - `packages/ui-icons`
-  - icon set + semantic aliases
+  - icon set and semantic aliases
 - `packages/ui-docs`
-  - Storybook/docs with token usage, do/don’t examples, a11y checklist
+  - Storybook/docs, token explorer, accessibility and usage playbooks
 
-App integration:
-- each app consumes tokens + components via package imports only,
-- app-local overrides allowed only through documented extension slots (not direct internal CSS patching).
+Hard boundary rules:
+
+- app code imports from package public APIs only,
+- no app direct import from package internal paths,
+- no component consumes raw reference tokens directly (must use semantic/component aliases).
 
 ---
 
 ## 2) Token taxonomy (strict)
 
-## 2.1 Color tokens
+## 2.1 Token levels
 
-Levels:
+1. **Reference tokens** (`ref.*`)
+   - raw palette and primitive scales
+   - examples:
+     - `ref.color.gray.0..1000`
+     - `ref.space.0..24`
+     - `ref.radius.none..pill`
+2. **Semantic tokens** (`sem.*`)
+   - intent-level aliases independent of component implementation
+   - examples:
+     - `sem.color.bg.canvas`
+     - `sem.color.text.primary`
+     - `sem.type.body.md`
+3. **Component tokens** (`cmp.*`)
+   - component-specific aliases consumed by implementations
+   - examples:
+     - `cmp.button.primary.bg`
+     - `cmp.input.border.focus`
 
-1. **Reference tokens** (raw palette):
-   - `ref.color.gray.0..1000`
-   - `ref.color.brand.primary.*`
-   - `ref.color.success.*`, `warning.*`, `danger.*`, `info.*`
+Consumption policy:
 
-2. **Semantic tokens** (UI intent):
-   - surface/background: `sem.color.bg.canvas`, `bg.surface`, `bg.elevated`
-   - text: `sem.color.text.primary`, `text.secondary`, `text.muted`, `text.inverse`
-   - borders: `sem.color.border.default`, `border.strong`, `border.focus`
-   - status: `sem.color.status.success|warning|danger|info`
-   - action: `sem.color.action.primary.bg|fg|hover|active|disabled`
+- `ui-primitives`: may use `sem.*` and `cmp.*`
+- app code: may use `sem.*`; should not consume `ref.*`
+- direct `ref.*` use outside token package is lint-blocked
 
-3. **Component tokens** (scoped alias):
-   - `cmp.button.primary.bg`
-   - `cmp.input.border.focus`
-   - `cmp.marketCard.outline`
+## 2.2 Color taxonomy
 
-Rules:
-- components cannot consume `ref.*` directly,
-- app code should consume `cmp.*` or `sem.*` only.
+Required groups:
 
-## 2.2 Typography tokens
+- surfaces/backgrounds (`bg.canvas`, `bg.surface`, `bg.elevated`)
+- text (`text.primary`, `text.secondary`, `text.muted`, `text.inverse`)
+- borders (`border.default`, `border.strong`, `border.focus`)
+- status (`status.success|warning|danger|info`)
+- actions (`action.primary|secondary|ghost` state sets)
 
-- families: `tok.font.family.sans`, `mono`, `display`
-- sizes: `tok.font.size.2xs..6xl`
-- weights: `tok.font.weight.regular|medium|semibold|bold`
-- line heights: `tok.font.line.tight|normal|relaxed`
-- letter spacing: `tok.font.tracking.tight|normal|wide`
+Each action set must define:
 
-Semantic aliases:
-- `sem.type.body.sm|md|lg`
-- `sem.type.label.sm|md`
-- `sem.type.heading.h1..h6`
-- `sem.type.mono.data` (for tx hashes/amount tables)
+- `bg`, `fg`, `border`, `hover`, `active`, `focus`, `disabled`
 
-## 2.3 Spacing + sizing tokens
+## 2.3 Typography taxonomy
 
-- spacing scale: `tok.space.0, 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24`
-- radius scale: `tok.radius.none|xs|sm|md|lg|xl|pill`
-- border width: `tok.border.width.0|1|2|3`
-- layout widths: `tok.size.container.sm|md|lg|xl|2xl`
-- component heights: `tok.size.control.sm|md|lg`
+Required token groups:
 
-## 2.4 Elevation + layering tokens
+- family: `sans`, `mono`, `display`
+- size scale: `2xs` → `6xl`
+- weight: `regular`, `medium`, `semibold`, `bold`
+- line-height: `tight`, `normal`, `relaxed`
+- tracking: `tight`, `normal`, `wide`
 
-- shadows: `tok.elevation.0..5`
-- z-index: `tok.z.base|dropdown|sticky|overlay|modal|toast|tooltip`
-- backdrop: `tok.backdrop.modal.blur|opacity`
+Semantic text styles must include at minimum:
 
-## 2.5 Motion tokens
+- `heading.h1..h6`
+- `body.sm|md|lg`
+- `label.sm|md`
+- `mono.data` (hashes, ids, fixed numeric tables)
 
-- duration: `tok.motion.duration.fast|normal|slow`
-- easing: `tok.motion.easing.standard|enter|exit|emphasized`
-- transitions: `tok.motion.transition.color|transform|opacity`
-- reduced motion variant: `tok.motion.reduced.*`
+## 2.4 Spacing/sizing taxonomy
 
-Rules:
-- interactive motion defaults to <= 200ms,
-- all animations must honor `prefers-reduced-motion`.
+Required scales:
+
+- spacing: `0,1,2,3,4,6,8,10,12,16,20,24`
+- radius: `none,xs,sm,md,lg,xl,pill`
+- border widths: `0,1,2,3`
+- control heights: `sm,md,lg`
+- container widths: `sm,md,lg,xl,2xl`
+
+## 2.5 Elevation and layering taxonomy
+
+Required tokens:
+
+- elevation shadows: `0..5`
+- z-index stack: `base,dropdown,sticky,overlay,modal,toast,tooltip`
+- backdrop tokens for overlays/modal surfaces
+
+## 2.6 Motion taxonomy
+
+Required groups:
+
+- duration: `fast`, `normal`, `slow`
+- easing: `standard`, `enter`, `exit`, `emphasized`
+- transition profiles: `color`, `opacity`, `transform`
+
+Motion constraints:
+
+- default interactive transitions <= 200ms
+- must honor `prefers-reduced-motion`
 
 ---
 
 ## 3) Component maturity tiers
 
-## Tier 0 — Foundations (must have before broad migration)
+## Tier 0 — Foundation primitives (must ship first)
 
 - ThemeProvider
 - Box/Stack/Inline layout primitives
-- Typography/Text
-- Icon wrapper
-- FocusRing utility
-- VisuallyHidden utility
+- Text/Typography
+- FocusRing, VisuallyHidden, Separator
 
-Criteria:
-- 100% tokenized styling
-- keyboard + screen-reader baseline
-- snapshot + interaction tests in docs.
+Definition of ready:
 
-## Tier 1 — Core controls (first adoption wave)
+- 100% tokenized styles
+- keyboard + screen-reader baseline passing
+- Storybook docs + state matrix
 
-- Button (all intents/sizes/loading/icon-only)
-- Input/Textarea
+## Tier 1 — Core controls
+
+- Button, IconButton
+- Input, Textarea
 - Select/Combobox
 - Checkbox/Radio/Switch
-- Tabs
-- Tooltip
 - Badge/Tag
-- Toast/InlineAlert
+- Tooltip
+- InlineAlert/Toast
 
-Criteria:
-- full state matrix (hover/active/focus/disabled/error/loading)
-- accessibility contract documented per control
-- no app-local forks allowed once adopted.
+Definition of ready:
 
-## Tier 2 — Structural overlays/navigation
+- all state permutations (default/hover/focus/active/disabled/error/loading)
+- accessibility contract documented
+- automated visual + axe checks passing
+
+## Tier 2 — Interaction shells and overlays
 
 - Dialog/Modal
 - Drawer
 - Popover/Menu
-- Dropdown actions
-- Header/Nav shell
+- Tabs
+- AppShell/Nav primitives
 
-Criteria:
-- robust focus management and escape behavior
-- layering/z-index deterministic with tokenized stack.
+Definition of ready:
 
-## Tier 3 — Domain composites (Futarchy-specific)
+- robust focus management, escape handling, restore-focus behavior
+- deterministic z-index behavior via tokens
+
+## Tier 3 — Futarchy domain composites
 
 - WalletConnectPanel
-- TxStatusTimeline (approve/sign/submit/confirm/reconcile)
+- TxStatusTimeline
+- MarketCard
+- ProposalCard
+- EmptyState/ErrorState/Skeleton patterns
+
+Definition of ready:
+
+- composed only from Tier 0–2
+- no business logic side effects
+- integration examples for each app surface
+
+## Tier 4 — High-risk specialized composites
+
 - TradeFormShell
-- MarketCard / ProposalCard / OrganizationCard
-- Empty/Error/Loading states (skeletons)
+- Position and portfolio data tables
+- Chart shell wrappers and controls
+- Admin/debug surfaces
 
-Criteria:
-- built from Tier 0–2 only
-- consume shared tx/error taxonomy contracts from META-1 tasks.
+Definition of ready:
 
-## Tier 4 — High-risk specialized surfaces
-
-- Chart container wrappers + controls
-- Position/portfolio tables
-- Liquidity/advanced trading actions
-- Admin/debug panels
-
-Criteria:
-- deterministic formatting and performance budgets validated
-- advanced a11y guidance documented.
+- performance budgets documented
+- domain-specific accessibility notes included
 
 ---
 
-## 4) Adoption strategy (incremental, low-regression)
+## 4) Adoption strategy
 
-## Phase A — Tokenization first (no visual redesign yet)
+## Phase A — Token baseline rollout
 
-1. Introduce `design-tokens` package.
-2. Replace hardcoded values in shared primitives with semantic tokens.
-3. Keep legacy class names but map to token variables.
+- introduce `packages/design-tokens`
+- wire CSS variables into all apps without redesign
+- add lint rules to block raw hex/spacing literals in shared code
 
-Success metric:
-- >=80% of color/spacing/type values token-sourced in shared paths.
+Success gate:
 
-## Phase B — Primitive replacement
+- >= 80% shared-path styles token-sourced
 
-1. Roll out Tier 0/1 components in new and touched code.
-2. Add lint rule: forbid raw hex colors and arbitrary spacing in app code.
-3. Add codemods for common class-to-component migrations.
+## Phase B — Primitive-first migration
 
-Success metric:
-- all new UI uses primitives; legacy code in managed reduction queue.
+- adopt Tier 0 + Tier 1 in new and touched code
+- publish codemods for common replacements
+- begin deprecating duplicate local controls
 
-## Phase C — Composite rollout by app journey
+Success gate:
 
-Prioritized journeys:
-1. wallet connect + chain state
-2. tx lifecycle feedback
+- no new app-local base controls
+
+## Phase C — Composite migration by user journey
+
+Order:
+
+1. wallet + chain readiness UI
+2. tx lifecycle feedback surfaces
 3. market/proposal cards and list shells
-4. modal/confirmation flows
+4. modal/confirm flows
 
-Success metric:
-- no duplicate local implementations for same journey components.
+Success gate:
 
-## Phase D — Deprecation + enforcement
+- one canonical implementation per journey component
 
-- freeze old duplicate components,
-- remove legacy style tokens/classes after migration threshold,
-- CI blocks usage of deprecated components.
+## Phase D — Enforcement and deprecation
+
+- freeze deprecated components
+- CI block deprecated imports
+- complete migration scorecard per app
+
+Success gate:
+
+- deprecation allowlist empty for target release baseline
 
 ---
 
-## 5) Accessibility baseline requirements (non-negotiable)
+## 5) Accessibility baseline requirements (mandatory)
 
-Baseline standard:
-- WCAG 2.2 AA target for core user flows.
+Target baseline: WCAG 2.2 AA for core flows.
 
-Required checks per component before “ready”:
+Required checks before component promotion:
 
-1. **Keyboard**
-   - full operability without pointer,
-   - visible focus ring (tokenized) with 3:1 contrast minimum.
-
-2. **Semantics + ARIA**
-   - correct role/name/state/value exposure,
-   - no redundant/invalid ARIA.
-
+1. **Keyboard operability**
+   - full operation without mouse
+   - visible focus indicators (3:1 minimum contrast)
+2. **Semantics and ARIA**
+   - valid role/name/state/value
+   - no invalid or redundant ARIA usage
 3. **Contrast**
-   - text: 4.5:1 minimum (normal), 3:1 (large text/UI graphics),
-   - status colors cannot be color-only indicators.
+   - text contrast >= 4.5:1 (normal text)
+   - non-text UI indicators >= 3:1
+4. **Motion safety**
+   - respects reduced-motion preference
+5. **Dialog and overlays**
+   - focus trap + focus restoration
+6. **Forms and error semantics**
+   - explicit label association
+   - `aria-describedby` error linkage
+7. **Touch targets**
+   - minimum 44x44 logical px for interactive controls
 
-4. **Motion + reduced motion**
-   - respect `prefers-reduced-motion`,
-   - no required comprehension gated behind animation.
+Gating rule:
 
-5. **Screen reader UX**
-   - logical heading/landmark structure,
-   - live-region strategy for tx status updates,
-   - dialogs trap focus and restore on close.
-
-6. **Forms/errors**
-   - explicit labels and error association (`aria-describedby`),
-   - actionable error text (not just “invalid”).
-
-7. **Touch/mobile**
-   - minimum 44x44 interaction targets,
-   - avoid hover-only affordances.
-
-Gating:
-- Tier 1+ components require automated axe checks + manual keyboard pass in Storybook before release.
+- Tier 1+ components cannot be marked `stable` without passing automated axe + manual keyboard pass in docs environment.
 
 ---
 
-## 6) Governance model
+## 6) Governance and change control
 
-- **Design token owners**: design + frontend platform jointly.
-- **Component RFC required** for any new Tier 2+ component.
-- **No local forks rule**: app-specific styling via token extension props only.
-- **Versioning**: semver with changelog; deprecations carry migration notes and codemods where possible.
+- Token changes require design + frontend platform approval.
+- Tier 2+ component additions require RFC.
+- Breaking visual/API changes require semver major in package release.
+- Each release ships migration notes; codemods where practical.
 
----
+No-local-forks policy:
 
-## 7) Migration risk controls
-
-- Introduce visual regression snapshots for shared components.
-- Contract tests for component APIs (prop schema, event semantics).
-- Feature-flag app-level rollout for high-impact components (modals, trade forms).
-- Rollback plan: package version pin + app-level fallback rendering path during transition.
+- app-specific styling must use extension slots and token overrides,
+- direct copy/fork of shared component implementation is disallowed.
 
 ---
 
-## 8) Definition of done for T622 deliverable
+## 7) Risk controls and quality gates
 
-This plan is complete when reviewer confirms:
-- token taxonomy is explicit for color/type/spacing/elevation/motion,
-- component maturity tiers are defined with adoption ordering,
-- accessibility baseline is concrete and enforceable,
-- shared-package scaffold is consistent with META-1 architecture direction.
+- visual regression snapshots for all stable primitives/composites
+- contract tests for component API invariants
+- CI lint rules:
+  - block raw design literals in shared packages
+  - block `ref.*` usage outside allowed layers
+  - block internal-path imports
+- rollout can be feature-flagged per app for high-risk components
+
+---
+
+## 8) Delivery milestones for T622
+
+1. approve token taxonomy and naming contracts
+2. scaffold package boundaries and docs shell
+3. implement Tier 0 foundation and docs
+4. implement Tier 1 controls and migration guides
+5. begin journey-based composite migration
+
+---
+
+## 9) Acceptance mapping (T622)
+
+- **Token taxonomy (color/type/spacing/elevation/motion)**
+  - Covered in Section 2.
+
+- **Component maturity tiers and adoption strategy**
+  - Covered in Sections 3 and 4.
+
+- **Accessibility baseline requirements included**
+  - Covered in Section 5 with mandatory promotion gates.
