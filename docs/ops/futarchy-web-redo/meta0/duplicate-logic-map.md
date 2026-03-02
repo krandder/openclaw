@@ -2,272 +2,281 @@
 
 Date: 2026-03-02  
 Task: T609  
-Parent: T595 (META-0)  
-Status: Execution-ready
+Parent: T595 (META-0)
 
 ## Objective
 
-Identify duplicated and diverged logic between `interface` and `futarchy-web`, quantify migration risk, and define a single-source-of-truth (SSoT) target per logic domain.
+Identify duplicated and diverged logic between `interface` and `futarchy-web`, classify each domain as **true duplicate** vs **intentional divergence** vs **unhealthy divergence**, and recommend a single-source-of-truth (SSoT) target with migration risk scoring.
 
 ---
 
-## 1) Comparison method
+## 1) Method and comparison baseline
 
-Compared `src/**` in both codebases by:
+Comparison root:
 
-1. relative path overlap,
-2. byte equality for common paths,
-3. semantic review of high-risk domains:
-   - pricing/data adapters,
-   - tx orchestration,
-   - contract config,
-   - status/view-model computation,
-   - formatting,
-   - provider bootstrapping.
+- `/home/ubuntu/repos/futarchy-fi/interface/src`
+- `/home/ubuntu/repos/futarchy-fi/futarchy-web/src`
 
----
+Method:
 
-## 2) Quantitative overlap snapshot
+1. same-path overlap count
+2. byte-identical vs diverged same-path files
+3. semantic review of runtime-critical domains (pricing/data, tx flow, config, status, formatting, wallet/provider)
+4. risk scoring per domain
 
-Raw overlap:
+Raw overlap snapshot:
 
-- Common-path files: **412**
-- Byte-identical common files: **374**
-- Diverged common files: **38**
-- `futarchy-web`-only files: **1564**
-- `interface`-only files: **0**
+- same-path files: **412**
+- byte-identical: **373**
+- diverged same-path: **39**
+- `interface`-only: **0**
+- `futarchy-web`-only: **1564**
 
-Risk-focused (excluding vendored/noise paths):
-
-- Common-path files: **368**
-- Byte-identical common files: **330**
-- Diverged common files: **38**
-- `futarchy-web`-only files: **50**
-- `interface`-only files: **0**
-
-Interpretation:
-
-- High common-path duplication remains (~90% identical among overlapping paths).
-- Highest migration risk is concentrated in the **38 diverged common files** plus runtime-critical additive modules.
+Interpretation: `futarchy-web` is an additive fork with high inherited duplication; migration risk is concentrated in a small set of diverged runtime-critical files.
 
 ---
 
-## 3) Per-domain comparison + classification + SSoT target
+## 2) Domain-by-domain comparison (with file references)
 
-## 3.1 Wallet/provider bootstrapping
+## 2.1 Wallet/provider bootstrap
 
-Representative files:
+File references:
 
-- `hooks/useMetaMask.js`
-- `hooks/useChainValidation.js`
-- `hooks/useSafeDetection.js`
-- `providers/providers.jsx`
-- `pages/_app.js`
+- true duplicates:
+  - `interface/src/hooks/useMetaMask.js`
+  - `futarchy-web/src/hooks/useMetaMask.js`
+  - `interface/src/hooks/useChainValidation.js`
+  - `futarchy-web/src/hooks/useChainValidation.js`
+  - `interface/src/hooks/useSafeDetection.js`
+  - `futarchy-web/src/hooks/useSafeDetection.js`
+- diverged wrapper:
+  - `interface/src/providers/providers.jsx`
+  - `futarchy-web/src/providers/providers.jsx`
+  - `interface/src/pages/_app.js`
+  - `futarchy-web/src/pages/_app.js`
 
 Classification:
 
-- **True duplicate**: wallet/chain hooks
-- **Intentional divergence**: provider composition wrappers
-
-Risk:
-
-- Likelihood: Medium
-- Impact: High
-- Risk tier: **Medium-High**
+- hooks: **true duplicate**
+- provider composition: **intentional divergence** (futarchy-web adds `SubgraphRefreshProvider` wiring)
 
 SSoT target:
 
-- `packages/web3-runtime` for connection + chain readiness + capability checks
+- `packages/web3-runtime` for connector/chain-readiness hooks
+- app-local wrapper kept thin for provider composition only
 
-## 3.2 Transaction orchestration (approve/sign/submit/confirm)
+---
 
-Representative files:
+## 2.2 Transaction orchestration (approval/sign/submit/confirm)
 
-- `utils/uniswapSdk.js`
-- `utils/waitForSafeTxReceipt.js`
-- `hooks/useAllowance.js`
-- `components/futarchyFi/marketPage/ConfirmSwapModal.jsx`
-- `components/futarchyFi/marketPage/ShowcaseSwapComponent.jsx`
+File references:
+
+- true duplicates:
+  - `interface/src/utils/uniswapSdk.js`
+  - `futarchy-web/src/utils/uniswapSdk.js`
+  - `interface/src/utils/waitForSafeTxReceipt.js`
+  - `futarchy-web/src/utils/waitForSafeTxReceipt.js`
+- diverged orchestration surfaces:
+  - `interface/src/components/futarchyFi/marketPage/ConfirmSwapModal.jsx`
+  - `futarchy-web/src/components/futarchyFi/marketPage/ConfirmSwapModal.jsx`
+  - `interface/src/components/futarchyFi/marketPage/ShowcaseSwapComponent.jsx`
+  - `futarchy-web/src/components/futarchyFi/marketPage/ShowcaseSwapComponent.jsx`
+  - `interface/src/components/futarchyFi/marketPage/MarketBalancePanel.jsx`
+  - `futarchy-web/src/components/futarchyFi/marketPage/MarketBalancePanel.jsx`
 
 Classification:
 
-- Core helpers are **true duplicates**
-- UI wrappers are **unhealthy divergence** around the same transaction primitives
-
-Risk:
-
-- Likelihood: High
-- Impact: Critical
-- Risk tier: **High**
+- SDK-level tx primitives: **true duplicate**
+- modal/page wrappers around tx state: **unhealthy divergence**
 
 SSoT target:
 
-- `packages/tx-orchestrator` with one lifecycle state machine and shared error mapping
+- `packages/tx-orchestrator` (shared tx lifecycle state machine + error mapping)
+- UI components consume shared state, no embedded bespoke tx step logic
 
-## 3.3 Pricing/data adapters and subgraph ingestion
+---
 
-Representative files:
+## 2.3 Pricing/data adapters
 
-- `hooks/usePoolData.js`
-- `config/markets.js`
-- `adapters/subgraphConfigAdapter.js` (futarchy-web)
-- `adapters/subgraphDataAdapter.js` (futarchy-web)
-- `services/subgraphClient.js` (futarchy-web)
+File references:
+
+- diverged same-path:
+  - `interface/src/hooks/usePoolData.js`
+  - `futarchy-web/src/hooks/usePoolData.js`
+  - `interface/src/config/markets.js`
+  - `futarchy-web/src/config/markets.js`
+- futarchy-web additive adapter layer:
+  - `futarchy-web/src/adapters/subgraphConfigAdapter.js`
+  - `futarchy-web/src/adapters/subgraphDataAdapter.js`
+  - `futarchy-web/src/adapters/registryAdapter.js`
+  - `futarchy-web/src/services/subgraphClient.js`
+  - `futarchy-web/src/config/subgraphEndpoints.js`
 
 Classification:
 
-- Adapter additions in `futarchy-web` are **intentional evolution**
-- Overlapping hook/config drift is **unhealthy divergence**
-
-Risk:
-
-- Likelihood: High
-- Impact: Critical
-- Risk tier: **Critical**
+- adapter/service additions: **intentional divergence** (evolution)
+- same-path hook/config drift: **unhealthy divergence** (parallel semantics)
 
 SSoT target:
 
-- `packages/market-data` with canonical endpoint, fallback, normalization contracts
+- `packages/market-data` with canonical endpoint selection, fallback, normalization, and typed output contracts
 
-## 3.4 Contract config / addresses / ABI surface
+---
 
-Representative files:
+## 2.4 Contract config / addresses / ABI shape
 
-- `components/futarchyFi/marketPage/constants/contracts.js`
-- `hooks/useContractConfig.js`
+File references:
+
+- `interface/src/hooks/useContractConfig.js`
+- `futarchy-web/src/hooks/useContractConfig.js`
+- `interface/src/components/futarchyFi/marketPage/constants/contracts.js`
+- `futarchy-web/src/components/futarchyFi/marketPage/constants/contracts.js`
 
 Classification:
 
-- **Unhealthy divergence** (parallel runtime-critical contract metadata)
-
-Risk:
-
-- Likelihood: Medium
-- Impact: Critical
-- Risk tier: **Critical**
+- **unhealthy divergence** (runtime-critical contract metadata and resolution logic forked)
 
 SSoT target:
 
 - `packages/contracts-manifest` generated from deployment artifacts
-
-## 3.5 Status computation + view-model transforms
-
-Representative files:
-
-- `components/futarchyFi/marketPage/MarketHistoryViewModel.jsx`
-- `components/futarchyFi/marketPage/RecentTradesDataLayer.jsx`
-- `components/futarchyFi/companyList/page/EventsHighlightDataTransformer.jsx`
-- `components/futarchyFi/companyList/page/ResolvedEventsDataTransformer.jsx`
-
-Classification:
-
-- **Unhealthy divergence** in data interpretation and status semantics
-
-Risk:
-
-- Likelihood: High
-- Impact: Medium-High
-- Risk tier: **Medium-High**
-
-SSoT target:
-
-- `packages/view-models` for status derivation and display-ready transforms
-
-## 3.6 Formatting utilities
-
-Representative files:
-
-- `utils/precisionFormatter.js`
-- `utils/formatters.js`
-- `utils/formatNumber.js`
-
-Classification:
-
-- Mostly **true duplicates**
-
-Risk:
-
-- Likelihood: Medium
-- Impact: Medium
-- Risk tier: **Medium**
-
-SSoT target:
-
-- `packages/formatting` shared by all apps
-
-## 3.7 Subgraph refresh/reconciliation semantics
-
-Representative files:
-
-- `contexts/SubgraphRefreshContext.jsx` (futarchy-web)
-- provider wiring in app bootstrap
-
-Classification:
-
-- **Intentional divergence**, but currently under-specified shared contract
-
-Risk:
-
-- Likelihood: High
-- Impact: High
-- Risk tier: **High**
-
-SSoT target:
-
-- shared reconciliation state contract/enums (`submitted`, `confirmed`, `indexing`, `reconciled`, `degraded`)
+- one resolver consumed by both apps; no app-local hardcoded manifest drift
 
 ---
 
-## 4) Migration risk ranking (highest first)
+## 2.5 Status computation + view-model transforms
 
-1. **Critical** — pricing/data adapter divergence
-2. **Critical** — contract config/address/ABI drift
-3. **High** — tx orchestration wrapper divergence
-4. **High** — reconciliation/status contract mismatch
-5. **Medium-High** — status/view-model transform drift
-6. **Medium** — formatting duplicate maintenance
+File references:
+
+- `interface/src/components/futarchyFi/marketPage/MarketHistoryViewModel.jsx`
+- `futarchy-web/src/components/futarchyFi/marketPage/MarketHistoryViewModel.jsx`
+- `interface/src/components/futarchyFi/marketPage/RecentTradesDataLayer.jsx`
+- `futarchy-web/src/components/futarchyFi/marketPage/RecentTradesDataLayer.jsx`
+- `interface/src/components/futarchyFi/companyList/page/EventsHighlightDataTransformer.jsx`
+- `futarchy-web/src/components/futarchyFi/companyList/page/EventsHighlightDataTransformer.jsx`
+- `interface/src/components/futarchyFi/companyList/page/ResolvedEventsDataTransformer.jsx`
+- `futarchy-web/src/components/futarchyFi/companyList/page/ResolvedEventsDataTransformer.jsx`
+
+Classification:
+
+- **unhealthy divergence** (status semantics and transformation logic can drift silently)
+
+SSoT target:
+
+- `packages/view-models` with shared status enums + transformation functions
 
 ---
 
-## 5) Duplicate vs intentional divergence summary
+## 2.6 Formatting/precision utilities
 
-True duplicates (dedupe first):
+File references:
+
+- true duplicates:
+  - `interface/src/utils/formatNumber.js`
+  - `futarchy-web/src/utils/formatNumber.js`
+  - `interface/src/utils/formatters.js`
+  - `futarchy-web/src/utils/formatters.js`
+- diverged formatter:
+  - `interface/src/components/futarchyFi/marketPage/page/Formatter.jsx`
+  - `futarchy-web/src/components/futarchyFi/marketPage/page/Formatter.jsx`
+
+Classification:
+
+- core utils: **true duplicate**
+- page formatter variants: **unhealthy divergence**
+
+SSoT target:
+
+- `packages/formatting` with one money/volume/precision policy
+
+---
+
+## 3) Duplicate vs divergence summary
+
+**True duplicates (dedupe candidates):**
 
 - wallet/chain hooks
-- tx helper primitives
-- number/precision formatters
+- tx SDK helpers (`uniswapSdk`, `waitForSafeTxReceipt`)
+- base format utilities
 
-Intentional divergence (preserve, but formalize):
+**Intentional divergence (keep but formalize contracts):**
 
-- adapter stack additions in `futarchy-web`
-- refresh context and extended data services
+- futarchy-web adapter/service layer (`adapters/*`, `services/subgraphClient.js`)
+- provider-level composition concerns (refresh contexts)
 
-Unhealthy divergence (eliminate):
+**Unhealthy divergence (eliminate during migration):**
 
-- parallel tx wrapper logic
-- diverged market data hooks/config
-- contract manifest logic copied in app layer
-- status/view-model drift across surfaces
+- tx UI orchestration wrappers
+- same-path market data hook/config divergence
+- contract config + manifest logic drift
+- status/view-model transformations
+- per-page formatter semantics
 
 ---
 
-## 6) Immediate quick wins
+## 4) Migration risk quantification
 
-1. Freeze parallel edits in duplicated tx helpers; route through shared package extraction.
-2. Replace app-local contract maps with generated manifest import.
-3. Introduce shared tx/reconciliation state enums consumed by both apps.
-4. Add CI guard requiring approved allowlist for same-path divergence.
-5. Track each diverged domain with owner + SSoT cutover milestone.
+Scoring model:
+
+- Runtime criticality (1–5)
+- Divergence severity (1–5)
+- Cross-surface coupling (1–3)
+- **Risk score = criticality × divergence × coupling**
+
+Ranked domains:
+
+1. **Contract config / address + ABI drift** — **75** (5×5×3) — **Critical**
+2. **Pricing/data adapter split** — **75** (5×5×3) — **Critical**
+3. **Tx orchestration wrapper divergence** — **60** (5×4×3) — **High**
+4. **Status/view-model divergence** — **48** (4×4×3) — **High**
+5. **Wallet/provider wrapper drift** — **24** (4×2×3) — **Medium**
+6. **Formatting policy drift** — **18** (3×2×3) — **Medium**
+
+Why these top risks:
+
+- domains 1–3 directly affect tx correctness, chain safety, and user trust,
+- domains 4–6 mostly affect consistency/UX correctness but can still trigger false status signals.
+
+---
+
+## 5) SSoT target architecture by domain
+
+Recommended extraction targets:
+
+- `packages/web3-runtime` → wallet/connectivity primitives
+- `packages/tx-orchestrator` → approval/sign/submit/confirm/reconcile state machine
+- `packages/market-data` → endpoint selection + adapter normalization
+- `packages/contracts-manifest` → generated addresses/ABIs/config resolver
+- `packages/view-models` → status derivation + display transforms
+- `packages/formatting` → canonical numeric/price/volume formatting policy
+
+Cutover order (risk-first):
+
+1. contracts-manifest
+2. market-data
+3. tx-orchestrator
+4. view-models
+5. web3-runtime wrappers
+6. formatting
+
+---
+
+## 6) Immediate quick wins (pre-extraction)
+
+1. freeze same-path edits in high-risk diverged files unless mirrored in both repos
+2. add CI guard for same-path drift allowlist (fail on non-approved divergence)
+3. define shared enums for tx/reconciliation/status states now (before package extraction)
+4. enforce one contract manifest source generated from deployment artifacts
+5. add owner per domain for migration accountability
 
 ---
 
 ## 7) Acceptance mapping (T609)
 
 - **Per-logic-domain comparison with file references**
-  - Covered in Section 3 with representative files per domain.
+  - Covered in Section 2 with explicit path references per domain.
 
 - **Classify true duplicates vs intentional divergence**
-  - Covered in Sections 3 and 5.
+  - Covered in Sections 2 and 3.
 
 - **Recommend single-source-of-truth target per domain**
-  - Covered in Section 3 (SSoT target for each domain).
+  - Covered in Sections 2 and 5.
