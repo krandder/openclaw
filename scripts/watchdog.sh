@@ -91,6 +91,203 @@ recovery_audit_required() {
   return 0
 }
 
+RECOVERY_GUARD_STATE_FILE="${RECOVERY_GUARD_STATE_FILE:-$WORKSPACE/data/recovery/watchdog-recovery-state.json}"
+RECOVERY_ACTIONS_LOG="${RECOVERY_ACTIONS_LOG:-$WORKSPACE/data/recovery/watchdog-actions.jsonl}"
+RECOVERY_GUARD_DEFAULT_COOLDOWN_SEC="${RECOVERY_GUARD_DEFAULT_COOLDOWN_SEC:-120}"
+RECOVERY_GUARD_DEFAULT_RETRY_BUDGET="${RECOVERY_GUARD_DEFAULT_RETRY_BUDGET:-6}"
+RECOVERY_GUARD_DEFAULT_OPEN_SEC="${RECOVERY_GUARD_DEFAULT_OPEN_SEC:-1200}"
+RECOVERY_GUARD_DEFAULT_FAILURE_THRESHOLD="${RECOVERY_GUARD_DEFAULT_FAILURE_THRESHOLD:-2}"
+RECOVERY_GUARD_DEFAULT_FAILURE_WINDOW_SEC="${RECOVERY_GUARD_DEFAULT_FAILURE_WINDOW_SEC:-900}"
+RECOVERY_GUARD_DEFAULT_ATTEMPT_THRESHOLD="${RECOVERY_GUARD_DEFAULT_ATTEMPT_THRESHOLD:-3}"
+RECOVERY_GUARD_DEFAULT_ATTEMPT_WINDOW_SEC="${RECOVERY_GUARD_DEFAULT_ATTEMPT_WINDOW_SEC:-1800}"
+RECOVERY_GUARD_DEFAULT_MIN_SUCCESS_RATE="${RECOVERY_GUARD_DEFAULT_MIN_SUCCESS_RATE:-0.5}"
+
+RECOVERY_GUARD_LAST_REASON=""
+RECOVERY_GUARD_LAST_STATE=""
+RECOVERY_GUARD_LAST_JSON=""
+RECOVERY_GUARD_ARGS=()
+
+build_recovery_guard_args() {
+  local action_class="$1"
+  local cooldown="$RECOVERY_GUARD_DEFAULT_COOLDOWN_SEC"
+  local retry_budget="$RECOVERY_GUARD_DEFAULT_RETRY_BUDGET"
+  local open_sec="$RECOVERY_GUARD_DEFAULT_OPEN_SEC"
+  local failure_threshold="$RECOVERY_GUARD_DEFAULT_FAILURE_THRESHOLD"
+  local failure_window_sec="$RECOVERY_GUARD_DEFAULT_FAILURE_WINDOW_SEC"
+  local attempt_threshold="$RECOVERY_GUARD_DEFAULT_ATTEMPT_THRESHOLD"
+  local attempt_window_sec="$RECOVERY_GUARD_DEFAULT_ATTEMPT_WINDOW_SEC"
+  local min_success_rate="$RECOVERY_GUARD_DEFAULT_MIN_SUCCESS_RATE"
+
+  case "$action_class" in
+    gateway-restart)
+      cooldown="${RECOVERY_GUARD_GATEWAY_COOLDOWN_SEC:-$cooldown}"
+      retry_budget="${RECOVERY_GUARD_GATEWAY_RETRY_BUDGET:-$retry_budget}"
+      open_sec="${RECOVERY_GUARD_GATEWAY_OPEN_SEC:-$open_sec}"
+      failure_threshold="${RECOVERY_GUARD_GATEWAY_FAILURE_THRESHOLD:-$failure_threshold}"
+      ;;
+    executor-restart)
+      cooldown="${RECOVERY_GUARD_EXECUTOR_COOLDOWN_SEC:-$cooldown}"
+      retry_budget="${RECOVERY_GUARD_EXECUTOR_RETRY_BUDGET:-$retry_budget}"
+      open_sec="${RECOVERY_GUARD_EXECUTOR_OPEN_SEC:-$open_sec}"
+      failure_threshold="${RECOVERY_GUARD_EXECUTOR_FAILURE_THRESHOLD:-$failure_threshold}"
+      ;;
+    exporter-restart)
+      cooldown="${RECOVERY_GUARD_EXPORTER_COOLDOWN_SEC:-$cooldown}"
+      retry_budget="${RECOVERY_GUARD_EXPORTER_RETRY_BUDGET:-$retry_budget}"
+      open_sec="${RECOVERY_GUARD_EXPORTER_OPEN_SEC:-$open_sec}"
+      failure_threshold="${RECOVERY_GUARD_EXPORTER_FAILURE_THRESHOLD:-$failure_threshold}"
+      ;;
+  esac
+
+  RECOVERY_GUARD_ARGS=(
+    --action-class "$action_class"
+    --state-file "$RECOVERY_GUARD_STATE_FILE"
+    --cooldown-sec "$cooldown"
+    --retry-budget "$retry_budget"
+    --open-sec "$open_sec"
+    --failure-threshold "$failure_threshold"
+    --failure-window-sec "$failure_window_sec"
+    --attempt-threshold "$attempt_threshold"
+    --attempt-window-sec "$attempt_window_sec"
+    --min-success-rate "$min_success_rate"
+    --execution-affecting auto
+  )
+}
+
+append_recovery_action_log() {
+  local action_class="$1"
+  local detector="$2"
+  local phase="$3"
+  local payload="$4"
+
+  python3 - "$RECOVERY_ACTIONS_LOG" "$action_class" "$detector" "$phase" "$payload" <<'PY' >/dev/null 2>&1 || return 1
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+path, action_class, detector, phase, payload_raw = sys.argv[1:]
+os.makedirs(os.path.dirname(path), exist_ok=True)
+try:
+    payload = json.loads(payload_raw)
+except Exception:
+    payload = {"raw": payload_raw}
+row = {
+    "ts": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+    "actionClass": action_class,
+    "detector": detector,
+    "phase": phase,
+    "payload": payload,
+}
+with open(path, "a", encoding="utf-8") as f:
+    f.write(json.dumps(row) + "\n")
+PY
+}
+
+extract_guard_fields() {
+  local guard_json="$1"
+  python3 - "$guard_json" <<'PY'
+import json
+import sys
+obj = json.loads(sys.argv[1])
+allow = bool(obj.get("allow"))
+reason = str(obj.get("reason") or "unknown")
+state_after = str(obj.get("stateAfter") or obj.get("state") or "unknown")
+print(("true" if allow else "false") + "\t" + reason + "\t" + state_after)
+PY
+}
+
+recovery_guard_decide() {
+  local action_class="$1"
+  local detector="$2"
+  local _summary="$3"
+
+  RECOVERY_GUARD_LAST_REASON=""
+  RECOVERY_GUARD_LAST_STATE=""
+  RECOVERY_GUARD_LAST_JSON=""
+
+  if [[ ! -f "$RECOVERY_GUARD_SCRIPT" ]]; then
+    local payload='{"allow":false,"reason":"guard_missing","stateAfter":"UNKNOWN"}'
+    append_recovery_action_log "$action_class" "$detector" "decide" "$payload" || true
+    type report_incident &>/dev/null && report_incident error health-check-fail "Recovery guard missing for ${action_class}"
+    log "  FAIL-CLOSED recovery_guard missing script: $RECOVERY_GUARD_SCRIPT"
+    RECOVERY_GUARD_LAST_REASON="guard_missing"
+    RECOVERY_GUARD_LAST_STATE="UNKNOWN"
+    RECOVERY_GUARD_LAST_JSON="$payload"
+    return 1
+  fi
+
+  build_recovery_guard_args "$action_class"
+
+  local guard_out
+  if ! guard_out=$(python3 "$RECOVERY_GUARD_SCRIPT" decide "${RECOVERY_GUARD_ARGS[@]}" 2>&1); then
+    local payload
+    payload=$(python3 - "$guard_out" <<'PY'
+import json
+import sys
+print(json.dumps({"allow": False, "reason": "guard_error", "stateAfter": "UNKNOWN", "error": sys.argv[1]}))
+PY
+)
+    append_recovery_action_log "$action_class" "$detector" "decide" "$payload" || true
+    type report_incident &>/dev/null && report_incident error health-check-fail "Recovery guard decide failed for ${action_class}" "$guard_out"
+    log "  FAIL-CLOSED recovery_guard decide action=${action_class} detector=${detector} output=${guard_out}"
+    RECOVERY_GUARD_LAST_REASON="guard_error"
+    RECOVERY_GUARD_LAST_STATE="UNKNOWN"
+    RECOVERY_GUARD_LAST_JSON="$payload"
+    return 1
+  fi
+
+  append_recovery_action_log "$action_class" "$detector" "decide" "$guard_out" || true
+
+  local fields
+  fields=$(extract_guard_fields "$guard_out")
+  local allow reason state_after
+  IFS=$'\t' read -r allow reason state_after <<< "$fields"
+
+  RECOVERY_GUARD_LAST_REASON="$reason"
+  RECOVERY_GUARD_LAST_STATE="$state_after"
+  RECOVERY_GUARD_LAST_JSON="$guard_out"
+
+  if [[ "$allow" == "true" ]]; then
+    type report_incident &>/dev/null && report_incident info health-check-fail "Recovery guard allow: ${action_class}" "detector=${detector} reason=${reason} state=${state_after}"
+    return 0
+  fi
+
+  type report_incident &>/dev/null && report_incident warning health-check-fail "Recovery guard blocked: ${action_class}" "detector=${detector} reason=${reason} state=${state_after}"
+  return 1
+}
+
+recovery_guard_record() {
+  local action_class="$1"
+  local detector="$2"
+  local result="$3"
+  local detail="${4:-}"
+
+  if [[ ! -f "$RECOVERY_GUARD_SCRIPT" ]]; then
+    log "  recovery_guard record skipped (missing script) action=${action_class} result=${result}"
+    return 1
+  fi
+
+  build_recovery_guard_args "$action_class"
+
+  local record_out
+  if ! record_out=$(python3 "$RECOVERY_GUARD_SCRIPT" record "${RECOVERY_GUARD_ARGS[@]}" --result "$result" 2>&1); then
+    type report_incident &>/dev/null && report_incident error health-check-fail "Recovery guard record failed for ${action_class}" "$record_out"
+    append_recovery_action_log "$action_class" "$detector" "record" "{\"result\":\"${result}\",\"reason\":\"guard_record_error\"}" || true
+    log "  recovery_guard record failed action=${action_class} result=${result} output=${record_out}"
+    return 1
+  fi
+
+  append_recovery_action_log "$action_class" "$detector" "record" "$record_out" || true
+
+  if [[ "$result" == "failure" ]]; then
+    type report_incident &>/dev/null && report_incident warning health-check-fail "Recovery action failed: ${action_class}" "$detail"
+  else
+    type report_incident &>/dev/null && report_incident info health-check-fail "Recovery action succeeded: ${action_class}" "$detail"
+  fi
+  return 0
+}
+
 notify_group() {
   if $DRY_RUN; then
     log "DRY-RUN notify-group ($1): $2"
@@ -130,29 +327,39 @@ else
   issues=$((issues + 1))
 
   if ! $DRY_RUN; then
-    if recovery_audit_required \
-      "gateway-restart" \
-      "gateway-health" \
-      "attempt" \
-      "watchdog auto-restart gateway" \
-      "gateway health probe failed" \
-      "warning"; then
-      log "  Attempting gateway restart via systemd..."
-      systemctl --user restart openclaw-gateway.service 2>/dev/null || true
-      sleep 5
+    if recovery_guard_decide "gateway-restart" "gateway-health" "gateway health probe failed"; then
+      if recovery_audit_required \
+        "gateway-restart" \
+        "gateway-health" \
+        "attempt" \
+        "watchdog auto-restart gateway" \
+        "guard allow reason=${RECOVERY_GUARD_LAST_REASON}; gateway health probe failed" \
+        "warning"; then
+        log "  Attempting gateway restart via systemd..."
+        systemctl --user restart openclaw-gateway.service 2>/dev/null || true
+        sleep 5
 
-      if curl -sf -o /dev/null "$HEALTH_URL" 2>/dev/null; then
-        log "  Gateway recovered after restart"
-        notify_urgent_restart "🔧 Watchdog: gateway was down, restarted successfully"
-        fixes=$((fixes + 1))
+        if curl -sf -o /dev/null "$HEALTH_URL" 2>/dev/null; then
+          log "  Gateway recovered after restart"
+          recovery_guard_record "gateway-restart" "gateway-health" "success" "gateway recovered after restart" || true
+          recovery_audit_required "gateway-restart" "gateway-health" "success" "watchdog gateway restart recovered service" "state=${RECOVERY_GUARD_LAST_STATE}" "info" || true
+          notify_urgent_restart "🔧 Watchdog: gateway was down, restarted successfully"
+          fixes=$((fixes + 1))
+        else
+          log "  Gateway still unhealthy after restart"
+          recovery_guard_record "gateway-restart" "gateway-health" "failure" "gateway still unhealthy after restart" || true
+          recovery_audit_required "gateway-restart" "gateway-health" "failure" "watchdog gateway restart failed" "state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+          notify_urgent_restart "🚨 Watchdog: gateway is DOWN and restart failed. Manual intervention needed."
+          type report_incident &>/dev/null && report_incident error health-check-fail "Gateway down and restart failed"
+        fi
       else
-        log "  Gateway still unhealthy after restart"
-        notify_urgent_restart "🚨 Watchdog: gateway is DOWN and restart failed. Manual intervention needed."
-        type report_incident &>/dev/null && report_incident error health-check-fail "Gateway down and restart failed"
+        log "  Skipping gateway restart due to recovery audit failure (fail-closed)"
+        notify_urgent_restart "🚨 Watchdog: gateway restart skipped because recovery audit failed (fail-closed)."
       fi
     else
-      log "  Skipping gateway restart due to recovery audit failure (fail-closed)"
-      notify_urgent_restart "🚨 Watchdog: gateway restart skipped because recovery audit failed (fail-closed)."
+      log "  Guard blocked gateway restart (reason=${RECOVERY_GUARD_LAST_REASON}, state=${RECOVERY_GUARD_LAST_STATE})"
+      recovery_audit_required "gateway-restart" "gateway-health" "guard-block" "watchdog guard blocked gateway restart" "reason=${RECOVERY_GUARD_LAST_REASON} state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+      notify_urgent_restart "⚠️ Watchdog: gateway auto-restart blocked by guard (${RECOVERY_GUARD_LAST_REASON})."
     fi
   fi
 fi
@@ -167,29 +374,39 @@ else
   issues=$((issues + 1))
 
   if ! $DRY_RUN; then
-    if recovery_audit_required \
-      "executor-restart" \
-      "executor-health" \
-      "attempt" \
-      "watchdog auto-restart executor service" \
-      "executor service not active" \
-      "warning"; then
-      log "  Restarting executor via systemd..."
-      systemctl --user restart "$EXECUTOR_SERVICE" 2>/dev/null || true
-      sleep 2
-      executor_state=$(systemctl --user is-active "$EXECUTOR_SERVICE" 2>/dev/null || true)
-      if [[ "$executor_state" == "active" ]]; then
-        log "  Executor recovered via systemd"
-        notify_urgent_restart "🔧 Watchdog: executor service was down, restarted successfully"
-        fixes=$((fixes + 1))
+    if recovery_guard_decide "executor-restart" "executor-health" "executor service not active"; then
+      if recovery_audit_required \
+        "executor-restart" \
+        "executor-health" \
+        "attempt" \
+        "watchdog auto-restart executor service" \
+        "guard allow reason=${RECOVERY_GUARD_LAST_REASON}; executor service not active" \
+        "warning"; then
+        log "  Restarting executor via systemd..."
+        systemctl --user restart "$EXECUTOR_SERVICE" 2>/dev/null || true
+        sleep 2
+        executor_state=$(systemctl --user is-active "$EXECUTOR_SERVICE" 2>/dev/null || true)
+        if [[ "$executor_state" == "active" ]]; then
+          log "  Executor recovered via systemd"
+          recovery_guard_record "executor-restart" "executor-health" "success" "executor recovered via systemd" || true
+          recovery_audit_required "executor-restart" "executor-health" "success" "watchdog executor restart recovered service" "state=${RECOVERY_GUARD_LAST_STATE}" "info" || true
+          notify_urgent_restart "🔧 Watchdog: executor service was down, restarted successfully"
+          fixes=$((fixes + 1))
+        else
+          log "  Executor still inactive after restart attempt"
+          recovery_guard_record "executor-restart" "executor-health" "failure" "executor still inactive after restart" || true
+          recovery_audit_required "executor-restart" "executor-health" "failure" "watchdog executor restart failed" "state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+          notify_urgent_restart "🚨 Watchdog: executor service is down and restart failed"
+          type report_incident &>/dev/null && report_incident error health-check-fail "Executor service down and restart failed"
+        fi
       else
-        log "  Executor still inactive after restart attempt"
-        notify_urgent_restart "🚨 Watchdog: executor service is down and restart failed"
-        type report_incident &>/dev/null && report_incident error health-check-fail "Executor service down and restart failed"
+        log "  Skipping executor restart due to recovery audit failure (fail-closed)"
+        notify_urgent_restart "🚨 Watchdog: executor restart skipped because recovery audit failed (fail-closed)."
       fi
     else
-      log "  Skipping executor restart due to recovery audit failure (fail-closed)"
-      notify_urgent_restart "🚨 Watchdog: executor restart skipped because recovery audit failed (fail-closed)."
+      log "  Guard blocked executor restart (reason=${RECOVERY_GUARD_LAST_REASON}, state=${RECOVERY_GUARD_LAST_STATE})"
+      recovery_audit_required "executor-restart" "executor-health" "guard-block" "watchdog guard blocked executor restart" "reason=${RECOVERY_GUARD_LAST_REASON} state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+      notify_urgent_restart "⚠️ Watchdog: executor auto-restart blocked by guard (${RECOVERY_GUARD_LAST_REASON})."
     fi
   fi
 fi
@@ -203,29 +420,39 @@ else
   log "  Dashboard: NOT ACTIVE ($DASHBOARD_SERVICE state=$dashboard_state)"
   issues=$((issues + 1))
   if ! $DRY_RUN; then
-    if recovery_audit_required \
-      "exporter-restart" \
-      "dashboard-health" \
-      "attempt" \
-      "watchdog auto-restart dashboard/exporter service" \
-      "dashboard service not active" \
-      "warning"; then
-      log "  Restarting dashboard via systemd..."
-      systemctl --user restart "$DASHBOARD_SERVICE" 2>/dev/null || true
-      sleep 2
-      dashboard_state=$(systemctl --user is-active "$DASHBOARD_SERVICE" 2>/dev/null || true)
-      if [[ "$dashboard_state" == "active" ]]; then
-        log "  Dashboard recovered via systemd"
-        notify_status_updates "🔧 Watchdog: dashboard service was down, restarted successfully"
-        fixes=$((fixes + 1))
+    if recovery_guard_decide "exporter-restart" "dashboard-health" "dashboard service not active"; then
+      if recovery_audit_required \
+        "exporter-restart" \
+        "dashboard-health" \
+        "attempt" \
+        "watchdog auto-restart dashboard/exporter service" \
+        "guard allow reason=${RECOVERY_GUARD_LAST_REASON}; dashboard service not active" \
+        "warning"; then
+        log "  Restarting dashboard via systemd..."
+        systemctl --user restart "$DASHBOARD_SERVICE" 2>/dev/null || true
+        sleep 2
+        dashboard_state=$(systemctl --user is-active "$DASHBOARD_SERVICE" 2>/dev/null || true)
+        if [[ "$dashboard_state" == "active" ]]; then
+          log "  Dashboard recovered via systemd"
+          recovery_guard_record "exporter-restart" "dashboard-health" "success" "dashboard recovered via systemd" || true
+          recovery_audit_required "exporter-restart" "dashboard-health" "success" "watchdog dashboard restart recovered service" "state=${RECOVERY_GUARD_LAST_STATE}" "info" || true
+          notify_status_updates "🔧 Watchdog: dashboard service was down, restarted successfully"
+          fixes=$((fixes + 1))
+        else
+          log "  Dashboard still inactive after restart attempt"
+          recovery_guard_record "exporter-restart" "dashboard-health" "failure" "dashboard still inactive after restart" || true
+          recovery_audit_required "exporter-restart" "dashboard-health" "failure" "watchdog dashboard restart failed" "state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+          notify_status_updates "🚨 Watchdog: dashboard service is down and restart failed"
+          type report_incident &>/dev/null && report_incident error health-check-fail "Dashboard service down and restart failed"
+        fi
       else
-        log "  Dashboard still inactive after restart attempt"
-        notify_status_updates "🚨 Watchdog: dashboard service is down and restart failed"
-        type report_incident &>/dev/null && report_incident error health-check-fail "Dashboard service down and restart failed"
+        log "  Skipping dashboard restart due to recovery audit failure (fail-closed)"
+        notify_status_updates "🚨 Watchdog: dashboard restart skipped because recovery audit failed (fail-closed)."
       fi
     else
-      log "  Skipping dashboard restart due to recovery audit failure (fail-closed)"
-      notify_status_updates "🚨 Watchdog: dashboard restart skipped because recovery audit failed (fail-closed)."
+      log "  Guard blocked dashboard restart (reason=${RECOVERY_GUARD_LAST_REASON}, state=${RECOVERY_GUARD_LAST_STATE})"
+      recovery_audit_required "exporter-restart" "dashboard-health" "guard-block" "watchdog guard blocked dashboard restart" "reason=${RECOVERY_GUARD_LAST_REASON} state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+      notify_status_updates "⚠️ Watchdog: dashboard auto-restart blocked by guard (${RECOVERY_GUARD_LAST_REASON})."
     fi
   fi
 fi

@@ -53,6 +53,9 @@ class WatchdogRecoveryIntegrationTests(unittest.TestCase):
         text = WATCHDOG.read_text(encoding="utf-8")
         required_markers = [
             "recovery_guard.py",
+            "recovery_guard_decide",
+            "recovery_guard_record",
+            "watchdog-actions.jsonl",
             "gateway-restart",
             "executor-restart",
             "exporter-restart",
