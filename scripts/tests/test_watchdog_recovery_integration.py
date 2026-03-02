@@ -80,6 +80,9 @@ class WatchdogRecoveryIntegrationTests(unittest.TestCase):
             fake_bin,
             "curl",
             """#!/usr/bin/env bash
+if [[ "${OPENCLAW_FAKE_GATEWAY_HEALTHY:-0}" == "1" ]]; then
+  exit 0
+fi
 exit 1
 """,
         )
@@ -102,7 +105,15 @@ exit 0
             """#!/usr/bin/env bash
 set -euo pipefail
 if [[ "${1:-}" == "devices" && "${2:-}" == "list" ]]; then
-  echo '{"pending":[]}'
+  if [[ "${OPENCLAW_FAKE_PENDING_REPAIR:-0}" == "1" ]]; then
+    echo '{"pending":[{"requestId":"req-repair-1","flags":["repair"]}]}'
+  else
+    echo '{"pending":[]}'
+  fi
+  exit 0
+fi
+if [[ "${1:-}" == "devices" && "${2:-}" == "approve" ]]; then
+  echo "openclaw devices approve ${3:-}" >> "${CALLS_LOG}"
   exit 0
 fi
 exit 0
@@ -204,6 +215,22 @@ exit 0
         self.assertTrue(fallback.exists())
         row = json.loads(fallback.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(row["sink"], "incident")
+
+    def test_watchdog_pairing_repair_fail_closed_when_audit_fails(self) -> None:
+        cp, ws, calls = self._run_watchdog_with_simulated_audit_failure(
+            {
+                "OPENCLAW_FAKE_GATEWAY_HEALTHY": "1",
+                "OPENCLAW_FAKE_PENDING_REPAIR": "1",
+                "RECOVERY_AUDIT_SIMULATE_TASK_LOG_FAIL": "1",
+            }
+        )
+        self.assertEqual(cp.returncode, 0, cp.stderr)
+
+        log_text = (ws / "logs" / "watchdog.log").read_text(encoding="utf-8")
+        self.assertIn("Skipping repair auto-approval due to recovery audit failure", log_text)
+
+        calls_text = calls.read_text(encoding="utf-8") if calls.exists() else ""
+        self.assertNotIn("openclaw devices approve", calls_text)
 
 
 if __name__ == "__main__":
