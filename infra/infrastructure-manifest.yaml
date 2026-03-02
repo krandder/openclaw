@@ -1,0 +1,134 @@
+# Infrastructure Manifest — single source of truth for all out-of-repo
+# infrastructure this project owns on the host machine.
+#
+# The drift reconciler (scripts/infra_drift_reconciler.py) checks live state
+# against this file and reports discrepancies as incidents.
+#
+# expected values:
+#   enabled  — service/timer should be enabled and active
+#   dead     — should not be running (disabled, masked, or absent)
+#   static   — timer-triggered oneshot; just verify unit file exists
+
+version: 1
+
+systemd_user_services:
+  # --- Core services (should be enabled and running) ---
+  - name: openclaw-gateway.service
+    expected: enabled
+    repo_unit: infra/host/systemd/openclaw-gateway.service
+  - name: taskcore-daemon.service
+    expected: enabled
+  - name: task-dashboard.service
+    expected: enabled
+    repo_unit: infra/host/systemd/task-dashboard.service
+  - name: auth-gate.service
+    expected: enabled
+  - name: dashboard-api.service
+    expected: enabled
+  - name: syncthing.service
+    expected: enabled
+  - name: pnk-arb-bot.service
+    expected: enabled
+  - name: claude-proxy.service
+    expected: enabled
+  - name: whatsapp-personal-listener.service
+    expected: enabled
+    repo_unit: infra/host/systemd/whatsapp-personal-listener.service
+
+  # --- Timer-triggered oneshots (static units) ---
+  - name: colony-watchdog.service
+    expected: static
+    repo_unit: infra/host/systemd/colony-watchdog.service
+  - name: colony-self-update.service
+    expected: static
+    repo_unit: infra/host/systemd/colony-self-update.service
+  - name: dashboard-watchdog.service
+    expected: static
+    repo_unit: infra/host/systemd/dashboard-watchdog.service
+  - name: gateway-degradation-watchdog.service
+    expected: static
+    repo_unit: infra/host/systemd/gateway-degradation-watchdog.service
+  - name: housekeeping-instance.service
+    expected: static
+    repo_unit: infra/host/systemd/housekeeping-instance.service
+
+  # --- Explicitly dead/disabled ---
+  - name: task-executor.service
+    expected: dead
+    note: "Replaced by taskcore-daemon"
+  - name: claude-telegram-bot.service
+    expected: dead
+    note: "Conflicts with gateway [ceo] provider (409 getUpdates)"
+    repo_unit: infra/host/systemd/claude-telegram-bot.service
+  - name: codex-telegram-bot.service
+    expected: dead
+    note: "Conflicts with gateway"
+    repo_unit: infra/host/systemd/codex-telegram-bot.service
+  - name: openclaw-chromium.service
+    expected: dead
+    repo_unit: infra/host/systemd/openclaw-chromium.service
+  - name: bayes-market.service
+    expected: dead
+  - name: snapshot-link-signer-dashboard.service
+    expected: dead
+    repo_unit: infra/host/systemd/snapshot-link-signer-dashboard.service
+  - name: townhall-mvp.service
+    expected: dead
+
+systemd_user_timers:
+  - name: colony-watchdog.timer
+    expected: enabled
+    repo_unit: infra/host/systemd/colony-watchdog.timer
+  - name: colony-self-update.timer
+    expected: enabled
+    repo_unit: infra/host/systemd/colony-self-update.timer
+  - name: dashboard-watchdog.timer
+    expected: enabled
+    repo_unit: infra/host/systemd/dashboard-watchdog.timer
+  - name: gateway-degradation-watchdog.timer
+    expected: enabled
+    repo_unit: infra/host/systemd/gateway-degradation-watchdog.timer
+  - name: housekeeping-instance.timer
+    expected: enabled
+    repo_unit: infra/host/systemd/housekeeping-instance.timer
+  - name: infra-drift-reconciler.timer
+    expected: enabled
+    repo_unit: infra/host/systemd/infra-drift-reconciler.timer
+
+systemd_system_services:
+  # --- Expected enabled ---
+  - name: caddy.service
+    expected: enabled
+  - name: cloudflared-hermes.service
+    expected: enabled
+  - name: futarchy-charts.service
+    expected: enabled
+  - name: bond-notify.service
+    expected: enabled
+
+  # --- Explicitly dead (old executors, wrong scope, disabled) ---
+  - name: openclaw-task-executor.service
+    expected: dead
+    note: "Legacy system-level executor — ran undetected for weeks"
+  - name: openclaw-gateway.service
+    expected: dead
+    note: "Gateway runs as user-level, not system-level"
+  - name: caddy-api.service
+    expected: dead
+  - name: openclaw-dashboard.service
+    expected: dead
+    note: "Dashboard runs as user-level task-dashboard.service"
+
+cron_user:
+  - schedule: "0 */2 * * *"
+    command_contains: "hourly-diagnostic.sh"
+  - schedule: "*/2 * * * *"
+    command_contains: "telegram-sla-monitor.sh"
+  - schedule: "*/2 * * * *"
+    command_contains: "incident_ingest.py"
+  - schedule: "*/5 * * * *"
+    command_contains: "session_delivery_guard.py"
+
+cron_root:
+  expected_empty: true
+  note: "All cron jobs should be in user crontab, not root"
