@@ -1,241 +1,357 @@
 # WEBREDO-M2-02 — Proposal Creation Wizard Spec (Validation + Preview)
 
-Date: 2026-02-26  
+Date: 2026-03-02  
 Task: T640  
-Parent: T597 (META-2)
+Parent: T597 (META-2)  
+Status: Execution-ready
 
 ## Objective
 
-Specify a Townhall proposal creation wizard that is safe-by-default, validates inputs early, supports reliable draft autosave, and provides a high-fidelity preview before submission.
+Define the Townhall proposal creation wizard so proposal authors can safely create high-quality proposals with:
+
+- strict field and cross-field validation,
+- resilient draft autosave and restore,
+- high-fidelity preview with submission gating,
+- explicit failure and recovery UX for invalid/partial submissions.
+
+This spec covers product behavior, client/server contract expectations, and operator-safe guardrails.
 
 ---
 
-## 1) Wizard structure
+## 1) Wizard information architecture
 
-Steps:
+## 1.1 Steps
 
 1. **Basics**
-   - proposal title
-   - short summary
-   - proposal type/category
-2. **Governance parameters**
-   - organization/context selection
-   - voting window (start/end)
-   - quorum/threshold settings (where applicable)
-3. **Body + metadata**
-   - full proposal description (markdown/rich text)
-   - links/references
-   - optional attachments
-4. **Economic/market linkage** (if proposal creates/links market)
-   - market question fields
-   - resolution criteria text
-   - chain/contract context
-5. **Review + Preview**
-   - read-only rendered preview
+   - title
+   - summary
+   - proposal category/type
+   - tags (optional)
+2. **Governance settings**
+   - organization/context
+   - voting schedule (`startAt`, `endAt`)
+   - policy-linked settings (`quorum`, `threshold`, optional veto/supermajority modes)
+3. **Body and references**
+   - full body (markdown or rich text serialized to markdown)
+   - references/links
+   - attachments (optional)
+4. **Market linkage** (conditional)
+   - required only for proposal types requiring a linked market
+   - market question, resolution criteria, network/context fields
+5. **Review + preview + submit**
+   - read-only canonical payload preview
    - validation summary
-   - submission confirmation
+   - final acknowledgment + submit
 
-Navigation:
-- next/previous with step-level validation
-- save draft always available
-- leave guard when unsaved local edits exist
+## 1.2 Navigation rules
+
+- `Next` requires current step to have zero blocking errors.
+- `Back` is always available.
+- `Save draft` is always available.
+- Stepper allows direct jump only to completed/unlocked steps.
+- Leaving wizard with unsaved local edits triggers unsaved-change guard.
+
+## 1.3 Canonical wizard state
+
+- `editing`
+- `validating`
+- `preview_ready | preview_blocked | preview_degraded`
+- `submitting`
+- `submitted_pending_confirmation`
+- `submitted_confirmed`
+- `submit_failed`
 
 ---
 
-## 2) Field-level validation and guardrails
+## 2) Validation and guardrails
 
-## 2.1 Basics
+Validation runs at three levels:
+
+1. **inline field-level** (on blur / debounced input)
+2. **step-level** (on Next)
+3. **full-form validation** (on Submit)
+
+Severity model:
+- `error` = blocks progression/submit
+- `warning` = allows progression with explicit user acknowledgment when configured
+- `info` = guidance only
+
+## 2.1 Field-level constraints
+
+### Basics
 
 - `title`
   - required
   - 8–140 chars
-  - no all-whitespace / no repeated punctuation spam
+  - trimmed string must contain at least one alphanumeric character
+  - reject repeated punctuation spam patterns (`!!!`, `???`, etc. over configured limit)
 - `summary`
   - required
   - 20–300 chars
 - `proposalType`
   - required enum
+  - determines conditional required fields downstream
+- `tags` (optional)
+  - max 10 entries
+  - each tag 2–24 chars, normalized lowercase
 
-## 2.2 Governance parameters
+### Governance settings
 
 - `organizationId`
-  - required and permission-checked for current account
-- `startAt`, `endAt`
-  - required timestamps
-  - `startAt >= now + minLeadTime`
-  - `endAt >= startAt + minDuration`
-  - max duration guardrail to prevent accidental long-open votes
+  - required
+  - author must have create-proposal permission for selected org/context
+- `startAt`
+  - required
+  - must be `>= now + minLeadTime` (org policy)
+- `endAt`
+  - required
+  - must be `>= startAt + minVotingDuration`
+  - must be `<= startAt + maxVotingDuration`
 - `quorum`, `threshold`
-  - numeric ranges validated against org policy
+  - required or optional depending on policy/profile
+  - numeric range checks (e.g., 0–100%)
+  - threshold precision bounded by policy (e.g., 2 decimal places)
 
-## 2.3 Body + metadata
+### Body and references
 
 - `description`
   - required
-  - min 200 chars (configurable)
-- links
-  - URL validation + allowed protocol (`https`)
-  - duplicate link dedupe warning
-- attachments
-  - file type and size allowlist
+  - minimum 200 chars (configurable per proposal type)
+  - sanitized content: no unsafe HTML/script payloads
+- `references[]`
+  - each URL must be valid absolute HTTPS URL
+  - duplicate URL detection emits warning
+  - optional host allow/deny list checks per org policy
+- `attachments[]` (optional)
+  - type allowlist (e.g., pdf/png/jpeg/md)
+  - size limits per file and total
+  - blocked content types produce explicit error reason
 
-## 2.4 Economic/market linkage
+### Market linkage (conditional)
 
-- market question fields required when proposal type requires market
-- resolution criteria required and min-length validated
-- chain/network must be supported set
+Required when `proposalType.requiresMarketLinkage=true`:
 
-## 2.5 Cross-field guardrails
+- `marketQuestion` required; 15–200 chars
+- `resolutionCriteria` required; minimum 120 chars
+- `networkId` required; must be in supported network set
+- `marketReference` optional prebind, but if provided must pass format + network consistency checks
 
-- proposal type -> required sections matrix
-- vote window cannot overlap prohibited governance windows if policy configured
-- preview submission blocked if any error-level validation remains
+## 2.2 Cross-field guardrails
 
-Validation severity classes:
-- `error`: blocks step progression/submission
-- `warning`: allows progression with explicit acknowledgment
-- `info`: guidance only
+- Type-to-section matrix enforcement (conditional required fields).
+- Governance schedule conflict checks (if org has blackout windows).
+- Proposal window cannot end in the past at submission time.
+- Network consistency checks across market fields + wallet/selected chain context.
+- Submission blocked if unresolved error-level validations exist.
+
+## 2.3 Validation message contract (UI)
+
+Each surfaced issue includes:
+- `code` (stable machine code)
+- `fieldPath`
+- `severity`
+- `message`
+- `suggestedAction` (optional)
+
+Example codes:
+- `TITLE_TOO_SHORT`
+- `VOTING_WINDOW_INVALID`
+- `UNSUPPORTED_NETWORK`
+- `DESCRIPTION_TOO_SHORT`
+- `REFERENCE_PROTOCOL_NOT_ALLOWED`
 
 ---
 
-## 3) Draft autosave model
+## 3) Draft autosave and restore model
 
-Save targets:
-- local persistent cache (immediate)
-- optional server-side draft endpoint (best effort)
+## 3.1 Persistence strategy
 
-Autosave triggers:
-- debounced field changes (e.g., 800ms)
-- step transitions
-- window blur / before unload
+Dual-layer draft persistence:
 
-Draft states:
+1. **Local draft store** (required): immediate and resilient
+2. **Remote draft endpoint** (best effort): sync for cross-device/session continuity
+
+Both stores use a stable `draftId` and monotonically increasing `draftVersion`.
+
+## 3.2 Autosave triggers
+
+- debounced content edit (target 800ms)
+- step transition
+- explicit Save Draft action
+- window blur / app background event
+- beforeunload (best effort local flush)
+
+## 3.3 Autosave states
+
 - `clean`
 - `dirty`
 - `saving_local`
 - `saving_remote`
-- `saved`
+- `saved_local_only`
+- `saved_local_and_remote`
 - `save_error_local`
 - `save_error_remote`
-- `conflict`
+- `conflict_detected`
 
-Conflict behavior:
-- versioned draft revisions (`draftVersion`)
-- detect server version mismatch
-- offer merge/reload/duplicate draft options
+UX requirements:
+- display last saved timestamp + storage source
+- show non-blocking banner when remote save fails but local succeeds
+- never drop user edits on remote failure
 
-Recovery behavior:
-- on wizard open, prompt restore if unsent draft exists
-- show last saved timestamp and source (local/remote)
+## 3.4 Conflict and recovery behavior
 
----
+Conflict detection on remote write:
+- if incoming `draftVersion` is stale vs server current, set `conflict_detected`
 
-## 4) Preview states and requirements
+Conflict resolution actions:
+- `reload_server`
+- `keep_local_and_overwrite` (with explicit confirmation)
+- `duplicate_as_new_draft`
 
-Preview must render final submission shape including:
-- title/summary/body formatting
-- governance window/timings in human and UTC formats
-- market/resolution fields (if applicable)
-- references/attachments list
-
-Preview states:
-- `preview_ready`
-- `preview_degraded` (non-blocking rendering issue; text fallback)
-- `preview_blocked` (missing required fields)
-
-Submission precondition:
-- preview must be `preview_ready`
-- validation summary must have zero errors
-- user must confirm final checklist
+On wizard open:
+- if recoverable local or remote draft exists, prompt restore with metadata:
+  - last updated time
+  - source (local/remote)
+  - proposal type/title snapshot
 
 ---
 
-## 5) Submission flow
+## 4) Preview requirements and submission gating
+
+## 4.1 Preview payload
+
+Preview must render canonical submission payload exactly as backend receives it:
+- title, summary, description
+- governance schedule (local timezone + UTC)
+- policy-relevant fields (quorum/threshold)
+- market linkage block when applicable
+- references and attachments list
+
+## 4.2 Preview states
+
+- `preview_ready`: full render, no blocking errors
+- `preview_degraded`: partial render fallback (e.g., rich renderer unavailable), still shows canonical plain-text sections
+- `preview_blocked`: missing required fields or validation errors
+
+## 4.3 Gating rules
+
+`Submit` enabled only if:
+- full-form validation has zero `error` items
+- preview is `preview_ready` or `preview_degraded` with no data-loss indicators
+- user completes final checklist acknowledgment (policy/legal text if configured)
+
+---
+
+## 5) Submission lifecycle and idempotency
+
+## 5.1 Submit flow
 
 1. run full validation pass
-2. lock draft snapshot and compute `idempotencyKey`
-3. submit create-proposal request/tx
-4. track submission state (`submitting`, `submitted`, `confirmed`, `failed`)
-5. mark draft as `submitted` and archive
+2. freeze draft snapshot (`snapshotHash`)
+3. generate `idempotencyKey`
+4. call create-proposal API / submission transaction pipeline
+5. transition to:
+   - `submitted_pending_confirmation` (async confirmation path), or
+   - `submitted_confirmed`, or
+   - `submit_failed`
 
-Idempotency guard:
-- repeated submit clicks reuse active submission context until terminal result
+## 5.2 Idempotency requirements
+
+- repeated submit attempts for same frozen snapshot must reuse same `idempotencyKey`
+- duplicate clicks must not create duplicate proposals
+- if prior submission is pending, UI must offer `resume_pending_submission` instead of re-creating request
 
 ---
 
-## 6) Failure and recovery UX (invalid/partial submissions)
+## 6) Failure and recovery UX (invalid + partial submissions)
 
-## 6.1 Failure classes
+## 6.1 Failure taxonomy
 
-- validation failure (client)
-- permission/authorization failure
-- network/API timeout
-- chain mismatch / wallet rejection
-- onchain revert / proposal create failure
-- partial submission (request accepted but confirmation pending)
+- `validation_error` (client/server validation mismatch)
+- `authorization_error` (permission changed or missing)
+- `network_timeout`
+- `wallet_or_chain_mismatch`
+- `submission_reverted` (backend/onchain failure)
+- `partial_submission_pending` (request accepted; final confirmation not yet known)
 
-## 6.2 UX requirements
+## 6.2 UX response requirements
 
-- always preserve draft on any failure
-- show clear error classification and next action
-- recover actions by class:
-  - `fix_field`
-  - `switch_chain`
-  - `reconnect_wallet`
-  - `retry_submit`
-  - `resume_pending_submission`
+For every failure class:
+- preserve draft and cursor context
+- show explicit reason + next best action
+- include trace/reference id when available
+- provide deterministic recovery actions
 
-## 6.3 Partial submission handling
+Required recovery actions by class:
+- validation: `fix_fields`
+- auth: `switch_account_or_request_access`
+- network: `retry_submit`
+- wallet/chain: `switch_chain`, `reconnect_wallet`
+- revert/failure: `retry_submit_with_same_idempotency_context` or `edit_and_resubmit`
+- partial: `resume_pending_submission`
 
-If submission accepted but final confirmation unknown:
-- show `pending_confirmation` state with reference id/hash
-- poll status + allow user to leave safely
-- wizard resume path restores pending state and avoids duplicate create calls
+## 6.3 Partial submission pattern
+
+When backend acknowledges but final status unknown:
+- enter `submitted_pending_confirmation`
+- show pending banner with reference id/hash
+- poll status with backoff
+- allow safe leave/return
+- on return, wizard resumes pending state and blocks duplicate create calls
 
 ---
 
 ## 7) Accessibility and usability requirements
 
-- full keyboard navigation across wizard steps
-- field errors linked via `aria-describedby`
-- step progress indicator accessible to screen readers
-- autosave status announced in polite live region
-- preview content uses semantic headings and landmarks
+- full keyboard support (stepper, form, preview, submit)
+- all field errors connected via `aria-describedby`
+- stepper progress announced to screen readers
+- autosave state updates in polite live region
+- preview uses semantic headings/landmarks and readable focus order
 
 ---
 
-## 8) Telemetry hooks
+## 8) Telemetry and observability
 
-Key events:
+Required events:
 - `proposal.wizard.opened`
-- `proposal.wizard.step_validated`
-- `proposal.wizard.autosave.success|failure`
-- `proposal.wizard.preview.ready|blocked`
-- `proposal.wizard.submit.started|success|failure|pending`
+- `proposal.wizard.step_next_attempted`
+- `proposal.wizard.validation_failed`
+- `proposal.wizard.autosave.local.success|failure`
+- `proposal.wizard.autosave.remote.success|failure`
+- `proposal.wizard.preview.ready|blocked|degraded`
+- `proposal.wizard.submit.started|pending|success|failure`
+- `proposal.wizard.restore_prompt.shown|accepted|dismissed`
 
-Funnel KPIs:
+Core KPIs:
 - step drop-off rate
-- autosave failure rate
-- validation error density by field
-- submit success rate and time-to-confirm
+- validation error density by field code
+- autosave failure rate (local vs remote)
+- pending-confirmation duration percentiles
+- final submit success rate
 
 ---
 
-## 9) Test scenarios (spec-level)
+## 9) Spec-level verification scenarios
 
-- field validation boundaries and cross-field rules
-- autosave local/remote success and failure fallback
-- draft restore and conflict resolution
-- preview readiness gating
-- partial submission resume and idempotent retry
-- permission and chain mismatch recovery flows
+1. Field boundary validation for each required field.
+2. Cross-field schedule/type validation and guardrail enforcement.
+3. Autosave local success + remote failure fallback without data loss.
+4. Draft restore prompt and conflict resolution flow correctness.
+5. Preview gating (`ready/degraded/blocked`) behavior.
+6. Invalid submit shows deterministic remediation paths.
+7. Partial submission resume avoids duplicate proposal creation.
+8. Idempotency behavior across repeated submit actions.
 
 ---
 
-## 10) Acceptance mapping
+## 10) Acceptance mapping (T640)
 
-This spec satisfies T640 acceptance by defining:
+- **Field-level validations and guardrails**
+  - Covered in Sections 2.1–2.3 (field constraints, cross-field rules, severity/message contract).
 
-- **Field-level validations + guardrails**: explicit per-section constraints and cross-field policy checks.
-- **Draft autosave + preview states**: autosave triggers/state machine, restore/conflict behavior, preview readiness states.
-- **Failure/recovery UX for invalid/partial submissions**: failure taxonomy, recovery actions, pending/partial submission handling with resume and idempotency protections.
+- **Draft autosave and preview states**
+  - Covered in Sections 3 and 4 (autosave triggers/states/conflicts, preview states, submit gating).
+
+- **Failure/recovery UX for invalid/partial submissions**
+  - Covered in Section 6 (failure taxonomy, required UX responses, pending/partial recovery flow).
