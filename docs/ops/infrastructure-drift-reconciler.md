@@ -73,9 +73,68 @@ the manifest.
 systemctl --user status infra-drift-reconciler.timer
 ```
 
-## Updating the Manifest
+## Provisioning with `infra_provision.py`
 
-When adding or removing infrastructure, update the manifest:
+The recommended way to install or remove user-level systemd units. It symlinks
+the unit file, enables it, and updates the manifest in one atomic operation —
+agents can't forget the manifest because it's a side effect of the install.
+
+### Install a unit
+
+```bash
+# Symlink + enable + manifest update
+.venv/bin/python scripts/infra_provision.py install infra/host/systemd/my-service.service
+
+# Also start it now
+.venv/bin/python scripts/infra_provision.py install infra/host/systemd/my-service.service --start
+
+# Install as static (timer-triggered oneshot)
+.venv/bin/python scripts/infra_provision.py install infra/host/systemd/my-service.service --expected static
+```
+
+### Uninstall a unit
+
+```bash
+# Disable + remove symlink + mark dead in manifest
+.venv/bin/python scripts/infra_provision.py uninstall my-service.service
+
+# Also stop it first
+.venv/bin/python scripts/infra_provision.py uninstall my-service.service --stop
+```
+
+### Check status
+
+```bash
+# All declared services
+.venv/bin/python scripts/infra_provision.py status
+
+# Single service (manifest + live state)
+.venv/bin/python scripts/infra_provision.py status openclaw-gateway.service
+```
+
+### Sync (bootstrap from manifest)
+
+Re-create symlinks and enable states from the manifest. Useful after a fresh
+clone or to fix drift without the full reconciler:
+
+```bash
+.venv/bin/python scripts/infra_provision.py sync
+```
+
+### Key decisions
+
+- **Symlinks, not copies** — the repo file IS the deployed file. Changes
+  propagate after `daemon-reload`. Existing copy-based installs from `setup.sh`
+  are left in place.
+- **User-level only** — system services (caddy, cloudflared) are declared in
+  the manifest for drift detection but not managed by this script.
+- **No auto-start** — `install` enables but doesn't start unless `--start`.
+  Matches systemd convention (enable = boot, start = now).
+
+## Updating the Manifest Manually
+
+When the provisioning tool doesn't cover your case (e.g., system-level services,
+cron entries), update the manifest directly:
 
 1. Edit `infra/infrastructure-manifest.yaml`
 2. Run `scripts/infra_drift_reconciler.py --dry-run` to verify
