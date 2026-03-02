@@ -1,225 +1,358 @@
-# WEBREDO-M4-04 — High-Performance Chart Stack Integration Spec (candles + depth overlays)
+# WEBREDO-M4-04 High-Performance Chart Stack Integration Spec (Candles + Depth Overlays)
 
 Task: T674  
 Parent: T599 (META-4)  
 Status: Draft for review  
-Date: 2026-02-28  
+Date: 2026-03-02  
 Owner: coder
 
-## 1) Objective
+Depends on: WEBREDO-M3-03 quoter contract, WEBREDO-M3-10 degraded-mode policy, WEBREDO-M4-03 market detail panel contract, META-1 shared data/error taxonomy  
+Scope: Market terminal chart surface (`apps/townhall` or successor route) for synchronized candle chart + depth overlays with resilient degraded behavior.
 
-Specify a high-performance market terminal chart stack integrating:
-- candle series (OHLCV),
-- depth overlays (bid/ask liquidity bands and cumulative depth),
-- shared interaction model (zoom, pan, crosshair, selection).
+## 1) Purpose
 
-Goals:
-- preserve smooth rendering at high update rates,
-- maintain deterministic synchronization between candles and overlays,
-- degrade safely when one or more feeds are stale or unavailable.
+Define the chart integration contract for rendering OHLC candles with depth overlays at terminal-grade responsiveness, while preserving execution trust under variable feed quality.
 
-Non-goals:
-- replacing upstream feed providers,
-- defining exchange matching logic,
-- introducing non-terminal chart modes.
+This spec answers:
+- What frame-time and data-latency budgets must the chart stack meet?
+- How are candle and depth layers synchronized to a single market clock/snapshot?
+- What behavior is required when feeds degrade, desync, or become unavailable?
 
----
+This spec defines runtime behavior and data contracts. It does not define final visual theme tokens or exchange backend internals.
 
-## 2) Render performance budgets and sampling strategy (required)
+## 2) In scope and non-goals
 
-### 2.1 Frame and latency budgets
+In scope:
+- chart stack architecture contract (render lanes, data lanes, state model)
+- performance budgets and adaptive sampling/downshifting strategy
+- synchronization rules for candles + order-book depth overlays
+- degraded/stale/missing feed fallback behavior and CTA implications
+- telemetry required to verify performance and data integrity
 
-Runtime targets (desktop baseline):
-- chart interaction frame budget: `<= 16.7ms` (60 FPS target)
-- steady-state render frame: `<= 12ms` average
-- p95 render frame under live updates: `<= 20ms`
-- first chart paint after view open: `<= 700ms`
-- incremental candle update application: `<= 4ms`
-- incremental depth overlay update: `<= 6ms`
+Out of scope:
+- order-matching engine internals
+- wallet signing and transaction submission UX details
+- custom indicator library beyond baseline overlays in this spec
 
-Mobile fallback targets:
-- p95 render frame under live updates: `<= 28ms`
-- first chart paint: `<= 1000ms`
+## 3) Product principles
 
-### 2.2 Data volume envelopes
+1. **Execution context over decoration**: chart updates must prioritize correctness and freshness over visual smoothness.
+2. **One timebase, many layers**: candles and depth overlays must resolve against a shared timestamp domain and snapshot contract.
+3. **Graceful degradation, explicit confidence**: degraded rendering/data modes are allowed only when clearly labeled and policy-gated.
+4. **Deterministic fallbacks**: under stress, behavior follows predictable reduction stages, not ad-hoc dropping.
+5. **Fail closed for execution-critical mismatches**: if overlay/candle integrity checks fail beyond tolerance, execution actions are blocked per policy.
 
-- visible candle points per panel: soft cap `2,000`, hard cap `5,000`
-- visible depth points per side (bid/ask): soft cap `400`, hard cap `1,200`
-- rolling update queue: max `2,500` events before compaction/backpressure mode
+## 4) Canonical chart stack model
 
-### 2.3 Sampling strategy
+### 4.1 Render surfaces
 
-#### Candle sampling
+The market terminal chart stack is composed of synchronized surfaces:
 
-- Use resolution-aware downsampling by viewport width (pixel-bucket strategy).
-- Preserve OHLC invariants per bucket:
-  - open = first trade,
-  - high = max,
-  - low = min,
-  - close = last trade,
-  - volume = sum.
-- Do not drop terminal close value for latest in-progress candle.
+1. **Primary price pane**
+   - OHLC candles (or bars at high compression)
+   - optional mid/mark line
+   - trade markers (if enabled by policy)
 
-#### Depth sampling
+2. **Depth overlay layer (on primary pane)**
+   - bid/ask cumulative depth curves or stepped bands
+   - top-of-book spread corridor
+   - optional imbalance tint
 
-- Aggregate depth levels into adaptive bins by zoom scale.
-- Maintain monotonic cumulative depth curve per side.
-- Preserve best bid/ask levels unaggregated for top-of-book fidelity.
+3. **Auxiliary depth histogram lane (optional)**
+   - rendered only on wide layouts or when user enables detailed depth lane
 
-### 2.4 Update scheduling
+4. **Shared crosshair and axis layer**
+   - synchronized X (time) and Y (price) references
+   - readouts for both candle and depth values at cursor position
 
-- Batch feed events on animation frame boundary (`requestAnimationFrame`).
-- Coalesce redundant updates for same timestamp/price level within one frame.
-- Use priority order:
-  1. viewport/crosshair interaction,
-  2. latest candle close/open state,
-  3. best bid/ask depth,
-  4. non-visible historical points.
+### 4.2 Data channels
 
-### 2.5 Backpressure behavior
+The stack consumes three normalized channels:
 
-When feed throughput exceeds budget:
-- enter `COMPACT_UPDATES` mode,
-- compact intermediate depth deltas to latest-by-level snapshot,
-- compact candle ticks to latest OHLCV bucket state,
-- emit telemetry event `chart_backpressure_activated`.
+- `candles_channel`
+  - timeframe-bucketed OHLCV updates
+- `depth_channel`
+  - incremental L2 deltas + periodic full snapshots
+- `clock_channel`
+  - trusted market clock + sequence refs for reconciliation
 
----
+Each payload must include:
+- `marketId`
+- `source`
+- `receivedAtMs` (client receive)
+- `eventTimeMs` (producer/event time)
+- `sequence` (monotonic per channel)
+- `snapshotRef` (nullable on incremental until bound)
+- `integrity` (`verified|stale|missing|mismatch|quarantined`)
 
-## 3) Overlay synchronization rules (required)
+### 4.3 Runtime chart state
 
-### 3.1 Shared time and scale domain
+Global chart state is one of:
+- `initializing`
+- `live`
+- `guarded`
+- `degraded_visual`
+- `degraded_data`
+- `halted`
 
-- Candles and depth overlays must bind to the same x-domain clock source.
-- Depth overlays anchor to nearest candle interval boundary for consistent cursor readout.
-- Y-axis mapping must remain deterministic: candle price axis is canonical; depth overlays project into same price scale.
+Precedence: `halted > degraded_data > degraded_visual > guarded > live > initializing`.
 
-### 3.2 Crosshair and hover synchronization
+State derivation inputs:
+- feed freshness (candle/depth/clock)
+- feed synchronization confidence
+- render-loop health (frame budget misses)
+- integrity checks (sequence continuity, snapshot alignment)
 
-- Crosshair movement updates all visible layers in a single transaction.
-- Tooltip timestamp/value set must be derived from one coherent snapshot ID.
-- If exact timestamp absent in one layer, use nearest-left interpolation and label as interpolated.
+## 5) Performance budgets and SLOs
 
-### 3.3 Zoom and pan rules
+All budgets are defaults and policy-configurable.
 
-- Zoom/pan transforms apply atomically to candles + overlays.
-- No layer may lag by more than one frame from transform commit.
-- If overlay cannot keep up, freeze overlay and show `overlay_sync_pending` marker until catch-up.
+### 5.1 Frame and interaction budgets
 
-### 3.4 Feed timestamp reconciliation
+- **Render FPS target (active tab):**
+  - target: 60 FPS
+  - minimum acceptable sustained: 30 FPS
+- **Frame time budget (p95):** `<= 16.7ms`
+- **Frame time hard threshold (p99):** `<= 33.3ms`
+- **Crosshair move latency (input-to-paint p95):** `<= 20ms`
+- **Zoom/pan response start (p95):** `<= 50ms`
 
-- Normalize incoming feed timestamps to UTC ms.
-- Reject out-of-order updates older than current committed watermark minus tolerance (`2s`).
-- Maintain per-layer watermark and global chart watermark.
-- Commit frame only when watermark consistency condition passes:
-  - `abs(candleWatermark - depthWatermark) <= 1500ms` OR
-  - degraded sync mode active (see Section 4).
+Policy response:
+- if p95 frame time > 16.7ms for 10s -> enter adaptive sampling stage 1
+- if p95 frame time > 33.3ms for 10s -> stage 2 and mark `degraded_visual`
+- if persistent > 33.3ms for 60s -> stage 3 and emit operator warning
 
-### 3.5 Deterministic merge order
+### 5.2 Data latency and freshness budgets
 
-Within one render transaction:
-1. apply candle deltas,
-2. apply best bid/ask depth deltas,
-3. recompute cumulative depth overlays,
-4. publish tooltip/crosshair snapshot.
+- **Candle update end-to-end latency (event to paint p95):** `<= 800ms`
+- **Depth update end-to-end latency (event to paint p95):** `<= 400ms`
+- **Clock skew vs trusted clock:** `<= 250ms`
+- **Staleness thresholds:**
+  - soft stale warning: no update for `> 2s` (depth), `> 1 bucket interval` (candles)
+  - hard stale/block threshold: no update for `> 5s` (depth) or `> 3 bucket intervals` (candles)
 
-This order is mandatory to avoid transient price/depth mismatch.
+If hard stale is reached on any execution-critical feed, chart state cannot remain `live`.
 
----
+### 5.3 Data volume limits per viewport
 
-## 4) Fallback behavior under degraded feeds (required)
+- Max visible candles before mandatory aggregation/downsample: `4,000`
+- Max depth points per side before simplification: `1,500`
+- Max overlay draw primitives per frame (combined): `12,000`
 
-### 4.1 Degraded mode states
+If limits are exceeded, sampling/aggregation rules in section 6 must apply before paint.
 
-Chart stack feed health states:
-- `HEALTHY`
-- `STALE`
-- `DEGRADED`
-- `PARTIAL_FEED`
-- `UNAVAILABLE`
+## 6) Sampling and adaptive degradation strategy
 
-### 4.2 Trigger conditions
+The chart stack must use deterministic stages with hysteresis.
 
-- `STALE`: no update within `> 5s` but `<= 20s`
-- `DEGRADED`: update latency or error rate above threshold for `>= 30s`
-- `PARTIAL_FEED`: candle or depth feed missing while the other remains healthy
-- `UNAVAILABLE`: both feeds missing or non-decodable
+### 6.1 Stage model
 
-### 4.3 Fallback rendering rules
+- **Stage 0 (normal)**
+  - full-resolution candles for current timeframe
+  - full configured depth levels (up to policy cap)
 
-#### Partial feed (candles healthy, depth degraded/unavailable)
-- Keep candle rendering live.
-- Freeze last known depth overlay with stale watermark.
-- Disable depth-dependent interaction hints.
+- **Stage 1 (light simplification)**
+  - candle decimation for off-screen/preload data
+  - depth point thinning using value-preserving simplifier (e.g., largest-triangle or monotonic step compression)
+  - preserve top-of-book and near-mid precision zone (see 6.2)
 
-#### Partial feed (depth healthy, candles degraded/unavailable)
-- Keep depth overlays live.
-- Freeze candle panel at last valid interval.
-- Show explicit non-tradable warning if trading logic depends on candle confirmation.
+- **Stage 2 (aggressive simplification)**
+  - switch candles to pre-aggregated bins at viewport-dependent resolution
+  - cap depth points to near-mid + sampled tails
+  - reduce overlay redraw cadence to max 20Hz while keeping crosshair at input rate
 
-#### Full degraded
-- Reduce update cadence to fixed interval (1Hz) for stability.
-- Disable high-cost visuals (gradient fills, heavy shadows, optional indicators).
-- Preserve core axes, crosshair, and last known values.
+- **Stage 3 (survival mode / degraded_visual)**
+  - freeze non-critical animations
+  - render candles + top-of-book corridor only
+  - optional depth lane hidden by default with “Show anyway” override
 
-#### Unavailable
-- Show terminal fallback panel with retry CTA and last successful snapshot metadata.
-- Keep static historical cache view if available.
+Recovery hysteresis:
+- downshift on threshold breach for continuous 10s
+- upshift only after 30s below prior threshold to avoid oscillation
 
-### 4.4 User trust and messaging constraints
+### 6.2 Price-distance aware depth sampling
 
-- Never present frozen data as live.
-- Every stale/frozen layer must include “as of” timestamp.
-- Disable execution shortcuts if chart-derived confirmation is stale beyond threshold.
+Depth precision must be biased near executable prices:
 
-### 4.5 Recovery rules
+- **Zone A (near-mid):** within ±0.50% from mid
+  - keep full resolution (no thinning except exact duplicate collapse)
+- **Zone B (mid-range):** ±0.50% to ±2.00%
+  - sample to retain shape inflection points, max 1/2 base density
+- **Zone C (far-tail):** beyond ±2.00%
+  - coarse sampling allowed, max 1/5 base density
 
-- Require two consecutive healthy feed intervals before clearing degraded badge.
-- Rehydrate overlays from fresh snapshot before resuming live deltas.
-- Log `chart_feed_recovered` with downtime duration and skipped update counts.
+Hard rule: top-of-book levels and best bid/ask must never be sampled out.
 
----
+### 6.3 Timeframe-aware candle sampling
 
-## 5) Telemetry and diagnostics
+For high-zoom-out ranges:
+- derive displayed candles from canonical bucket hierarchy (e.g., 1m -> 5m -> 15m -> 1h)
+- never aggregate from already downsampled client artifacts when server canonical buckets are available
+- if only client aggregation is possible, mark display as `Estimated aggregation`
 
-Required events:
-- `chart_frame_budget_exceeded`
-- `chart_sampling_applied`
-- `chart_overlay_sync_lag`
-- `chart_backpressure_activated`
-- `chart_feed_state_changed`
+## 7) Overlay synchronization and integrity rules
+
+### 7.1 Shared synchronization keys
+
+A synchronized chart frame requires:
+- same `marketId`
+- aligned `snapshotRef` between candle/depth datasets (or explicit incremental bridge from same ref)
+- event-time alignment within tolerance (`|candle.eventTimeMs - depth.eventTimeMs| <= 1000ms` for active cursor readout)
+- monotonic `sequence` continuity per channel
+
+### 7.2 Sync states
+
+Overlay/candle sync state:
+- `synced`
+- `near_synced` (within relaxed tolerance, warning badge)
+- `out_of_sync`
+- `unknown`
+
+Default tolerances:
+- strict: `<= 500ms`
+- relaxed: `<= 2000ms`
+
+Mapping:
+- strict pass -> `synced`
+- strict fail + relaxed pass -> `near_synced`
+- relaxed fail or snapshot mismatch -> `out_of_sync`
+- missing refs/clock -> `unknown`
+
+### 7.3 UI behavior by sync state
+
+- `synced`
+  - normal rendering and interaction
+- `near_synced`
+  - render continues with visible warning chip (“Depth slightly delayed”)
+  - execution allowed only if other guards are green
+- `out_of_sync`
+  - overlays remain visible but marked non-authoritative
+  - comparative readouts (e.g., depth-at-candle-time) disabled
+  - execution CTAs tied to chart context must be blocked until resync
+- `unknown`
+  - treat as guarded/degraded-data based on missing signal duration
+
+### 7.4 Crosshair/readout synchronization
+
+Crosshair readout contract:
+- X-axis hover time snaps to nearest candle bucket boundary
+- depth readout interpolates/chooses nearest event at or before snapped time
+- if no depth event within tolerance window, display `Depth unavailable at cursor time`
+- never mix candle value from one time and depth value from another without explicit stale indicator
+
+## 8) Degraded feed and fallback behavior
+
+### 8.1 Feed degradation tiers
+
+Per channel degradation:
+- `healthy`
+- `stale_soft`
+- `stale_hard`
+- `missing`
+- `mismatch`
+
+Top-level chart mode mapping:
+- any `mismatch` on candle/depth/clock -> `halted` (or `degraded_data` if policy allows read-only continuation)
+- any `stale_hard` on depth with healthy candles -> `degraded_data`
+- any `stale_hard` on candles -> `degraded_data` with last-known candles clearly marked
+- simultaneous hard stale/missing on candles + depth -> `halted`
+
+### 8.2 Deterministic fallback sequence
+
+When depth feed degrades:
+1. hold last valid depth snapshot (max hold: 5s) with stale timer badge
+2. continue candle updates; label overlay as `Depth stale`
+3. hide dynamic imbalance/heat tint first
+4. if stale beyond hard threshold, disable depth-derived readouts and CTAs relying on depth conditions
+5. if feed recovers with fresh snapshotRef, resume and clear stale indicators
+
+When candle feed degrades:
+1. hold last complete candle set with “Price chart stale” marker
+2. keep depth updates if available but prevent implying real-time candle/depth coherence
+3. block actions requiring fresh candle context (timeframe triggers, chart-anchored conditional controls)
+4. on recovery, rebase viewport using newest canonical bucket boundary
+
+When clock/sync channel degrades:
+- do not claim synced mode
+- shift to `near_synced` or `unknown`
+- if skew exceeds hard policy, move to `halted` for execution-critical surfaces
+
+### 8.3 Read vs execute policy in degraded states
+
+- Read-only chart visibility should remain available whenever integrity is not contradicted.
+- Any chart-derived execution affordance must fail closed when:
+  - sync state is `out_of_sync`/`unknown` beyond policy window
+  - relevant feed is `stale_hard|missing|mismatch`
+  - confidence cannot be established from clock channel
+
+Copy requirements:
+- use `Stale` for expired display data
+- use `Estimated` for extrapolated/interpolated views
+- use `Out of sync` for candle/depth mismatch
+
+## 9) Interaction rules under load
+
+- Pan/zoom must operate on currently available sampled dataset without blocking UI thread on full-res fetch.
+- Data ingest/parsing must occur off main thread where supported.
+- Crosshair remains interactive even in stage 2/3 degradation.
+- Timeframe switches trigger atomic dataset swap; partial swaps are disallowed unless marked `Loading` with old frame frozen.
+- User toggles that increase render cost (e.g., detailed depth lane) may be auto-disabled in stage 3 with explanatory toast/banner.
+
+## 10) Telemetry and audit requirements
+
+Minimum events:
+- `chart_stack_initialized`
+- `chart_frame_budget_breached`
+- `chart_sampling_stage_changed`
+- `chart_sync_state_changed`
+- `chart_feed_degraded`
 - `chart_feed_recovered`
+- `chart_execution_guard_blocked`
 
-Required diagnostic fields:
-- marketId
-- timeframe
-- visiblePointCountCandles
-- visiblePointCountDepth
-- frameDurationMs
-- feedState
-- candleWatermark
-- depthWatermark
-- snapshotId
+Required dimensions:
+- `marketId`, `timeframe`, `samplingStage`, `chartState`
+- `candleFreshnessMs`, `depthFreshnessMs`, `clockSkewMs`
+- `syncState`, `snapshotRefCandle`, `snapshotRefDepth`
+- `fpsP50`, `fpsP95`, `frameTimeP95`, `renderPrimitiveCount`
+- `blockReasonCode` when any execution guard is applied
 
----
+Audit record for each blocked action tied to chart context:
+- latest sync state + tolerances
+- freshness ages by channel
+- sampling stage at decision time
+- visible warning badges and top-severity reason
 
-## 6) Validation scenarios
+## 11) Test and verification requirements
 
-1. High update throughput:
-   - frame budgets hold with compaction mode activation.
-2. Rapid zoom/pan:
-   - overlays remain synchronized with candles (max one-frame lag).
-3. Depth feed degraded only:
-   - candles live, depth frozen + stale watermark.
-4. Candle feed degraded only:
-   - depth live, candle stale fallback visible.
-5. Full recovery:
-   - degraded badges clear only after consecutive healthy intervals and full resync.
+Must pass:
+- frame-budget regression tests at representative datasets (low/med/high density)
+- sampling-stage transition tests with hysteresis validation
+- depth sampling tests proving near-mid precision retention and top-of-book preservation
+- sync-state reducer tests (strict/relaxed/out-of-sync/unknown)
+- degraded fallback tests for depth-only, candle-only, and clock degradation
+- CTA gating tests ensuring fail-closed behavior on `out_of_sync`, `stale_hard`, and `mismatch`
+- copy snapshot tests for required degraded/sync labels
 
----
+Benchmark scenarios (minimum):
+- 1d view with dense depth + active crosshair movement
+- 7d zoomed-out view requiring candle aggregation
+- simulated burst depth deltas (high update frequency)
+- feed interruption/recovery with snapshotRef rollover
 
-## 7) Acceptance mapping
+## 12) Acceptance mapping for WEBREDO-M4-04
 
-- **Render performance budgets and sampling strategy** → Section 2 defines frame budgets, data envelopes, sampling, and backpressure handling.
-- **Overlay synchronization rules** → Section 3 defines shared domains, transactional sync behavior, and deterministic merge order.
-- **Fallback behavior under degraded feeds** → Section 4 defines degraded states, triggers, fallback rendering, and recovery behavior.
+- **Render performance budgets and sampling strategy**  
+  Covered in sections 5 and 6 with frame/data budgets, viewport limits, and deterministic adaptive sampling stages.
+
+- **Overlay synchronization rules**  
+  Covered in section 7 with shared sync keys, sync-state taxonomy, tolerances, and crosshair/readout constraints.
+
+- **Fallback behavior under degraded feeds**  
+  Covered in section 8 with feed degradation tiers, deterministic fallback sequences, and execution guard rules.
+
+## 13) Out of scope
+
+- final charting library selection and package-lock decisions
+- bespoke indicator marketplace/plugins
+- backend market-data infra implementation details beyond required payload contract
+- non-terminal educational chart variants
