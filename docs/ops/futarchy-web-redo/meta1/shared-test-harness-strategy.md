@@ -1,227 +1,285 @@
 # WEBREDO-M1-13 — Shared Test Harness Strategy
 
-Date: 2026-03-01  
-Task: T633  
+Status: execution
+Task: T633
 Parent: T596 (META-1)
 
-## Objective
+## Purpose
 
-Define one shared test harness architecture for all futarchy-web-redo apps/packages, with reusable quality gates across:
-
+Define one shared test harness used by all futarchy-web-redo apps/packages so quality gates are reusable and consistent across:
 - unit tests
 - component tests
-- contract-integration tests using deterministic mocks/fixtures
+- contract-integration tests (with deterministic boundary mocks)
 
-This document is intentionally focused on those three layers (the META-1 scope).
+This strategy standardizes how teams write tests, build fixtures, and enforce CI quality without per-package drift.
 
----
+Scope guardrail for T633:
+- This document defines harness architecture/policy only.
+- It does not redefine app architecture, ADR ownership, or unrelated META-0 module boundaries.
 
 ## 1) Shared harness architecture
 
-Target package: `packages/test-harness`
+Create a single workspace package:
+- `packages/test-harness`
 
-Proposed modules:
+Expose stable modules:
+- `@fw/test-harness/core`
+- `@fw/test-harness/component`
+- `@fw/test-harness/contract`
+- `@fw/test-harness/fixtures`
+- `@fw/test-harness/mocks`
 
-- `src/runtime/`
-  - global test bootstrap (UTC timezone, locale, fake clock, seeded RNG)
-  - custom matchers + assertion helpers
-- `src/fixtures/`
-  - canonical fixture loader, schema validators, fixture metadata/hash checks
-- `src/mocks/network/`
-  - RPC/subgraph/checkpoint/supabase adapters
-  - deterministic failure profiles (timeout, stale data, partial outage)
-- `src/mocks/wallet/`
-  - EOA + Safe wallet behavior simulators
-  - chain mismatch, approval required, nonce conflict scenarios
-- `src/component/`
-  - shared render wrappers (router/query/theme/session providers)
-  - a11y helpers and interaction utilities
-- `src/contract-integration/`
-  - tx lifecycle simulator (simulate -> approve -> submit -> confirm -> reconcile)
-  - transcript assertions for stage transitions and error mapping
-- `src/policy/`
-  - anti-flake guards (no real network, no unseeded randomness, no wall-clock sleeps)
+### 1.1 Module responsibilities
 
-Consumer rule:
-- App/package tests must import from `packages/test-harness`.
-- Local ad hoc test utilities are only allowed when upstreamed to harness in the same PR.
+`core`
+- deterministic runtime bootstrap (`TZ=UTC`, fake clock, seeded RNG)
+- global setup/teardown
+- custom matchers + assertion helpers
+- default network policy (`deny` in CI)
 
----
+`component`
+- shared render wrapper (theme, router, query client, feature flags, i18n)
+- async and timer helpers
+- accessibility assertion helpers
+
+`contract`
+- frozen-block scenario runner
+- tx transcript replay helpers
+- transition assertion utilities (intermediate + final state)
+
+`fixtures`
+- canonical fixture registry + schema validation
+- fixture identity/checksum/version management
+- deprecation/expiry metadata handling
+
+`mocks`
+- deterministic boundary mocks for RPC, wallet, indexer/checkpoint/subgraph, and external adapters
+- deterministic fault presets (timeouts, stale reads, partial outage, reorg)
+
+### 1.2 Consumer API contract
+
+All packages import from shared entrypoints only (no package-local duplicates for common harness behavior):
+- `createDeterministicContext(options?)`
+- `renderWithProviders(ui, options?)`
+- `loadFixture(fixtureRef)` where fixtureRef format is `fixture_id@version`
+- `runContractScenario(scenario, options?)`
+- `assertStateTransitions(actual, expected)`
+- `withNetworkPolicy('deny' | 'allowlist')`
 
 ## 2) Test pyramid allocation by package type
 
-All package types use the same 3-layer pyramid shape: **unit > component > contract-integration mocks**.
+Each package must declare `testProfile` in package metadata:
+- `app`
+- `ui`
+- `domain`
 
-## 2.1 Product apps (`apps/markets`, `apps/townhall`, `apps/fao`, `apps/landing`)
+### 2.1 Target distribution
 
-Target mix:
-- Unit: **55%**
-- Component: **35%**
-- Contract-integration mocks: **10%**
+`app` packages (Townhall/FAO/Markets/frontends)
+- unit: 55%
+- component: 35%
+- contract-integration: 10%
 
-Why:
-- most app behavior should stay fast and deterministic,
-- with focused contract-mock coverage for user-critical tx paths.
+`ui` packages (design system/shared components)
+- unit: 65%
+- component: 30%
+- contract-integration: 5%
 
-## 2.2 Shared UI packages (`packages/ui-*`, chart/formatting/design system)
+`domain` packages (contract clients, tx engine, wallet, data adapters)
+- unit: 70%
+- component: 10%
+- contract-integration: 20%
 
-Target mix:
-- Unit: **65%**
-- Component: **30%**
-- Contract-integration mocks: **5%**
+### 2.2 Enforcement rules
 
-Why:
-- UI packages are primarily logic + rendering contracts;
-- they should rarely need deep contract-flow simulation.
+- Missing or invalid `testProfile` fails CI.
+- If any required layer has zero tests, fail CI.
+- Allocation drift is measured from executed test counts per layer in the PR pipeline (not file counts).
+- Drift greater than ±10 percentage points from profile target fails CI unless an active waiver exists.
+- Waiver must include: `issue`, `owner`, `expiresAt`.
 
-## 2.3 Domain/transaction/data packages (`packages/contract-client`, `data-access`, `wallet-connector`, `tx-*`)
+### 2.3 Layer floor by package type (minimum test count)
 
-Target mix:
-- Unit: **70%**
-- Component: **10%**
-- Contract-integration mocks: **20%**
+Per touched package in CI, enforce minimum executed tests:
 
-Why:
-- these packages carry orchestration risk (allowance, signing, submission, reconciliation),
-- so contract-mock depth is higher than for pure UI.
+- `app`: unit >= 25, component >= 12, contract-integration >= 4
+- `ui`: unit >= 20, component >= 10, contract-integration >= 2
+- `domain`: unit >= 30, component >= 4, contract-integration >= 8
 
-## 2.4 Enforcement tolerance
+Rationale: preserves reusable quality gates for small refactors while preventing “single smoke test” compliance.
 
-CI policy for allocation drift:
-- each required layer must be present for the package profile
-- profile ratios may drift by at most **+/-10 percentage points**
-- larger deviations require explicit rationale in PR + reviewer sign-off
+### 2.4 Profile assignment policy (deterministic classification)
 
----
+To prevent profile drift and gaming, profile assignment is rule-based:
 
-## 3) Deterministic fixture strategy
+- `app`: any package shipping route containers, page-level compositions, or user-facing workflow orchestration.
+- `ui`: packages whose public surface is reusable visual components/tokens only, with no contract IO.
+- `domain`: packages responsible for contract clients, tx orchestration, wallet coordination, indexing adapters, or domain transforms.
 
-## 3.1 Canonical fixture sets
+If a package matches multiple categories, choose the highest-risk profile in this order:
+`domain` > `app` > `ui`.
 
-Fixture location pattern:
-- `packages/test-harness/fixtures/<domain>/v{n}/...`
+Profile changes require a reviewer note in the PR describing why the old profile no longer applies.
 
-Rules:
-- fixture sets are versioned and immutable once referenced by main branch
-- each fixture includes:
-  - `fixtureId`
-  - `domain`
-  - `source` (`captured-chain`, `captured-indexer`, `synthetic`)
-  - `chainId`
-  - `blockNumber` (or explicit non-chain timestamp anchor)
-  - `capturedAt`
-  - content hash
+## 3) Deterministic fixture approach
 
-## 3.2 Determinism controls (mandatory)
+### 3.1 Fixture structure
 
-- timezone forced to UTC in all suites
-- default frozen time anchor set in harness runtime
-- global RNG seed (`1337`) unless test overrides with explicit seed
-- real outbound network disabled in unit/component/contract-mock lanes
-- stable serialization and key ordering for snapshots/transcripts
+Store fixtures under:
+- `packages/test-harness/fixtures/<domain>/<resource>/<fixture_id>/<version>/`
 
-## 3.3 Contract-integration mock fixture packs
+Each fixture must provide metadata:
+- `fixture_id`
+- `version`
+- `source` (`captured`, `generated`, `sanitized-capture`)
+- `chain_id` (if applicable)
+- `anchor_block` and/or `anchor_timestamp_utc`
+- `checksum`
+- `owner`
+- optional deprecation fields: `replacement`, `sunset_at`
 
-Required baseline packs:
-- happy-path approval + submit + confirm
-- insufficient allowance
+### 3.2 Deterministic execution defaults
+
+- timezone fixed to UTC
+- fake clock baseline: `2026-01-01T00:00:00Z`
+- default RNG seed: `1337`
+- stable sort/serialization helpers enabled by default
+
+Deterministic lanes fail immediately on:
+- live network access
+- unseeded randomness
+- real timers/sleeps in deterministic suites
+
+Deterministic replay requirement:
+- each contract-integration scenario in required lanes must replay 3x with byte-identical normalized outputs (events + terminal assertions).
+
+### 3.3 Contract-integration mock model
+
+Contract-integration tests use frozen snapshots + sanitized transcripts.
+
+Mock only external boundaries:
+- RPC transport/provider
+- wallet/provider signing transport
+- indexer/subgraph/checkpoint clients
+- external data adapters
+
+Keep internal orchestration real:
+- transaction state machine
+- domain state transitions
+- recovery/retry logic
+
+Required baseline scenarios per domain package:
 - chain mismatch
-- stale indexer/subgraph state
-- partial RPC outage with retry success
-- nonce replacement / tx repricing
-- finalized/closed market state transitions
+- insufficient allowance
+- slippage breach
+- stale indexer view
+- partial RPC outage with retry recovery
+- finalized/closed market handling
 
-Assertion policy:
-- assert tx stage transitions and normalized error categories,
-- not only final rendered text.
+### 3.4 Fixture lifecycle policy
 
-## 3.4 Fixture lifecycle governance
+- Behavior changes require fixture version bump.
+- Tests must pin explicit fixture version (`fixture_id@version`), no floating aliases.
+- Fixture updates in PRs must include generation command/tool version.
+- Expired deprecations fail CI.
 
-Any fixture add/change must include:
-- why this fixture exists
-- target package profile + target test layer
-- regeneration script/command
-- changelog line in fixture changelog
+### 3.5 Fixture reproducibility contract
 
----
+Each fixture PR must include a machine-readable manifest (`fixture.manifest.json`) with:
 
-## 4) CI quality gates and thresholds
+- `generator_name`
+- `generator_version`
+- `generator_args`
+- `input_refs` (block numbers, tx hashes, or source snapshots)
+- `sanitization_steps`
+- `expected_checksum`
 
-## 4.1 Required blocking lanes for PRs
+CI re-runs fixture generation in verification mode and compares checksum + normalized payload. Any mismatch fails determinism gate.
 
-1. lint + typecheck
-2. unit suite (affected packages)
-3. component suite (affected packages)
-4. contract-integration mock suite (affected packages)
-5. coverage gate (changed files + package aggregate)
-6. anti-flake gate
+## 4) CI gate thresholds and anti-flake policy
 
-## 4.2 Coverage thresholds (minimum)
+### 4.1 Required CI gates (blocking)
 
-Default profile floors:
-- lines >= **80%**
-- branches >= **70%**
+For each touched package:
+- lint + typecheck
+- profile-mapped test suites (unit/component/contract)
+- coverage threshold checks (changed files + package aggregate)
+- determinism checks
+- anti-flake policy checks
 
-Domain/transaction packages (`contract-client`, `wallet-connector`, `tx-*`, `data-access`):
-- lines >= **90%**
-- branches >= **85%**
+Standard gate IDs (reused across all apps/packages):
+- `test.profile.valid`
+- `test.pyramid.allocation`
+- `test.layer.minimums`
+- `test.coverage.thresholds`
+- `test.determinism.strict`
+- `test.flake.policy`
 
-Application packages:
-- lines >= **80%**
-- branches >= **75%**
+Rule: branch protections and promotion gates key off gate IDs, not CI job names, so wrappers can vary implementation without changing policy.
 
-Exception policy:
-- temporary threshold reduction requires reviewer sign-off + expiry issue
-- no indefinite waivers
+### 4.2 Coverage thresholds
 
-## 4.3 Runtime budgets
+Global minimum:
+- line coverage >= 80%
+- branch coverage >= 70%
 
-- required PR lanes target <= **12 minutes** total
-- contract-integration mock lane target <= **4 minutes**
-- >20% week-over-week runtime regression auto-creates follow-up optimization task
+Critical domain packages (`contracts`, `tx-engine`, `wallet`, `data`):
+- line coverage >= 90%
+- branch coverage >= 85%
 
----
+Product app packages:
+- line coverage >= 80%
+- branch coverage >= 75%
 
-## 5) Anti-flake policy
+Exceptions require reviewer-approved waiver with issue + expiry.
 
-Flaky tests are treated as reliability defects.
+### 4.3 Runtime budgets
 
-Rules:
-- no blind retry in blocking lanes
-- retries allowed only in a separate diagnostic lane
-- quarantine allowed only with:
-  - linked issue
-  - explicit owner
-  - expiry date (max 14 days)
-- expired quarantine automatically fails CI until resolved or re-approved
+- total PR pipeline target: <= 12 minutes
+- contract-integration lane target: <= 4 minutes
+- >20% week-over-week regression in suite runtime must open follow-up deflake/perf task
 
-Detection:
-- track test stability history per file/test name
-- tests with intermittent failure rate >= **2%** are flagged
-- weekly deflake triage required while flagged
+### 4.4 Anti-flake policy
 
-Common causes banned by policy:
-- wall-clock sleeps in tests
-- shared mutable global state across tests
-- network calls outside harness mocks
-- order-dependent assertions without stable sort
+- Required lanes cannot use blind retries to convert fail->pass.
+- Exactly one diagnostic rerun is allowed for failure classification only; initial failure is still recorded.
+- Quarantine entries must include `test_id`, `issue`, `owner`, `expiresAt`, `mitigation_plan`.
+- Quarantine max age: 14 days. Expired quarantine fails CI.
 
----
+Flake-rate bands by touched package (rolling 14-day window):
+- metric: `flake_rate = flaky_failures / total_test_executions`
+- <2%: monitor
+- 2–5%: owner + issue required
+- >5%: fail unless valid quarantine exists
 
-## 6) Rollout plan (META-1)
+Disallowed patterns:
+- hard sleeps instead of controlled timers
+- shared mutable global state between tests
+- order-dependent assertions without deterministic ordering
+- live network in deterministic suites
 
-1. Bootstrap `packages/test-harness` with runtime + fixture + mock modules.
-2. Migrate one canary package per profile (app, UI, domain).
-3. Enable ratio/coverage/anti-flake checks in warning mode for one sprint.
-4. Flip gates to blocking after baseline is green.
-5. Track fixture churn + flake rate in weekly quality review.
+### 4.5 Machine-readable quality artifact
 
----
+Every CI run must emit an artifact containing:
+- package name + `testProfile`
+- per-layer test counts and allocation drift
+- coverage values + threshold decision
+- determinism check results
+- flake band + quarantine counts
+- gate-by-gate pass/fail reasons
 
-## 7) Acceptance mapping for T633
+Missing or malformed artifact fails CI.
 
-This strategy delivers:
+## 5) Rollout plan
 
-- **Test pyramid allocation by package type**: explicit unit/component/contract-integration mock targets by profile.
-- **Deterministic fixture approach**: versioned canonical fixtures + strict clock/seed/network determinism.
-- **CI gate thresholds + anti-flake policy**: blocking lanes, coverage/runtime thresholds, quarantine/deflake governance.
+1. Scaffold `packages/test-harness` with the five modules.
+2. Migrate one representative package from each profile (`app`, `ui`, `domain`).
+3. Run allocation, determinism, and flake gates in warning mode for one sprint.
+4. Promote gates to blocking mode once baseline stabilizes.
+5. Run weekly fixture health + flake trend triage from emitted artifacts.
+
+## 6) Acceptance mapping
+
+- Test pyramid allocation by package type: Section 2
+- Deterministic fixture approach: Section 3
+- CI gate thresholds and anti-flake policy: Section 4
