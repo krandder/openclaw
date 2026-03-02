@@ -32,7 +32,8 @@ systemd_user_services:
   - name: claude-proxy.service
     expected: enabled
   - name: whatsapp-personal-listener.service
-    expected: enabled
+    expected: dead
+    note: "Script wa_personal.mjs deleted; crash-looping 4k+ times"
     repo_unit: infra/host/systemd/whatsapp-personal-listener.service
 
   # --- Timer-triggered oneshots (static units) ---
