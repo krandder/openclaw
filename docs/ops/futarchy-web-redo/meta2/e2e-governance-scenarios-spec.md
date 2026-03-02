@@ -1,282 +1,292 @@
 # WEBREDO-M2-18 — E2E Governance Scenario Suite Spec (Create -> Evaluate -> Resolve)
 
-Date: 2026-02-26  
+Date: 2026-03-02  
 Task: T656  
 Parent: T597 (META-2)
 
 ## Objective
 
-Define the end-to-end scenario suite for Townhall governance lifecycle from proposal creation through evaluation and resolution, covering both happy-path and failure-path behavior with deterministic fixtures and explicit launch-gate criteria.
+Define a deterministic, release-gating end-to-end suite for the Townhall governance lifecycle covering:
+
+- proposal creation,
+- evaluation/oracle progression,
+- final resolution and reconciliation,
+- and failure-mode handling across all lifecycle-critical branches.
+
+This suite is the authoritative launch gate for lifecycle correctness in META-2.
 
 ---
 
 ## 1) Scope
 
-Lifecycle under test:
+In scope:
 
-1. Proposal creation and draft persistence
-2. Snapshot linking and verification
-3. Voting window and tally progression
-4. Oracle/evaluation pipeline progression (TWAP + execution)
-5. Resolution publication and participant reconciliation
-6. Dispute/retry/escalation branches
+1. Create flow: draft -> validate -> publish
+2. Verification flow: snapshot link + role/permission checks
+3. Active evaluation: voting/tally, oracle pipeline, tx submission tracking
+4. Resolution flow: outcome publication, evidence integrity, reconciliation
+5. Failure and recovery flows: retry/rebind/dispute/degraded dependencies
 
-Surfaces under coverage:
-- townhall create flow
-- proposal detail lifecycle timeline
-- bond/bid placement and reconciliation
-- oracle/evaluation status panel
-- positions/exposure panel
+Primary surfaces under assertion:
+
+- Proposal creation wizard (`T640`)
+- Draft/publish role flow (`T641`)
+- Snapshot verification (`T642`)
+- Proposal lifecycle detail timeline (`T644`)
+- Evaluation/oracle status panel (`T646`, `T647`)
+- Resolution outcomes + audit trail (`T648`)
+- Positions/exposure + bond/bid traces (`T645`, `T649`)
+- Admin controls retry/rebind (`T651`)
+
+Out of scope:
+
+- purely exploratory/manual ad-hoc QA,
+- non-deterministic external dependency testing in CI blocking lane.
 
 ---
 
 ## 2) Deterministic fixture framework
 
-## 2.1 Fixture sets
+Fixture root: `fixtures/governance/v1/`  
+All fixture packs are immutable and versioned. Any behavior change requires `v2+`.
 
-Fixture packs must be versioned (`fixtures/governance/vN`) and immutable.
+### 2.1 Required fixture packs
 
-Required packs:
-- `baseline_happy_path`
-- `snapshot_mismatch`
-- `evaluation_delay`
-- `execution_revert`
-- `reconciliation_lag`
-- `dispute_flow`
-- `mobile_path`
+- `F-HAPPY-01` — baseline create -> evaluate -> resolve success path
+- `F-HAPPY-02` — market-linked + bond/bid success path
+- `F-HAPPY-03` — Safe wallet confirmation variant
+- `F-FAIL-01` — create validation failures
+- `F-FAIL-02` — snapshot mismatch and stale data branches
+- `F-FAIL-03` — oracle/evaluation degradation and blocked resolution
+- `F-FAIL-04` — tx confirmation timeout + resume
+- `F-FAIL-05` — reconciliation mismatch
+- `F-FAIL-06` — dispute lifecycle
+- `F-FAIL-07` — retry/rebind chain
 
-## 2.2 Fixture components
+### 2.2 Fixture contents (per pack)
 
-Each pack includes:
-- proposal payload and governance metadata
-- snapshot API responses (valid/stale/mismatch variants)
-- oracle/TWAP stage streams with timestamps
-- tx lifecycle artifacts (`txHash`, `safeTxHash`, receipts, replacement/reorg variants)
-- indexer/subgraph lag profiles
-- expected canonical UI states at each checkpoint
+Each pack MUST include:
 
-## 2.3 Determinism controls
+- proposal payload(s) + role metadata,
+- deterministic snapshot responses (valid/mismatch/stale variants as needed),
+- oracle stage stream (TWAP coverage, stage transitions, timestamps),
+- tx artifacts (`txHash`, `safeTxHash`, receipt states, replacement/reorg markers),
+- indexer lag/reconciliation snapshots,
+- expected lifecycle checkpoints with canonical state labels,
+- expected telemetry sequence for lifecycle events,
+- expected audit/evidence entries.
 
-- fixed test clock
-- fixed random seed
-- fixed network response ordering
-- no external live API dependency for blocking E2E suite
+### 2.3 Determinism controls
 
----
+Blocking E2E lane requires all of:
 
-## 3) Scenario matrix (happy + failure)
+- fixed wall clock + monotonic test clock,
+- fixed RNG seed,
+- deterministic API response ordering,
+- deterministic wallet identities/signatures,
+- no live mutable dependency in `ci-mock` gate.
 
-## 3.1 Happy-path scenarios
-
-### HP-01 Create -> verify -> vote -> evaluate -> resolve
-
-Given:
-- valid proposal inputs
-- snapshot link verification passes
-- vote window and tally complete
-- oracle pipeline healthy
-- execution succeeds and reconciliation catches up
-
-Expected:
-- lifecycle timeline reaches `closed_success`
-- evidence panel complete for key transitions
-- reconciliation ends in `reconcile_ok`
-
-### HP-02 Create with market-linked proposal + bond bid path
-
-Given:
-- proposal links to market
-- simulation passes with low risk
-- bid submitted/confirmed/reconciled
-
-Expected:
-- risk panel shown before submit
-- tx lifecycle transitions complete without mismatch
-- positions panel reflects updated exposure and PnL
-
-### HP-03 Safe wallet variant
-
-Given:
-- safe connector path
-- safe pending execution before onchain confirm
-
-Expected:
-- `safe_pending_execution` state appears
-- final onchain confirmation and reconciliation succeed
+If any deterministic precondition fails, suite result is `FAIL_CLOSED`.
 
 ---
 
-## 3.2 Failure-path scenarios
+## 3) Scenario matrix (happy path + failure path)
 
-### FP-01 Proposal validation failure
+### 3.1 Happy-path scenarios
 
-Given invalid required fields
-Expected:
-- step-level validation errors displayed
-- submit blocked
-- draft remains recoverable
+- **HP-01 — Canonical lifecycle success**
+  - Fixture: `F-HAPPY-01`
+  - Flow: create -> publish -> verify snapshot -> evaluate -> resolve -> reconcile
+  - Expected outcome:
+    - terminal lifecycle state = `closed_success`
+    - all mandatory intermediate states present in order
+    - reconciliation = `reconcile_ok`
 
-### FP-02 Snapshot link mismatch
+- **HP-02 — Market-linked proposal + bond/bid success**
+  - Fixture: `F-HAPPY-02`
+  - Flow: create linked proposal -> simulation -> bid submit -> evaluate -> resolve
+  - Expected outcome:
+    - risk/simulation checkpoint required before submit
+    - bond/bid tx state monotonic (`intent -> pending -> confirmed`)
+    - positions/exposure reflects final deltas exactly
 
-Given snapshot content hash/title mismatch
-Expected:
-- verification state `verified_mismatch`
-- escalation CTA visible
-- dependent finalization actions guarded
+- **HP-03 — Safe wallet variant success**
+  - Fixture: `F-HAPPY-03`
+  - Flow: create/publish -> Safe sign -> `safe_pending_execution` -> confirm -> resolve
+  - Expected outcome:
+    - Safe-specific intermediate state present
+    - no duplicate execution side effects
+    - final state `closed_success`
 
-### FP-03 Snapshot stale/unavailable
+### 3.2 Failure-path scenarios
 
-Given snapshot API timeout/staleness beyond threshold
-Expected:
-- `stale_critical` or `verification_failed`
-- fallback uses last-known verification with degraded label
-- retry scheduling visible
+- **FP-01 — Create validation failure**
+  - Fixture: `F-FAIL-01`
+  - Expected outcome:
+    - per-field errors surfaced
+    - submit blocked
+    - draft recoverable with no data loss
 
-### FP-04 Evaluation pipeline degraded
+- **FP-02 — Snapshot mismatch / stale verification**
+  - Fixture: `F-FAIL-02`
+  - Expected outcome:
+    - mismatch branch: `verified_mismatch` + escalation CTA
+    - stale branch: `verification_failed` or `stale_critical`
+    - finalization guarded while verification unresolved
 
-Given TWAP coverage below critical threshold
-Expected:
-- oracle panel status `critical`
-- escalation hints and incident link visible
-- resolution stage blocked/guarded per policy
+- **FP-03 — Oracle/evaluation degraded (critical)**
+  - Fixture: `F-FAIL-03`
+  - Expected outcome:
+    - panel state `critical`
+    - blocking guard prevents invalid resolution
+    - incident/escalation affordance visible
 
-### FP-05 Submit confirmation timeout then resume
+- **FP-04 — Tx confirmation timeout then resume**
+  - Fixture: `F-FAIL-04`
+  - Expected outcome:
+    - persisted `pending_confirmation`
+    - reload/session resume restores in-flight tracking
+    - eventual deterministic terminal state
 
-Given tx submitted but confirmation delayed
-Expected:
-- `pending_confirmation` state persisted
-- resume tracking on reload
-- eventual confirm transitions to reconcile states
+- **FP-05 — Reconciliation mismatch**
+  - Fixture: `F-FAIL-05`
+  - Expected outcome:
+    - terminal branch `reconcile_mismatch`
+    - mismatch evidence available and attributable
+    - retry/escalation actions present
 
-### FP-06 Reconciliation mismatch
+- **FP-06 — Dispute lifecycle**
+  - Fixture: `F-FAIL-06`
+  - Expected outcome:
+    - state transition into `contested`
+    - dispute sub-track events append-only and ordered
+    - finalization only after `dispute_resolved`
 
-Given onchain confirmation but conflicting indexer values
-Expected:
-- `reconcile_mismatch` state
-- mismatch evidence surfaced
-- retry or operator escalation path available
-
-### FP-07 Dispute lifecycle
-
-Given contested resolution after initial outcome
-Expected:
-- timeline enters `contested`
-- dispute sub-track events visible
-- final state only after `dispute_resolved`
-
-### FP-08 Rebind and retry chain
-
-Given link rebind and execution retry events
-Expected:
-- append-only timeline with compensating events
-- prior references preserved
-- final state computed from latest valid branch
-
-### FP-09 Mobile hardening critical path
-
-Given small-screen profile
-Expected:
-- no blocked actions due to keyboard occlusion
-- touch targets compliant
-- create/vote critical actions complete within defined usability constraints
+- **FP-07 — Retry/rebind branch integrity**
+  - Fixture: `F-FAIL-07`
+  - Expected outcome:
+    - timeline remains append-only through retries/rebinds
+    - superseded branch references preserved
+    - latest valid branch determines terminal state
 
 ---
 
-## 4) Expected outcomes contract
+## 4) Expected outcomes contract (deterministic assertions)
 
-Each scenario must define:
-- final lifecycle state
-- required intermediate states
-- required UI indicators/badges
-- expected telemetry events sequence
-- expected audit/evidence records
-- allowed deviations (if any)
+For each `scenarioId`, suite MUST declare and verify:
 
-Outcome classification:
-- `pass`: all required checkpoints met
-- `soft-fail`: non-critical UI/latency miss but core integrity preserved
-- `fail`: lifecycle integrity, safety guards, or critical UX expectations violated
+1. **Terminal state**
+   - exact terminal lifecycle state label
+2. **Required intermediate states**
+   - ordered, no forbidden skips for that scenario class
+3. **UI state contract**
+   - required badges/warnings/guards visible when applicable
+4. **Telemetry contract**
+   - required event sequence + no forbidden events
+5. **Evidence/audit contract**
+   - mandatory timeline evidence records present and timestamp-ordered
+6. **Data reconciliation contract**
+   - view-model values match fixture truth (proposal status, bid outcomes, exposure deltas)
+
+Classification:
+
+- `PASS`: all required assertions satisfied
+- `SOFT_FAIL`: non-critical presentation/perf miss; lifecycle integrity intact
+- `FAIL`: lifecycle integrity, safety guard, audit integrity, or deterministic contract broken
+
+Blocking gate ignores `SOFT_FAIL` only for explicitly non-blocking lanes. In blocking lanes, `SOFT_FAIL` is treated as fail until waived.
 
 ---
 
 ## 5) Launch-gate pass/fail criteria
 
-## 5.1 Blocking criteria (must pass)
+### 5.1 Mandatory pass set (release-blocking)
 
-All must be true:
-- 100% pass for happy-path scenarios HP-01..HP-03
-- 100% pass for critical failure scenarios FP-02, FP-04, FP-06, FP-07
-- no scenario ends in unknown/unclassified lifecycle state
-- no unaudited state transition in timeline/evidence flows
+Must pass at 100% in blocking lanes:
 
-## 5.2 Quantitative reliability gates
+- HP-01, HP-02, HP-03
+- FP-02, FP-03, FP-05, FP-06, FP-07
 
-Across repeated runs (e.g., 20 deterministic repeats per suite profile):
-- critical-path flake rate: 0%
-- non-critical flake rate: <=0.5%
-- tx confirm+reconcile success in happy path: >=99%
-- snapshot verification false-positive mismatch rate: <=1%
+FP-01 and FP-04 are required in main/nightly gates and may be non-blocking only for narrow PR smoke lanes.
 
-## 5.3 Performance/usability gates
+### 5.2 Deterministic reliability thresholds
 
-- p95 create->submit path within agreed budget
-- p95 vote/bid submit initiation within agreed budget
-- mobile scenario FP-09 must pass keyboard/touch constraints and no horizontal-scroll violations on critical screens
+Across repeated deterministic runs (`N=20` default in main gate):
 
-## 5.4 Security/privacy gates
+- critical scenario flake rate: `0%`
+- overall flake rate: `<= 0.5%`
+- no scenario may oscillate between terminal states under identical seed/fixture
 
-- no secret/PII leakage in telemetry fixtures
-- no privileged data shown in non-privileged scenario variants
+Any deterministic inconsistency is immediate `NO_GO`.
 
----
+### 5.3 Integrity and safety thresholds
 
-## 6) Execution matrix
+Launch is `NO_GO` if any of:
 
-Environment tiers:
-- `ci-mock` (blocking): deterministic fixtures only
-- `staging-canary` (blocking before prod): deterministic + controlled live dependencies
-- `pre-release soak` (release gate): extended run for reliability/drift
+- unknown/unclassified lifecycle state emitted,
+- unaudited transition in timeline,
+- guardrail bypass permits blocked action,
+- mismatch between displayed terminal state and canonical fixture truth,
+- privileged/admin-only controls rendered in non-privileged context.
 
-Browser/device coverage minimum:
-- desktop Chromium + Firefox
-- mobile Safari/Chrome profiles (emulated + at least one real-device lane)
+### 5.4 Performance envelope (non-functional gate)
 
-Wallet variants:
-- EOA
-- Safe
-- WalletConnect path for sign/submit coverage
+In blocking pre-release lane:
 
----
+- p95 create->publish path within agreed budget,
+- p95 action submit start (vote/bid) within agreed budget,
+- no critical flow broken by mobile keyboard occlusion/touch target regressions.
 
-## 7) Failure triage and escalation policy
+### 5.5 Gate decision output
 
-On scenario failure:
-1. classify failure domain (`validation`, `snapshot`, `pipeline`, `tx`, `reconcile`, `ui-mobile`, `privacy`)
-2. attach trace/evidence bundle
-3. auto-open incident/task if blocking scenario failed
-4. block promotion until blocking criteria restored
+Every suite run emits deterministic decision artifact:
 
-Re-run policy:
-- one automatic rerun allowed for infrastructure-transient detection
-- persistent failure after rerun is hard fail
+- `gateDecision`: `GO` | `NO_GO`
+- failed criteria IDs
+- failing scenarios
+- replay metadata (`fixtureVersion`, `seed`, `clockEpoch`, `walletProfile`)
+
+No manual promotion is allowed when `gateDecision=NO_GO` unless explicit waiver record exists.
 
 ---
 
-## 8) Reporting outputs
+## 6) Execution lanes
 
-Suite run must output:
-- scenario-by-scenario pass/fail table
-- checkpoint diff for failures
-- telemetry event sequence validation summary
-- timeline/evidence integrity validation summary
-- launch-gate decision (`go`/`no-go`) with failed criteria list
+- **Lane A: `ci-mock` (PR/main blocking)**
+  - deterministic fixtures only
+  - no external dependency calls
+
+- **Lane B: `staging-canary` (pre-prod blocking)**
+  - deterministic fixtures + controlled live adapters
+  - confirms integration wiring without loosening assertions
+
+- **Lane C: `soak` (nightly/release readiness)**
+  - repeated deterministic runs for drift/flake detection
+
+Minimum coverage matrix:
+
+- Browsers: Chromium + Firefox
+- Mobile profiles: Safari/Chrome emulation + at least one real-device lane
+- Wallets: EOA + Safe (+ WalletConnect path when enabled)
 
 ---
 
-## 9) Acceptance mapping
+## 7) Failure triage protocol
+
+On failure:
+
+1. classify domain: `create`, `verify`, `oracle`, `tx`, `reconcile`, `dispute`, `ui-mobile`, `authz`, `perf`
+2. attach traces/screenshots/timeline diff + replay metadata
+3. open/attach blocking incident for any release-gate failure
+4. allow at most one rerun for infra-transient classification
+5. if rerun disagrees under same deterministic inputs, classify as flake and fail gate
+
+---
+
+## 8) Acceptance mapping (T656)
 
 This spec satisfies T656 acceptance by defining:
 
-- **Happy-path and failure-path scenario matrix**: explicit HP/FP cases across create->evaluate->resolve lifecycle.
-- **Deterministic fixtures + expected outcomes**: versioned immutable fixture packs, deterministic controls, and required outcome contracts.
-- **Launch-gate pass/fail criteria**: blocking scenario requirements, reliability/performance/privacy gates, and promotion-block policy.
+- **Happy-path and failure-path scenario matrix**: explicit HP/FP suite with create->evaluate->resolve lifecycle and failure-mode branches.
+- **Deterministic fixtures + expected outcomes**: immutable fixture packs, deterministic controls, and per-scenario outcome contracts.
+- **Launch-gate pass/fail criteria**: mandatory pass set, quantitative reliability thresholds, integrity fail-closed rules, and explicit GO/NO_GO decision artifact.
