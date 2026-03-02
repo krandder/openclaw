@@ -1,251 +1,220 @@
-# T671 — Markets IA Spec (Lean List/Detail/Positions)
+# WEBREDO-M4-01 — Lean IA Spec for Markets / Detail / Positions
 
-Date: 2026-02-26 UTC  
-Parent: T599 (META-4)  
-Source: `/tmp/futarchy-web-redo-epic-meta-tasks.md`
+Date: 2026-03-02 UTC  
+Task: T671  
+Parent: T599 (META-4)
 
 ## Objective
-Define a lean information architecture for `markets.futarchy.ai` focused on speed-to-trade across:
-- market list
-- market detail
-- positions view
 
-This spec covers route/state behavior for anonymous and connected users, navigation hierarchy, and explicit links to risk/status surfaces.
+Define a lean information architecture for `markets.futarchy.ai` that minimizes time from intent -> trade while preserving mandatory risk and system-status visibility.
 
----
-
-## 1) IA principles (speed-to-trade)
-
-1. **One decision per screen**: each primary surface should have a single dominant action.
-2. **Fast scan -> fast open**: list optimized for sorting/filtering and immediate entry to detail.
-3. **Trade path always visible**: buy/sell action visible on detail for connected users.
-4. **Risk context never hidden**: risk/status links present in list row and detail header.
-5. **Positions continuity**: users can jump from any market to their related position state in one click.
+Primary surfaces:
+- Market list
+- Market detail
+- Positions (portfolio)
 
 ---
 
-## 2) Route map and access state model
+## 1) IA principles (speed-to-trade first)
 
-## 2.1 Canonical routes
+1. **Markets is the home screen**: every user lands in a scan-first list.
+2. **Single dominant CTA per surface**:
+   - list: open/trade market
+   - detail: place/adjust trade
+   - positions: manage existing exposure
+3. **No hidden trust signals**: risk + status are always visible and one click away.
+4. **Context continuity**: switching between list/detail/positions preserves market context and return path.
+5. **Anonymous users can learn before connecting**: full read-only discovery with clear connect gates only where stateful actions begin.
 
-- `/markets` — market list (default landing)
-- `/markets/:marketId` — market detail
-- `/positions` — user positions portfolio
-- `/positions/:positionId` — position detail (optional deep link)
+---
 
-Cross-surface linked routes (explicit):
-- `/risk/:marketId` (or risk module anchor on detail)
-- `/status/:marketId` (or status module anchor on detail)
+## 2) Canonical route map
 
-## 2.2 Anonymous user state map
+### 2.1 Core routes
+
+- `/markets` — default entry; searchable/sortable list of markets
+- `/markets/:marketId` — market detail + trade panel + risk/status modules
+- `/positions` — connected-user portfolio
+- `/positions/:positionId` — connected-user position drilldown
+
+### 2.2 In-page anchors / explicit risk-status surfaces
+
+- `/markets/:marketId#risk`
+- `/markets/:marketId#status`
+
+Optional dedicated pages remain compatible (if later introduced):
+- `/markets/:marketId/risk`
+- `/markets/:marketId/status`
+
+---
+
+## 3) State model by user type
+
+### 3.1 Anonymous user
 
 Allowed:
-- view `/markets`
-- view `/markets/:marketId`
-- view read-only risk/status summaries
+- browse `/markets`
+- open `/markets/:marketId`
+- read all informational sections including risk and status
 
-Restricted:
-- cannot execute trade actions
-- cannot access `/positions` personal portfolio
+Blocked/gated:
+- submit orders/trades
+- open `/positions` and `/positions/:positionId`
 
-Anonymous CTAs:
-- `Connect wallet/account`
-- `View risk details`
-- `View market status`
+Connect transition contract:
+- Trigger: click on gated action (`Trade`, `Adjust`, `View positions`)
+- Flow: connect prompt/modal -> success -> return to exact prior route + scroll/anchor context
+- Failure/cancel: remain on current route with no state loss
 
-State transitions:
-- anonymous -> connect prompt -> connected -> returns to prior route/context
-
-## 2.3 Connected user state map
+### 3.2 Connected user
 
 Allowed:
-- full access to `/markets`, `/markets/:marketId`, `/positions`, `/positions/:positionId`
-- trade actions on market detail
-- watchlist/favorite actions (if enabled)
+- full use of `/markets`, `/markets/:marketId`, `/positions`, `/positions/:positionId`
+- place/adjust/close exposure from market detail
+- jump from detail to market-filtered positions view
 
-Connected quick transitions:
-- list row -> market detail -> trade panel (primary)
-- detail -> positions (filtered by current market)
-- positions row -> market detail (same market context)
-
----
-
-## 3) Navigation hierarchy (lean)
-
-Global nav (top-level):
-1. **Markets** (default)
-2. **Positions** (connected-only meaningful)
-3. **Risk/Status** (direct utility access or dropdown)
-
-Secondary nav inside market detail:
-- `Overview` (default)
-- `Order/Trade` (connected users)
-- `Risk`
-- `Status`
-- `History`
-
-Hierarchy optimization for speed-to-trade:
-- first paint prioritizes list and best-bid/ask probability summary
-- detail opens with trade card in viewport for connected users
-- mobile keeps sticky primary trade action button
+Required quick paths:
+- `/markets` -> `/markets/:marketId` (row click or Trade CTA)
+- `/markets/:marketId` -> `/positions?marketId=:marketId`
+- `/positions` row -> `/markets/:marketId`
 
 ---
 
-## 4) Market list IA
+## 4) Navigation hierarchy
 
-## 4.1 Required list regions
+### 4.1 Global top nav
 
-1. Search + filter bar
-2. Sort controls
-3. Market table/cards
-4. Risk/status chips in each row
+1. **Markets** (default, always visible)
+2. **Positions** (always visible; opens connect gate for anonymous)
 
-## 4.2 Required row fields
+### 4.2 Utility nav (persistent)
 
-- market title
-- state (`open|paused|settled|closed`)
-- key price/probability snapshot
-- volume/liquidity summary
-- time-to-resolution
-- risk chip (severity)
-- status chip (data/ops health)
-- primary action:
+- `Risk & Disclosures`
+- `System Status`
+
+These utility links must be reachable from header/footer on all three primary surfaces.
+
+### 4.3 Market-detail local nav (sticky tabs or section links)
+
+- Overview
+- Trade
+- Risk
+- Status
+- Activity/History
+
+Rules:
+- Default anchor on entry is `Overview`, but for connected users the Trade module must be in first viewport on standard desktop breakpoints.
+- On mobile, persistent bottom CTA (`Trade`) scrolls to Trade section.
+
+---
+
+## 5) Screen-level IA
+
+### 5.1 Market list (`/markets`)
+
+Must include:
+- search + filters + sort
+- row/card essentials (title, state, probability/price, liquidity/volume, resolution timing)
+- row-level risk and status chips
+- primary row action:
   - anonymous: `View market`
   - connected: `Trade`
 
-## 4.3 List state handling
+Risk/status linkage requirement per row:
+- risk chip -> `/markets/:marketId#risk`
+- status chip -> `/markets/:marketId#status`
 
-- loading skeleton
-- empty state (with filter reset)
-- error state (retry + status link)
-- stale-data state (banner + per-row freshness chip)
+### 5.2 Market detail (`/markets/:marketId`)
 
----
+Must include above the fold:
+- market identity + state
+- key quote/probability summary
+- risk chip + status chip
+- trade module (interactive if connected, disabled/teaser if anonymous)
 
-## 5) Market detail IA
+Must include in body:
+- outcome context and market mechanics
+- Risk section (disclosures, constraints, notable hazards)
+- Status section (data freshness, dependency health, incidents/degraded mode)
+- activity/history
 
-## 5.1 Required detail regions
+Quick links:
+- `View my position` -> `/positions?marketId=:marketId` (connected)
+- `Connect to trade` (anonymous, from trade module)
 
-1. Header: title, state, key metrics, risk/status chips
-2. Trade panel (primary interaction for connected users)
-3. Outcome/price context block
-4. Risk disclosure panel
-5. Market status/health panel
-6. Related links: governance discussion, settlement docs
+### 5.3 Positions (`/positions` and `/positions/:positionId`)
 
-## 5.2 Anonymous behavior
-
-- trade controls visible but disabled with connect CTA
-- all informational modules accessible
-
-## 5.3 Connected behavior
-
-- trade controls enabled (subject to permission/risk checks)
-- quick link: `View my position in this market`
-- post-trade CTA: `Go to Positions`
-
----
-
-## 6) Positions IA
-
-## 6.1 Positions list (`/positions`)
-
-Required fields:
-- market title/link
+`/positions` list essentials:
+- market title (linked)
 - side/outcome
-- size
-- entry value
-- current value / unrealized PnL
-- status (`active|closed|settled`)
-- risk/status chip inherited from market
+- size/exposure
+- entry value and current value
+- unrealized/realized PnL
+- per-row risk/status chips linking back to market anchors
 
 Actions:
-- `Open market`
-- `Adjust position` (route to market detail trade panel)
+- `Open market` -> `/markets/:marketId`
+- `Adjust` -> `/markets/:marketId#trade`
 
-## 6.2 Position detail (`/positions/:positionId`)
-
-Includes:
-- lifecycle timeline (opened/adjusted/closed/settled)
+`/positions/:positionId` essentials:
+- position lifecycle timeline
 - transaction references
-- current risk/status context link to market surfaces
+- current market status + risk links
 
 ---
 
-## 7) Risk and status surface linkage (explicit)
-
-Required links from each core surface:
-
-From `/markets` row:
-- risk quick link -> `/markets/:marketId#risk`
-- status quick link -> `/markets/:marketId#status`
-
-From `/markets/:marketId`:
-- risk module -> disclosure source + latest risk level
-- status module -> data freshness + dependency health + incident reference (if any)
-
-From `/positions`:
-- each position includes market risk/status chip linking back to market detail anchors
-
-Link behavior requirements:
-- preserve return path (back to prior list/filter state)
-- preserve selected market context
-
----
-
-## 8) Route/state UX matrix (anonymous vs connected)
+## 6) Route/state UX matrix
 
 - `/markets`
-  - anonymous: browse, filter, open detail
-  - connected: browse, filter, one-click trade entry
+  - anonymous: discover + filter + open market detail
+  - connected: discover + filter + open detail with immediate trade path
 
 - `/markets/:marketId`
-  - anonymous: read-only with connect CTA
-  - connected: interactive trade + quick jump to positions
+  - anonymous: full read, gated trade controls, connect CTA
+  - connected: full read + active trade controls + jump to filtered positions
 
 - `/positions`
-  - anonymous: gated with connect/auth prompt
-  - connected: portfolio overview
+  - anonymous: connect gate with return-to support
+  - connected: portfolio overview and management actions
 
 - `/positions/:positionId`
-  - anonymous: gated
-  - connected: full position timeline/detail
+  - anonymous: connect gate
+  - connected: full position drilldown
 
 ---
 
-## 9) Performance + speed-to-trade targets
+## 7) Risk and status surfacing requirements (explicit)
 
-- market list first meaningful render p95 <= 1.5s
-- detail open from list click p95 <= 800ms
-- trade panel interactive p95 <= 500ms after detail load (connected)
-- positions page load p95 <= 1.2s
-
-No route should hide risk/status chips due to lazy-load failures; fallback placeholder must show and link to status diagnostics.
-
----
-
-## 10) Analytics and audit checkpoints
-
-Track:
-- list -> detail click-through rate
-- detail -> trade initiation latency
-- detail -> positions jump usage
-- risk/status link open rate
-- anonymous connect CTA conversion from detail
-
-Audit expectations:
-- log when trade action blocked by risk/status conditions
-- include route context and market id in block events
+1. **Always-visible chips** on list rows, detail header, and positions rows.
+2. **Dedicated detail sections** (`#risk`, `#status`) must exist on every market detail.
+3. **Global utility links** to risk and status resources available from every core route.
+4. **Failure-safe behavior**:
+   - if risk/status data fetch fails, show degraded placeholders and keep links available
+   - never silently hide risk/status entry points
 
 ---
 
-## 11) Acceptance mapping (T671)
+## 8) Speed-to-trade constraints
+
+- List meaningful render p95 <= 1.5s
+- List click -> detail interactive shell p95 <= 800ms
+- Detail -> trade module interactive p95 <= 500ms after shell load (connected)
+- Detail -> positions filtered route transition p95 <= 400ms (client-side nav)
+
+Optimization rules:
+- prefetch likely detail routes from visible list rows
+- preserve list query params (`sort`, `filters`, `cursor`) in back navigation
+- avoid modal detours between detail and trade for connected users
+
+---
+
+## 9) Acceptance mapping (T671)
 
 - **Route/state map for anonymous + connected users**
-  - Covered in sections 2 and 8
+  - Sections 2, 3, and 6 define route availability and state transitions by user type.
 
 - **Navigation hierarchy optimized for speed-to-trade**
-  - Covered in sections 1 and 3
+  - Sections 1 and 4 define global/local hierarchy and interaction rules minimizing steps to trade.
 
 - **Explicit links to risk and status surfaces**
-  - Covered in section 7
+  - Sections 2.2, 5, and 7 define mandatory risk/status chips, anchors, and utility links across all core surfaces.
