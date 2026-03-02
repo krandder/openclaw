@@ -1,209 +1,263 @@
-# WEBREDO-M7-08 — API abuse and rate control spec
+# WEBREDO-M7-08 — API Abuse Prevention and Rate Control Spec
 
-Date: 2026-02-28  
+Date: 2026-03-02 UTC  
 Task: T720  
 Parent: T602 (META-7)
 
 ## Objective
 
-Define endpoint-level abuse prevention and rate limiting controls for critical APIs, including quota/burst policy, detection heuristics, and deterministic blocked/limited response and escalation behavior.
+Define enforceable abuse prevention controls for critical APIs, including endpoint-level quotas and burst limits, abuse detection heuristics, and deterministic blocked/limited response plus escalation policy.
 
 ---
 
-## 1) Scope
+## 1) Scope and principles
 
 In scope:
-- endpoint-level quotas and burst limits,
-- abuse detection heuristics and risk scoring,
-- blocked/limited response policy and escalation workflows.
+- request-rate controls (sustained + burst) by endpoint and principal,
+- abuse scoring and mitigation decisions,
+- response contracts for throttled or blocked traffic,
+- escalation and incident handling for sustained abuse.
 
 Out of scope:
-- WAF vendor-specific rule syntax,
-- unrelated authN/authZ model redesign.
+- vendor-specific WAF syntax,
+- auth model redesign,
+- anti-phishing UI controls (covered in M7-04).
+
+Control principles:
+- **Deterministic:** same state + same inputs => same enforcement outcome.
+- **Layered:** quota checks and abuse checks run together.
+- **Auditable:** every enforcement decision produces structured evidence.
+- **Fail-safe:** uncertain/high-risk behavior degrades toward tighter controls, not permissive bypass.
 
 ---
 
-## 2) Endpoint-level quotas and burst limits (required)
+## 2) Enforcement model
 
-### 2.1 Principal dimensions
+## 2.1 Protected principals
 
-Rate controls must apply across explicit principals:
-- IP / CIDR,
-- API key / app id,
-- user/account id (when authenticated),
-- endpoint route + method,
-- tenant/workspace scope (multi-tenant paths).
+Rate and abuse controls must evaluate the following principal keys:
+- source IP (and /24 network grouping),
+- API key / client id,
+- authenticated user id (if present),
+- tenant/workspace id (if present),
+- endpoint route + method.
 
-Controls should support hierarchical precedence (global -> endpoint -> principal override).
+Composite identity format:
+- `principalFingerprint = hash(ip_group, api_key, user_id, tenant_id)`
 
-### 2.2 Quota windows and burst model
+Evaluation order:
+1. allowlist/denylist checks,
+2. quota and burst evaluation,
+3. abuse score evaluation,
+4. action mapping (`ALLOW|LIMIT|BLOCK|CHALLENGE`),
+5. response contract + telemetry emission.
 
-Each protected endpoint must define:
-- sustained quota (requests per minute/hour),
-- burst allowance (short window token bucket/leaky bucket),
-- concurrent request cap,
-- payload-size cap where relevant.
+## 2.2 Endpoint sensitivity classes
 
-Policy values must be explicit, versioned, and environment-partitioned.
+Every endpoint must be assigned one of these classes:
+- **E0 Public Read:** low-cost, read-only metadata.
+- **E1 Authenticated Read:** user context reads, moderate compute.
+- **E2 State Change:** creates/updates/deletes orders, votes, withdrawals.
+- **E3 Privileged/Admin:** ops/internal endpoints, elevated blast radius.
 
-### 2.3 Endpoint policy tiers
+No critical endpoint may remain unclassified.
 
-Recommended tiering:
-- Tier 0 (public read): moderate quota + controlled burst,
-- Tier 1 (state-changing): stricter sustained + lower burst,
-- Tier 2 (sensitive/expensive): strict quota, low concurrency, optional challenge/gating,
-- Tier 3 (admin/internal): allowlisted access + tight quotas.
+## 2.3 Quotas, burst limits, and concurrency caps
 
-### 2.4 Fairness and starvation protection
+Default policy baseline (unless endpoint-specific override is approved):
 
-Policy must prevent noisy-neighbor starvation:
-- per-tenant ceilings in addition to global limits,
-- reserve capacity for privileged/system operations,
-- adaptive throttling before hard block when safe.
+- **E0 Public Read**
+  - per IP: 120 req/min sustained
+  - per IP burst: 40 requests / 10s
+  - concurrent in-flight per IP: 20
+- **E1 Authenticated Read**
+  - per user: 90 req/min
+  - per API key burst: 30 / 10s
+  - concurrent per user: 12
+- **E2 State Change**
+  - per user: 30 req/min
+  - per API key burst: 10 / 10s
+  - concurrent per user: 4
+  - idempotency-key required on write endpoints
+- **E3 Privileged/Admin**
+  - allowlisted identities only
+  - per identity: 12 req/min
+  - burst: 4 / 10s
+  - concurrent per identity: 2
 
-### 2.5 Retry and backoff hints
+Global tenant guardrail:
+- tenant ceiling = 20% of shared cluster request budget in any rolling 60s window.
 
-When limited, API responses must include deterministic hints:
-- `Retry-After`,
-- remaining quota metadata where safe,
-- recommended exponential backoff guidance for clients.
+Emergency mode multiplier (incident toggle):
+- reduce sustained quota to 0.5x and burst to 0.4x for targeted endpoint class or tenant.
 
----
+## 2.4 Windowing and algorithm requirements
 
-## 3) Abuse detection heuristics (required)
-
-### 3.1 Detection signal families
-
-Minimum heuristic signals:
-- request velocity anomalies (sudden spikes),
-- high error/4xx/5xx ratio patterns,
-- endpoint traversal/scanning behavior,
-- repeated token/key rotation from same network fingerprint,
-- abnormal payload entropy/shape anomalies,
-- repeated near-limit behavior across multiple principals.
-
-### 3.2 Correlation and scoring
-
-Abuse scoring must combine signals over sliding windows:
-- weighted risk score per principal and composite identity,
-- decay function for historical behavior,
-- threshold bands for observe/throttle/block actions.
-
-Scoring policy version must be logged with each decision.
-
-### 3.3 Known-benign exception handling
-
-False-positive controls:
-- allowlist for trusted internal services,
-- expected traffic profile exceptions (batch jobs, backfills),
-- temporary suppression tickets with expiry.
-
-No permanent silent bypass without audit trail.
-
-### 3.4 Bot and automation heuristics
-
-For public endpoints, heuristics may include:
-- user-agent consistency checks,
-- request header fingerprint coherence,
-- repeated identical payload signatures,
-- challenge/verification trigger when risk score exceeds threshold.
-
-### 3.5 Drift monitoring
-
-Heuristic quality must be monitored:
-- precision/recall proxy metrics,
-- false-positive incident counts,
-- top heuristic contributors by block/throttle volume,
-- periodic threshold recalibration process.
+- Use token bucket for burst absorption and leaky-bucket/rolling-window for sustained rate.
+- Quota windows: rolling 10s, 60s, and 1h.
+- All limit counters must be maintained in a shared low-latency store (no per-pod isolated counters).
+- Clock skew tolerance: +/-2s maximum.
 
 ---
 
-## 4) Blocked/limited response policy and escalation (required)
+## 3) Abuse detection heuristics
 
-### 4.1 Response classes
+## 3.1 Signal families (minimum)
 
-Define deterministic action classes:
-- `ALLOW` (normal),
-- `LIMIT` (429 throttled),
-- `BLOCK` (403/429 per policy class),
-- `CHALLENGE` (optional step-up verification for eligible surfaces).
+At minimum, abuse scoring must incorporate:
+- velocity anomaly: sudden request acceleration vs baseline,
+- error-shape anomaly: elevated 401/403/404/429 mix indicating probing,
+- endpoint spray: high cardinality endpoint traversal in short windows,
+- credential churn: frequent API key/token rotation from same IP group,
+- payload entropy anomaly: repeated high-entropy or structurally malformed bodies,
+- distributed near-limit behavior: multiple principals staying just under hard limits.
 
-Action must map directly from score + quota state.
+## 3.2 Scoring and thresholds
 
-### 4.2 HTTP/status and payload contract
+Risk score range: `0..100`, with decaying memory over 24h.
 
-Response policy:
-- 429 for quota/burst exhaustion,
-- 403 for hard abuse block policy where appropriate,
-- stable machine-readable error codes (`rate_limited`, `abuse_blocked`, `challenge_required`),
-- correlation id included for support/escalation.
+Action thresholds:
+- `0-39` => `ALLOW`
+- `40-64` => `LIMIT` (tighten active quota by 30%)
+- `65-84` => `BLOCK` (temporary 15-minute block)
+- `85-100` => `BLOCK` + escalation and optional broader network containment
 
-Do not leak sensitive internals in error payloads.
+Threshold crossing must be sticky for 5 minutes (hysteresis) to avoid oscillation.
 
-### 4.3 Escalation thresholds
+## 3.3 False-positive controls
 
-Escalate when:
-- high-severity block volume crosses threshold,
-- coordinated multi-principal abuse pattern detected,
-- protected Tier 2/3 endpoints targeted repeatedly,
-- anomaly persists beyond configured duration.
+- explicit trusted-service allowlists for internal automation,
+- exception profiles for approved batch jobs with expiry timestamp,
+- suppression requires ticket id + owner + expiry; no permanent silent bypass.
 
-Escalations route to on-call + security incident channel.
+## 3.4 Drift and quality monitoring
 
-### 4.4 Automated mitigation ladder
+Track weekly:
+- block-to-appeal ratio,
+- percent of blocked principals later cleared as benign,
+- top contributing heuristic signals by block volume,
+- precision proxy by endpoint class (E0-E3).
 
-Mitigation order (fail-safe):
-1. tighten per-principal throttle,
-2. temporary block window,
-3. wider network/range block if coordinated,
-4. emergency endpoint-level guard mode.
-
-Every step must be reversible and audited.
-
-### 4.5 Recovery and unblock policy
-
-Unblock/recovery requires:
-- cooldown expiration or manual analyst release,
-- verification that abuse signals dropped below threshold,
-- optional progressive restoration (block -> limit -> allow),
-- post-incident review for rule tuning.
+If false-positive proxy > 3% for any class, trigger threshold review.
 
 ---
 
-## 5) Observability and audit requirements
+## 4) Response policy for limited/blocked requests
 
-Emit structured events for:
-- `rate_control.limit_applied`,
-- `rate_control.block_applied`,
-- `abuse_score.threshold_crossed`,
-- `abuse_mitigation.escalated`,
-- `abuse_mitigation.recovered`.
+## 4.1 Action mapping
 
-Required fields:
-- principal dimensions,
-- endpoint/method,
-- quota window and counters,
-- heuristic score + matched signals,
-- action class,
+Possible enforcement actions:
+- `ALLOW`: pass request.
+- `LIMIT`: return HTTP 429 with retry hints.
+- `BLOCK`: return HTTP 403 or 429 per endpoint policy.
+- `CHALLENGE`: for eligible public/auth flows, require proof-of-work/captcha/step-up before retry.
+
+Mapping source:
+- hard quota exhaustion => `LIMIT`
+- abuse score threshold >= 65 => `BLOCK`
+- abuse score 40-64 on challenge-capable endpoint => `CHALLENGE` else `LIMIT`
+
+## 4.2 Error payload contract
+
+All non-allow responses must include:
+- stable machine code: `rate_limited | abuse_blocked | challenge_required`,
+- human-readable message without leaking detection internals,
+- `correlation_id`,
+- `retry_after_seconds` (for `LIMIT` and temporary `BLOCK`),
+- optional `policy_version` for support diagnostics.
+
+Example body:
+```json
+{
+  "error": "rate_limited",
+  "message": "Too many requests. Retry after the indicated delay.",
+  "correlation_id": "rc_01J...",
+  "retry_after_seconds": 18,
+  "policy_version": "m7-abuse-v1"
+}
+```
+
+## 4.3 Client backoff requirements
+
+Client integration guidance (must be documented in SDKs):
+- honor `Retry-After`/`retry_after_seconds`,
+- exponential backoff with jitter (base 1s, cap 60s),
+- stop retries after 5 consecutive `abuse_blocked` responses,
+- include idempotency key for retried writes.
+
+---
+
+## 5) Escalation and incident handling
+
+## 5.1 Escalation triggers
+
+Raise security/ops escalation when any condition is met:
+- >200 `BLOCK` actions in 5 minutes on E2/E3 endpoints,
+- >3 tenants impacted by coordinated endpoint spray pattern,
+- attack persists >15 minutes despite mitigation,
+- privileged endpoint targeting from new autonomous network clusters.
+
+## 5.2 Mitigation ladder
+
+Apply in order, with telemetry at each step:
+1. tighten per-principal quotas,
+2. temporary principal block,
+3. IP range containment (/24) when coordination confidence is high,
+4. endpoint class emergency mode,
+5. manual incident command review for wider controls.
+
+Each step requires:
+- reason code,
+- actor (`system` or operator id),
+- start time and planned expiry.
+
+## 5.3 Recovery and unblock policy
+
+Unblock flow:
+- auto-expire temporary blocks unless renewed,
+- move principal from `BLOCK` -> `LIMIT` for 10-minute probation,
+- return to `ALLOW` only if risk score stays <40 during probation,
+- open post-incident review ticket for recurring patterns.
+
+---
+
+## 6) Observability and audit requirements
+
+Emit structured events:
+- `api.rate.limit_applied`
+- `api.rate.block_applied`
+- `api.abuse.score_threshold_crossed`
+- `api.abuse.escalation_triggered`
+- `api.abuse.recovery_completed`
+
+Minimum event fields:
+- timestamp, endpoint, method,
+- principal dimensions (hashed where required),
+- current counters (10s/60s/1h),
+- risk score and top matched signals,
+- action and reason code,
 - policy version,
-- timestamp + correlation id.
+- correlation/trace id.
+
+Retention:
+- hot logs: 30 days,
+- cold/audit logs: 365 days for incident forensics.
 
 ---
 
-## 6) QA checklist
+## 7) Acceptance mapping (T720)
 
-Must verify:
-- endpoint-level quotas/bursts enforced by declared tiers,
-- heuristics detect synthetic abuse scenarios with bounded false positives,
-- limited/blocked responses follow stable contract,
-- escalation and recovery paths are auditable and repeatable.
+- **Endpoint-level quotas and burst limits:** covered in Sections 2.2-2.4 with endpoint classes, numeric defaults, burst/concurrency caps, and tenant ceilings.
+- **Abuse detection heuristics:** covered in Sections 3.1-3.4 with signal families, risk scoring thresholds, exception handling, and drift monitoring.
+- **Blocked/limited response policy and escalation:** covered in Sections 4 and 5 with action mapping, response contract, mitigation ladder, and recovery/unblock rules.
 
 ---
 
-## 7) Acceptance mapping
+## 8) Implementation checklist
 
-This spec satisfies T720 acceptance by defining:
-
-- **Endpoint-level quotas and burst limits**: principal dimensions, quota windows, burst/concurrency controls, endpoint tiering, and retry/backoff signaling.
-- **Abuse detection heuristics**: signal families, correlated scoring model, exception handling, bot heuristics, and drift monitoring.
-- **Blocked/limited response policy and escalation**: deterministic action classes, status/payload contracts, escalation thresholds, mitigation ladder, and recovery policy.
+- [ ] Classify all critical endpoints into E0-E3.
+- [ ] Configure quota + burst + concurrency policies in shared rate-control store.
+- [ ] Implement score computation and threshold action mapping.
+- [ ] Return standardized error payloads on `LIMIT/BLOCK/CHALLENGE`.
+- [ ] Wire event telemetry and escalation trigger rules.
+- [ ] Run load/abuse simulations and tune thresholds before production enablement.
