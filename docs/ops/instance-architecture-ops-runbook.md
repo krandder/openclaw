@@ -126,7 +126,59 @@ Success criteria:
 - `openclaw status` returns healthy runtime.
 - Dashboard health endpoint responds.
 
-## 7) Troubleshooting quick map
+## 7) SSH access recovery (e.g. banner timeout / SSH port stall)
+
+When SSH fails with `Connection timed out during banner exchange`, use this sequence first.
+
+```bash
+# If SSH still works from any access path:
+systemctl --user status colony-watchdog.service --no-pager
+tail -n 120 /home/ubuntu/.openclaw/workspace/logs/watchdog.log | sed -n '1,200p'
+```
+
+If SSH remains unreachable, use EC2 console / SSM access:
+
+```bash
+sudo systemctl status ssh sshd --no-pager --full
+sudo ss -ltnp | grep -E ':(22|ssh)'
+sudo ps -ef | grep -E ' [s]sh[d]?'
+sudo journalctl -u ssh -n 200 --no-pager --output=short-iso
+sudo journalctl -u sshd -n 200 --no-pager --output=short-iso
+```
+
+Collect a triage artifact before/after any manual action:
+
+```bash
+bash /home/ubuntu/.openclaw/workspace/scripts/ssh_incident_snapshot.sh ssh-banner-timeout
+```
+
+Artifacts are written to:
+
+`~/.openclaw/workspace/data/ssh-incidents/*.log`
+
+Then restart SSH and re-check:
+
+```bash
+sudo systemctl restart ssh || sudo systemctl restart sshd
+```
+
+For repeated, stuck SSH incidents from AWS-side access, use this deterministic helper:
+
+```bash
+bash /home/ubuntu/.openclaw/workspace/scripts/aws_ssh_recover.sh \
+  --ip 56.125.38.221 \
+  --action stop-start \
+  --region sa-east-1 \
+  --verify-ssh-host 56.125.38.221
+```
+
+The helper writes a deterministic artifact to:
+
+`~/.openclaw/workspace/data/ssh-incidents/aws-ssh-recover-<timestamp>.log`
+
+After recovery, rerun section 6 and confirm dashboard + gateway checks are clean.
+
+## 8) Troubleshooting quick map
 
 - Gateway down:
   - `journalctl --user -u openclaw-gateway.service -n 200 --no-pager`
