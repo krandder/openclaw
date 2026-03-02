@@ -1,269 +1,233 @@
 # T681 — Chain/RPC Failover and Retry Strategy (Conservative)
 
-Date: 2026-02-26 UTC  
+Date: 2026-03-02 UTC  
 Parent: T599 (META-4)
 
-## Objective
-Define a robust, conservative chain/RPC access policy for `markets.futarchy.ai` with:
-- provider priority and fallback matrix
-- bounded retry/backoff behavior
-- clear user-visible degradation states and escalation rules
+## 1) Objective
+
+Define a conservative, deterministic chain/RPC resiliency policy for `markets.futarchy.ai` that guarantees:
+- explicit provider priority and fallback behavior,
+- strictly bounded retry/backoff,
+- clear user-visible degradation and escalation states.
+
+This spec applies to all EVM RPC access used by market reads, quote/preflight flows, and transaction broadcast.
 
 ---
 
-## 1) Design principles
+## 2) Design principles
 
-1. **Correctness over freshness** — avoid serving potentially inconsistent chain state.
-2. **Bounded retries** — never loop indefinitely; fail fast to controlled degraded modes.
-3. **Deterministic provider routing** — explicit primary/fallback ordering, no random hopping.
-4. **Blast-radius control** — per-provider circuit breakers and scoped degradation.
-5. **Transparent UX** — users always see data/trade capability status when degraded.
+1. **Safety over liveness**: disable writes when chain state confidence is low.
+2. **Bounded work**: each request has hard caps (attempts, time budget, providers).
+3. **Deterministic routing**: fixed order (`P0 -> P1 -> P2`), no random hopping.
+4. **Scoped blast radius**: provider-level circuit breakers; no global storm retries.
+5. **Honest UX**: users always see current chain health capability.
 
 ---
 
-## 2) Provider priority and fallback matrix
+## 3) Provider priority/fallback matrix
 
-Provider roles:
-- `P0_PRIMARY` — preferred RPC (lowest latency, highest reliability)
-- `P1_SECONDARY` — warm standby
-- `P2_TERTIARY` — cold fallback/emergency
+### 3.1 Provider tiers (per chain)
 
-Per chain/network, define:
-- `chainId`
-- `providers[]` with priority rank
-- `methodsAllowed` per provider class
-- `readOnlyAllowed` (bool)
-- `writeAllowed` (bool)
+Each supported chain MUST configure exactly three logical tiers:
+- `P0_PRIMARY` (hot, preferred low latency)
+- `P1_SECONDARY` (hot standby)
+- `P2_TERTIARY` (cold/emergency fallback)
 
-## 2.1 Method routing policy
-
-- Read methods (`eth_call`, `eth_getLogs`, `eth_blockNumber`):
-  - start with P0
-  - failover to P1 then P2 based on retry policy
-
-- Write-path prep (`eth_estimateGas`, `eth_feeHistory`):
-  - require provider in healthy write-capable state
-  - fallback allowed P0 -> P1 only unless explicit emergency override
-
-- Broadcast (`eth_sendRawTransaction`):
-  - default to single selected healthy write provider
-  - optional mirrored broadcast disabled by default (risk of nonce/conflict handling complexity)
-
-## 2.2 Health thresholds for provider state
-
-Provider states:
+Allowed provider state machine:
 - `healthy`
 - `degraded`
 - `unhealthy`
-- `tripped` (circuit open)
+- `tripped` (breaker open; no normal traffic)
 
-State transitions (default):
-- unhealthy if timeout rate > 20% over 1 min or p95 latency > 3s
-- tripped if consecutive hard failures >= 5 within 30s
-- recover to degraded after 3 successful probes
-- recover to healthy after 5 min stable below thresholds
+### 3.2 Method-class routing matrix
+
+| Method class | Examples | Primary route | Fallback route | Hard stop |
+|---|---|---|---|---|
+| Read (idempotent) | `eth_call`, `eth_getLogs`, `eth_blockNumber` | `P0` | `P1`, then `P2` | After retry budget/attempt cap |
+| Write preflight | `eth_estimateGas`, `eth_feeHistory`, nonce checks | `P0` | `P1` only | Never use `P2` automatically |
+| Broadcast | `eth_sendRawTransaction` | One selected healthy write provider (`P0` else `P1`) | No blind provider hopping | Stop on unknown outcome |
+
+### 3.3 Chain-level provider eligibility
+
+A provider is **write-eligible** only if all are true:
+- provider state is `healthy` or `degraded` (not `unhealthy/tripped`),
+- chainId matches expected chain,
+- head lag is within threshold (<= 2 blocks from reference),
+- finality check passes for chain policy.
+
+If no write-eligible provider exists, global mode MUST move to `degraded_write`.
 
 ---
 
 ## 4) Bounded retry and backoff policy
 
-## 3.1 Retry classes
+### 4.1 Retry classes and conservative caps
 
-1. **Safe read retries** (idempotent)
-2. **Write-prep retries** (bounded, stricter)
-3. **Broadcast retries** (extremely conservative)
+1) **Read requests**
+- provider attempts: max **2** per provider
+- provider fanout: max **3** providers (`P0 -> P1 -> P2`)
+- absolute attempts: max **5**
+- per-attempt timeout: **1200 ms**
+- total request budget: **4000 ms**
 
-## 3.2 Default retry caps
+2) **Write preflight requests**
+- provider attempts: max **1** per provider
+- provider fanout: max **2** providers (`P0 -> P1`)
+- absolute attempts: max **2**
+- per-attempt timeout: **1000 ms**
+- total request budget: **2000 ms**
 
-- Read requests:
-  - max attempts per provider: 2
-  - max providers per request: 3 (P0->P1->P2)
-  - absolute max attempts: 5
+3) **Broadcast requests**
+- automatic retries: max **1**, only for explicit safe-transient errors
+- **no auto-retry** when outcome is unknown (timeout after send / ambiguous response)
+- mirrored multi-provider broadcast is **disabled by default**
 
-- Write-prep requests:
-  - max attempts per provider: 1
-  - max providers: 2 (P0->P1)
-  - absolute max attempts: 2
+### 4.2 Backoff schedule (full jitter)
 
-- Broadcast requests:
-  - no automatic blind retry on unknown outcome
-  - retry only when explicit safe error class and tx hash not accepted
-  - max automatic retries: 1
+Base delays per retry step:
+- retry #1: `200 ms`
+- retry #2: `500 ms`
+- retry #3+: `1000 ms` (capped)
 
-## 3.3 Backoff schedule
+Apply full jitter in `[0, base]`.
 
-Exponential with jitter (full jitter):
-- attempt 1->2: base 200ms (+/- random)
-- attempt 2->3: base 500ms
-- attempt 3->4: base 1000ms
-- cap delay at 2s
-
-Global request budget:
-- total retry elapsed time budget <= 4s for UI reads
-- <= 2s for quote/trade preflight
-
-If budget exceeded: return degraded/error state without further retries.
-
-## 3.4 Error classification
+### 4.3 Retryable vs non-retryable errors
 
 Retryable:
-- network timeout
-- 429 rate-limit (with capped backoff)
-- transient 5xx upstream
-- connection reset
+- transport timeout,
+- HTTP `429` (rate-limited),
+- transient `5xx`,
+- connection reset / upstream unavailable.
 
 Non-retryable:
-- malformed request/validation error
-- auth/credentials error
-- chain mismatch/invalid network
-- deterministic contract revert (for same payload)
+- invalid params / malformed request,
+- auth/credentials errors,
+- chain mismatch,
+- deterministic contract revert for same payload.
 
 ---
 
-## 4) Circuit breaker and failover control
+## 5) Circuit breaker and failover controls
 
-Per-provider circuit breaker:
-- open when tripped thresholds reached
-- while open, normal traffic bypasses provider
-- half-open probe every 30s with limited synthetic checks
+### 5.1 Provider breaker thresholds
 
-Global chain degradation modes:
-- `normal`: P0 primary healthy
-- `degraded-read`: reads served with higher latency or fallback providers
-- `degraded-write`: reads available, write actions partially/fully disabled
-- `maintenance-safe`: all trade actions disabled, read-only with stale warning
+A provider is marked `unhealthy` if either condition holds over a rolling 60s window:
+- timeout/error rate > **20%**, or
+- p95 latency > **3000 ms**.
 
-Mode escalation logic:
-- if P0 and P1 unhealthy => enter `degraded-read`
-- if write-capable providers unavailable => enter `degraded-write`
-- if no provider yields consistent head/finality checks => `maintenance-safe`
+A provider breaker is opened (`tripped`) when:
+- hard failures >= **5** within **30s**.
 
----
+Recovery policy:
+- half-open probe every **30s**,
+- move `tripped -> degraded` after **3** consecutive successful probes,
+- move `degraded -> healthy` after **5 min** under thresholds.
 
-## 5) Consistency and safety checks
+### 5.2 Global mode transitions
 
-Before considering fallback response valid:
-1. chainId must match expected network
-2. block head drift against reference <= configured tolerance
-3. finality/confirmation depth requirement satisfied for critical reads
+- `normal`: `P0` healthy for read + write
+- `degraded_read`: reads require fallback and/or exceed latency SLO
+- `degraded_write`: reads available, writes disabled due to no write-eligible provider
+- `maintenance_safe`: no provider can provide consistent chain state; force read-only safety lock
 
-If fallback provider returns conflicting chain head beyond tolerance:
-- reject response for critical actions
-- surface degraded state `RPC_INCONSISTENT_STATE`
-- escalate to operator diagnostics
+Escalate mode immediately when conditions match; do not wait for user action.
 
 ---
 
-## 6) User-visible degradation states
+## 6) Consistency guardrails (safety lock)
 
-Required UI status states:
-- `rpc_ok` — normal
-- `rpc_slow` — degraded latency, functional
-- `rpc_readonly` — trading temporarily disabled, read-only data shown
-- `rpc_unavailable` — chain data unavailable
-- `rpc_inconsistent` — conflicting provider state, safety lock
+Before accepting fallback data for critical views/actions:
+1. expected `chainId` match,
+2. head drift <= **2 blocks** versus reference,
+3. finality depth requirement met (per chain config).
 
-UI behavior by state:
-
-1. `rpc_ok`
-- no banner, normal experience
-
-2. `rpc_slow`
-- non-blocking banner: "Network is slower than usual"
-- trade allowed with warning
-
-3. `rpc_readonly`
-- blocking banner for trade CTAs
-- disable buy/sell controls
-- show estimated recovery and status link
-
-4. `rpc_unavailable`
-- high-visibility error banner
-- data placeholders and retry button
-- link to status page
-
-5. `rpc_inconsistent`
-- safety-critical banner
-- disable write actions regardless of wallet state
-- explain safety lock reason
-
-All states must include:
-- last successful chain update timestamp
-- status page link
-- correlation/reference id for support
+If checks fail, set UI/system state to `rpc_inconsistent`, disable writes, and trigger critical escalation.
 
 ---
 
-## 7) Escalation policy
+## 7) User-visible degradation states
 
-Escalation levels:
-- `warning`: single-provider degradation, service still functional
-- `high`: multi-provider degradation or prolonged slow state >10 min
-- `critical`: write disabled globally, inconsistent chain state, or total outage
+Required client states:
+- `rpc_ok`
+- `rpc_slow`
+- `rpc_readonly`
+- `rpc_unavailable`
+- `rpc_inconsistent`
 
-Actions:
-1. warning
-- notify on-call operator channel
-- create diagnostics event
+Behavior contract:
 
-2. high
-- page platform/data owners
-- freeze canary progression if rollout active
+1) `rpc_ok`
+- no warning banner
+- all actions enabled
 
-3. critical
-- enter maintenance-safe mode
-- page incident commander
-- send user-facing status update
-- require explicit owner acknowledgment before restoring writes
+2) `rpc_slow`
+- non-blocking warning
+- trading stays enabled
+- latency note displayed
+
+3) `rpc_readonly`
+- blocking warning for trade actions
+- buy/sell/submit disabled
+- read views remain available
+
+4) `rpc_unavailable`
+- high-visibility outage banner
+- data placeholders + manual retry affordance
+
+5) `rpc_inconsistent`
+- safety-lock banner
+- all write paths disabled regardless of wallet state
+- clear reason: inconsistent chain state across providers
+
+Every non-OK state MUST surface:
+- last successful chain update timestamp,
+- status page/degraded-details link,
+- support correlation ID.
 
 ---
 
-## 8) Owner matrix
+## 8) Escalation policy
 
-| Domain | Primary owner | Secondary owner | Responsibilities |
-|---|---|---|---|
-| Provider config and priority | Platform/SRE | Backend lead | maintain matrix, rotate providers, credential health |
-| Retry/backoff policy | Backend lead | SRE | tune caps/delays, enforce budgets |
-| UI degradation states | Frontend lead | Product owner | render state banners, disable/enable actions |
-| Escalation and incident flow | SRE on-call | Incident commander | alerting, paging, incident lifecycle |
+Severity levels:
+
+- **warning**
+  - trigger: single-provider degradation while service still functional
+  - action: notify on-call channel + record diagnostics event
+
+- **high**
+  - trigger: multi-provider degradation OR `degraded_read`/`rpc_slow` > 10 min OR `degraded_write` > 5 min
+  - action: page platform/backend owners; pause active canary/rollout progression
+
+- **critical**
+  - trigger: `rpc_inconsistent`, global write disable, or total RPC unavailability
+  - action: enter `maintenance_safe`, page incident commander, publish user-facing status update, require explicit owner acknowledgment before write re-enable
 
 ---
 
 ## 9) Observability requirements
 
-Track per provider:
-- request count
-- success rate
-- timeout rate
-- p50/p95 latency
-- breaker state transitions
+Per provider (per chain):
+- request volume,
+- success/error/timeout rates,
+- p50/p95 latency,
+- breaker transitions (`healthy/degraded/unhealthy/tripped`).
 
-Track global:
-- current degradation mode
-- write-disabled duration
-- user-visible state distribution
-- retry-attempt histogram
-- failover count by method class
+Global:
+- current degradation mode,
+- user-visible state distribution,
+- failover count by method class,
+- retry attempt histogram,
+- write-disabled duration.
 
-Alert thresholds:
-- any provider tripped >3 times in 15 min => warning
-- global degraded-write >5 min => high
-- rpc_inconsistent triggered => critical immediate
-
----
-
-### 10) Testing requirements
-
-1. simulated timeout burst causes P0 trip and fallback to P1
-2. retry budget exhaustion returns controlled degraded UI state
-3. non-retryable errors do not retry
-4. inconsistent chain head causes write lock (`rpc_inconsistent`)
-5. recovery path from tripped -> half-open -> healthy validated
+Alert rules:
+- provider tripped > 3 times in 15 min => warning,
+- `degraded_write` > 5 min => high,
+- any `rpc_inconsistent` event => critical immediate.
 
 ---
 
 ## 10) Acceptance mapping (T681)
 
-- Provider priority/fallback matrix: **Yes** (section 2)
-- Bounded retry/backoff policy: **Yes** (section 4)
-- User-visible degradation states and escalation: **Yes** (sections 6 and 7)
+- Provider priority/fallback matrix: **Section 3**
+- Bounded retry/backoff policy: **Section 4**
+- User-visible degradation states and escalation: **Sections 7–8**
