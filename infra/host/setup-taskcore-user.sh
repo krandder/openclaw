@@ -137,6 +137,9 @@ step "Transferring ownership of data files"
 # Event log directory — exclusive to taskcore
 TASKCORE_DATA="${WORKSPACE}/data/taskcore"
 if [ -d "${TASKCORE_DATA}" ]; then
+    # Create events.jsonl if it doesn't exist (fresh install)
+    touch "${TASKCORE_DATA}/events.jsonl"
+
     # Remove append-only before chown (may or may not be set)
     chattr -a "${TASKCORE_DATA}/events.jsonl" 2>/dev/null || true
 
