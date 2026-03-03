@@ -2,8 +2,8 @@
 
 Task: T678  
 Parent: T599 (META-4)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -228,6 +228,9 @@ Every flow must have:
 
 Trace IDs are immutable and linked by parent-child references.
 
+Propagation requirement:
+- every network call, wallet prompt callback, and reconciliation event must include `traceId.root` and the active `traceId.step`; missing trace propagation marks event `UNTRACED_STEP` and blocks terminal success labeling until repaired.
+
 ### 4.2 Mandatory audit record per step
 
 Each state transition records:
@@ -238,6 +241,9 @@ Each state transition records:
 - trigger (`user_action|wallet_event|network_event|timeout|retry`)
 - relevant hashes (`requestHash`, `txHash`, `receiptHash`)
 - trace IDs
+
+Fail-closed audit rule:
+- if transition audit write fails for any signing/submission/finalization step, flow must move to safe `ABORTED`/`TX_FAILED` path with explicit user message and no further automated progression.
 
 ### 4.3 Signed payload and request audit fields
 
