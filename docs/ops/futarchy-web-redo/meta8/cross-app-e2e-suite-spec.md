@@ -1,8 +1,9 @@
 # WEBREDO-M8-01 — Cross-app E2E suite spec (wallet + data + tx)
 
-Date: 2026-02-28  
+Date: 2026-03-03  
 Task: T723  
-Parent: T603 (META-8)
+Parent: T603 (META-8)  
+Status: Execution-ready
 
 ## Objective
 
@@ -133,6 +134,9 @@ Policy:
 - auto-tag suspected flakes with deterministic rerun evidence,
 - quarantine only with explicit issue/ticket and owner,
 - quarantined tests cannot silently disappear from quality reporting.
+
+Fail-closed gate rule:
+- required cross-app scenarios marked flaky remain gate-blocking until explicitly downgraded by approved policy exception with expiry; quarantine alone does not convert them to pass.
 
 ### 4.3 Retry policy
 
