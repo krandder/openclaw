@@ -1,8 +1,9 @@
 # WEBREDO-M3-06 FAO Wallet UX Spec (Chain Mismatch, Allowance, Signature, Connection Edge Cases)
 
+Date: 2026-03-03  
 Task: T662  
 Parent: T598 (META-3)  
-Status: Draft for execution  
+Status: Execution-ready  
 Owner: META-3 FAO product + wallet/tx experience  
 Depends on: WEBREDO-M3-01 app migration, WEBREDO-M3-02 contract integration, WEBREDO-M3-03 quoter panel, META-1 shared wallet/tx/error taxonomy  
 Scope: `apps/fao` wallet prerequisite UX for `/sale` and `/holdings` write actions
@@ -250,6 +251,10 @@ Disallowed copy:
 - Clear stale wallet prompts when chain changes during pending request.
 - If chain changes after quote generation, require quote/prereq refresh before submit.
 
+Remediation determinism requirements:
+- repeated `Switch network` attempts must target the same `requiredChainId` until intent changes,
+- if wallet reports switch success but provider event does not reflect required chain within timeout, state becomes `blocked_recoverable` with reason `SWITCH_CHAIN_PENDING_TIMEOUT`.
+
 ## 6) Allowance UX contract
 
 ### 6.1 Allowance decision policy
@@ -296,6 +301,10 @@ Minimum copy requirements:
 - If unlimited approval is ever offered, it must be explicit opt-in with separate warning copy.
 - Prevent duplicate approval transactions for same `(account, chainId, token, spender)` while pending.
 - Recheck allowance from fresh read after approval confirmation; never trust optimistic local increment alone.
+
+Messaging requirement:
+- approval UI must explicitly label spender contract and network every time approval is requested,
+- if spender contract changes from prior session snapshot, force re-acknowledgement before opening wallet approval prompt.
 
 ## 7) Signature UX contract
 
