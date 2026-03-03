@@ -1,6 +1,8 @@
 # WEBREDO-M4-14 Trade History + Position PnL Views Spec
 
-Status: Draft for execution  
+Date: 2026-03-03  
+Task: T684  
+Status: Execution-ready  
 Owner: META-4 execution correctness + participant accounting trust  
 Depends on: WEBREDO-M4-05 deterministic quote engine spec, WEBREDO-M4-07 pre-trade simulation + post-trade reconciliation spec, WEBREDO-M2-11 participant positions + exposure panel spec  
 Scope: deterministic trade history ledger, position-level realized/unrealized PnL computation, drill-down interaction model, large-history performance constraints
@@ -317,6 +319,9 @@ For each `positionKey` at `asOfMs`:
    - `unrealizedPnlRaw = unrealizedTradeRaw + feesUnrealizedCarryRaw + fundingUnrealizedCarryRaw`
 
 If any identity fails by more than `pnlToleranceRaw`, `reconciliationStatus = mismatch`.
+
+Fail-closed reconciliation rule:
+- when `reconciliationStatus` is `mismatch|unknown`, UI must suppress high-confidence labels (e.g., "final", "fully reconciled") and keep totals marked non-authoritative until resolved.
 
 ## 6.4 Account-level reconciliation identity
 
