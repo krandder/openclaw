@@ -1,6 +1,9 @@
 # WEBREDO-M2-07 Bond/Bid Placement UX Spec (Yes/No) with Pre-Submit Simulation
 
-Status: Execution-ready draft  
+Date: 2026-03-03  
+Task: T645  
+Parent: T597 (META-2)  
+Status: Execution-ready  
 Owner: META-2 market participation UX  
 Scope: `apps/townhall` Yes/No bond and bid placement flow (entry panel, simulation, submit, reconciliation)
 
@@ -102,6 +105,11 @@ Simulation is stale when:
 - any execution-affecting input changes.
 
 If stale at submit time, rerun simulation before opening wallet signature.
+
+Fail-closed rules:
+- if authoritative pre-submit simulation cannot be produced, submit must remain blocked,
+- if simulation response is missing required fields, state becomes `simulation_invalid` and submit is blocked,
+- if model marks `submitPolicyDecision=block`, CTA remains disabled regardless of user override controls.
 
 ## 4.3 Required simulation request fields
 
@@ -281,6 +289,12 @@ Derived reconciliation fields:
 - `reconciled`: completed and within tolerance.
 - `reconciliation_warning`: completed but outside soft threshold; explain variance.
 - `reconciliation_mismatch`: missing/inconsistent critical fields or unresolved divergence.
+
+Default reconciliation tolerances (configurable by policy):
+- `executionDeltaBps` <= 50 bps => reconciled,
+- 50 bps < `executionDeltaBps` <= 150 bps => reconciliation_warning,
+- `executionDeltaBps` > 150 bps => reconciliation_mismatch,
+- any missing critical field (`actualOutput`, `actualAvgPrice`, `txHash`, `blockNumber`) => reconciliation_mismatch.
 
 For mismatch, UI must show:
 - immutable attempt id,
