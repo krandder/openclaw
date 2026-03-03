@@ -2,8 +2,8 @@
 
 Task: T666  
 Parent: T598 (META-3)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -36,6 +36,8 @@ Each dependency status item MUST expose:
 - `lastSuccessfulAt`
 - `source` (probe, runtime_observation, synthetic_check)
 - `messageKey` (for deterministic user copy)
+- `impactScope` (`reads_only`, `writes_only`, `quotes_only`, `global`)
+- `nextCheckEtaSeconds`
 
 ### 2.2 Status thresholds
 
@@ -99,6 +101,7 @@ When panel state is degraded/critical:
 
 #### Write actions (approval/submit)
 - If tx_broadcaster or rpc critical: disable submission CTA.
+- If tx_broadcaster or rpc unknown: disable submission CTA (fail-closed until health revalidated).
 - If rpc degraded: allow with “network may delay confirmation” warning and post-submit monitoring.
 
 #### Balance/holdings reads
