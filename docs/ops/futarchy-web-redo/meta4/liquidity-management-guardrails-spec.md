@@ -1,8 +1,9 @@
 # WEBREDO-M4-15 — Liquidity Management Actions + Guardrails Spec
 
+Date: 2026-03-03  
 Task: T685  
 Parent: T599 (META-4)  
-Status: Draft for review  
+Status: Execution-ready  
 Owner: coder
 
 ## 0) Review remediation note (Round 1)
