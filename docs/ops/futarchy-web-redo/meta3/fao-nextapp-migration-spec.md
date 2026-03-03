@@ -1,8 +1,9 @@
 # WEBREDO-M3-01 — FAO Static Stub -> Production Next.js App Migration Spec
 
-Date: 2026-02-26  
+Date: 2026-03-03  
 Task: T657  
 Parent: T598 (META-3)  
+Status: Execution-ready  
 Target host: `fao.futarchy.ai`
 
 ## Objective
@@ -162,6 +163,13 @@ Exit criteria:
 - keep static stub artifact available as warm rollback target.
 - increase traffic progressively if weighted/canary routing is available; otherwise perform atomic cutover with high-frequency monitoring.
 
+Cutover runbook sequence (required):
+1. freeze non-essential deploys,
+2. verify staging candidate commit/tag and config checksum,
+3. apply routing change (DNS/edge/app gateway depending on infra),
+4. run immediate synthetic checks (`/`, `/sale`, `/holdings`, `/status`, wallet smoke),
+5. monitor 15-minute heightened window before declaring stable.
+
 Post-cutover checks (required):
 - route availability and health endpoint green.
 - wallet connect + quote + submit smoke checks.
@@ -203,6 +211,7 @@ Compatibility requirements:
 - no app-local fork of wallet error taxonomy.
 - number/currency formatting uses shared formatting contracts.
 - severity/health labels align with canonical model (`healthy|warning|degraded|critical|unknown` where applicable).
+- if shared platform package contract check fails at build/runtime bootstrap, affected feature must fail closed (guarded unavailable state) rather than silently substituting local semantics.
 
 ---
 
