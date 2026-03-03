@@ -1,8 +1,9 @@
 # WEBREDO-M7-08 — API Abuse Prevention and Rate Control Spec
 
-Date: 2026-03-02 UTC  
+Date: 2026-03-03 UTC  
 Task: T720  
-Parent: T602 (META-7)
+Parent: T602 (META-7)  
+Status: Execution-ready
 
 ## Objective
 
@@ -156,6 +157,9 @@ Mapping source:
 - hard quota exhaustion => `LIMIT`
 - abuse score threshold >= 65 => `BLOCK`
 - abuse score 40-64 on challenge-capable endpoint => `CHALLENGE` else `LIMIT`
+
+Fail-closed enforcement rule:
+- if quota backend or abuse-scoring service is unavailable for protected E2/E3 endpoints, default action is `LIMIT` (or `BLOCK` in emergency mode), never unconditional `ALLOW`.
 
 ## 4.2 Error payload contract
 
