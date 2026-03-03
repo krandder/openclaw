@@ -2,8 +2,8 @@
 
 Task: T673  
 Parent: T599 (META-4)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -169,6 +169,9 @@ UI must run drift checks before enabling submit:
 - market version mismatch.
 
 If any drift check fails: transition to `EXECUTION_BLOCKED`.
+
+Fail-closed consistency rule:
+- if quote engine response lacks required executable fields (`estimatedOutput|minReceived|quoteExpiry|slippageBps`), panel must remain non-actionable and enter `EXECUTION_BLOCKED` with reason `QUOTE_SCHEMA_INCOMPLETE`.
 
 ### 4.4 Formatting invariants
 
