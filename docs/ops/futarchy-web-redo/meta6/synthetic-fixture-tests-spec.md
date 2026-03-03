@@ -1,8 +1,9 @@
 # WEBREDO-M6-10 — Synthetic Fixture Tests Spec (known proposal fixtures)
 
-Date: 2026-02-27  
+Date: 2026-03-03  
 Task: T710  
-Parent: T601 (META-6)
+Parent: T601 (META-6)  
+Status: Execution-ready
 
 ## Objective
 
@@ -141,6 +142,9 @@ CI must block merge when:
 
 CI may allow with warning only for:
 - non-critical tolerance warnings explicitly configured as non-blocking.
+
+Fail-closed gate rule:
+- if fixture catalog version, normalization policy version, or expected snapshot artifacts are missing/unreadable, pipeline result is `failed` (no implicit skip/pass for synthetic suite).
 
 ## 4.3 Artifact and diff publication
 
