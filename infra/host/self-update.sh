@@ -45,6 +45,11 @@ CRITICAL_SERVICES=(
     whatsapp-personal-listener.service
 )
 
+# System-level services (managed via sudo, separate from user-level)
+SYSTEM_SERVICES=(
+    taskcore-daemon.service
+)
+
 mkdir -p "${STATE_DIR}"
 
 # Source incident emitter
@@ -171,7 +176,14 @@ if echo "$CHANGED" | grep -q "^infra/host/systemd/"; then
     log "Systemd units changed. Installing..."
     for unit in "${UNIT_SRC}"/*.service "${UNIT_SRC}"/*.timer; do
         [ -f "$unit" ] || continue
-        cp "$unit" "${SYSTEMD_DIR}/$(basename "$unit")"
+        unit_name=$(basename "$unit")
+        # Skip system-level services (handled in step 4b)
+        is_system=false
+        for sys_svc in "${SYSTEM_SERVICES[@]}"; do
+            if [ "$unit_name" = "$sys_svc" ]; then is_system=true; break; fi
+        done
+        $is_system && continue
+        cp "$unit" "${SYSTEMD_DIR}/${unit_name}"
     done
     systemctl --user daemon-reload
     log "Daemon reloaded."
@@ -182,6 +194,12 @@ if echo "$CHANGED" | grep -q "^infra/host/systemd/"; then
 
     for changed_file in $(echo "$CHANGED" | grep "^infra/host/systemd/"); do
         unit_name=$(basename "$changed_file")
+        # Skip system-level services (handled in step 4b)
+        is_system=false
+        for sys_svc in "${SYSTEM_SERVICES[@]}"; do
+            if [ "$unit_name" = "$sys_svc" ]; then is_system=true; break; fi
+        done
+        $is_system && continue
         # Check if it's a critical service
         is_critical=false
         for crit in "${CRITICAL_SERVICES[@]}"; do
@@ -222,6 +240,27 @@ print(json.dumps(merged))
             "Critical service restarts queued: ${NEEDS_CRITICAL_RESTART[*]}" \
             "Waiting for agent sessions to finish before restarting"
     fi
+fi
+
+# 4b. If system-level unit files changed, update them via sudo
+if echo "$CHANGED" | grep -q "^infra/host/systemd/"; then
+    for svc in "${SYSTEM_SERVICES[@]}"; do
+        unit_file="${UNIT_SRC}/${svc}"
+        if echo "$CHANGED" | grep -q "^infra/host/systemd/${svc}$" && [ -f "$unit_file" ]; then
+            log "System service changed: ${svc}"
+            if sudo cp "$unit_file" "/etc/systemd/system/${svc}" 2>/dev/null; then
+                sudo systemctl daemon-reload
+                log "Restarting system service: ${svc}"
+                sudo systemctl restart "${svc}" 2>/dev/null && log "OK: ${svc}" || {
+                    log "FAIL: ${svc}"
+                    type report_incident &>/dev/null && report_incident warning deploy-failure \
+                        "Failed to restart system service: ${svc}"
+                }
+            else
+                log "FAIL: could not copy ${svc} (sudo required)"
+            fi
+        fi
+    done
 fi
 
 # 5. Try to process any queued restarts

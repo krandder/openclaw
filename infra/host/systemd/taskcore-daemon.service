@@ -1,0 +1,38 @@
+[Unit]
+Description=Taskcore Orchestration Daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=taskcore
+Group=openclaw
+WorkingDirectory=/home/ubuntu/.openclaw/workspace/core
+ExecStart=/usr/bin/node --import tsx middle/daemon.ts
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+# Environment
+EnvironmentFile=/home/ubuntu/.openclaw/workspace/infra/secrets/env/taskcore.env
+
+# Runtime paths
+Environment=HOME=/home/ubuntu
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/home/ubuntu/.npm-global/bin
+Environment=NODE_PATH=/home/ubuntu/.npm-global/lib/node_modules
+
+# Git identity (taskcore has no home dir for ~/.gitconfig)
+Environment=GIT_AUTHOR_NAME=krandder
+Environment=GIT_AUTHOR_EMAIL=azsantos.k@gmail.com
+Environment=GIT_COMMITTER_NAME=krandder
+Environment=GIT_COMMITTER_EMAIL=azsantos.k@gmail.com
+
+# Logging
+StandardOutput=append:/home/ubuntu/.openclaw/workspace/logs/taskcore-daemon.log
+StandardError=append:/home/ubuntu/.openclaw/workspace/logs/taskcore-daemon.log
+
+# Resource limits
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

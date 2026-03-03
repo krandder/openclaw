@@ -15,7 +15,8 @@ systemd_user_services:
   expected: enabled
   repo_unit: infra/host/systemd/openclaw-gateway.service
 - name: taskcore-daemon.service
-  expected: enabled
+  expected: dead
+  note: Migrated to system-level service (runs as taskcore user)
 - name: task-dashboard.service
   expected: enabled
   repo_unit: infra/host/systemd/task-dashboard.service
@@ -89,6 +90,10 @@ systemd_user_timers:
   expected: enabled
   repo_unit: infra/host/systemd/infra-drift-reconciler.timer
 systemd_system_services:
+- name: taskcore-daemon.service
+  expected: enabled
+  repo_unit: infra/host/systemd/taskcore-daemon.service
+  note: Runs as taskcore user; setup via infra/host/setup-taskcore-user.sh
 - name: caddy.service
   expected: enabled
 - name: cloudflared-hermes.service
