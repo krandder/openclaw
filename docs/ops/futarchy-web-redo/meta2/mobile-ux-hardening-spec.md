@@ -1,8 +1,9 @@
 # WEBREDO-M2-17 — Mobile UX Hardening Spec (Core Governance Flows)
 
-Date: 2026-02-26  
+Date: 2026-03-03  
 Task: T655  
-Parent: T597 (META-2)
+Parent: T597 (META-2)  
+Status: Execution-ready
 
 ## Objective
 
@@ -33,6 +34,10 @@ Hardening applies to phones first, then tablet breakpoints.
 - `sm` (360–479px)
 - `md` (480–767px)
 - `lg-mobile/tablet` (768–1023px)
+
+Design contract:
+- all core governance flows must be explicitly tested at `xs` and `sm`; desktop-responsive assumptions are not accepted as proxy coverage,
+- if viewport width cannot satisfy minimum safe layout for a control group, the flow must degrade to stepwise/fullscreen mode rather than clipping controls.
 
 ## 2.2 Layout rules by breakpoint
 
@@ -81,6 +86,11 @@ Usability SLO targets (mobile):
 - core action completion (create step save / vote submit start) <= 3 taps from visible context where feasible
 - no horizontal scrolling on critical forms/tables
 
+Critical-path pass criteria (release gate):
+- proposal create step progression must complete with one hand/thumb-only usage on `sm` profile,
+- vote/bid pre-submit review must keep side, amount, and risk summary simultaneously visible without extra navigation,
+- any blocked CTA must present plain-language unblock reason and direct remediation action.
+
 ---
 
 ## 4) Touch requirements
@@ -110,6 +120,9 @@ Accessibility baseline:
 - all controls have accessible names and state labels
 - status/risk alerts announced in live region
 - color is not sole indicator for risk/degraded states
+
+Fail-closed accessibility rule:
+- critical flow has unlabeled controls, missing state announcements, or unreadable error recovery => release gate fails for affected flow.
 
 Screen reader requirements:
 - step indicators read as progress (`Step 2 of 5`)
