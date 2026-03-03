@@ -1,8 +1,9 @@
 # WEBREDO-M2-18 — E2E Governance Scenario Suite Spec (Create -> Evaluate -> Resolve)
 
-Date: 2026-03-02  
+Date: 2026-03-03  
 Task: T656  
-Parent: T597 (META-2)
+Parent: T597 (META-2)  
+Status: Execution-ready
 
 ## Objective
 
@@ -75,6 +76,11 @@ Each pack MUST include:
 - expected lifecycle checkpoints with canonical state labels,
 - expected telemetry sequence for lifecycle events,
 - expected audit/evidence entries.
+
+Fixture integrity requirements:
+- each pack must provide `fixtureManifest.json` with sha256 for every referenced artifact,
+- suite runner must verify manifest hashes before scenario execution,
+- any hash mismatch is immediate `FAIL_CLOSED` with `fixture_integrity_error`.
 
 ### 2.3 Determinism controls
 
@@ -247,6 +253,15 @@ Every suite run emits deterministic decision artifact:
 - replay metadata (`fixtureVersion`, `seed`, `clockEpoch`, `walletProfile`)
 
 No manual promotion is allowed when `gateDecision=NO_GO` unless explicit waiver record exists.
+
+Waiver minimum contract:
+- `waiverId`
+- approver identity and role
+- explicit scope (scenario IDs + expiry)
+- compensating controls
+- linked incident/ticket
+
+Missing waiver fields => waiver invalid and gate remains `NO_GO`.
 
 ---
 
