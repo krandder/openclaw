@@ -1,8 +1,9 @@
 # WEBREDO-M2-11 — Participant Positions & Exposure Panel Spec
 
-Date: 2026-02-26  
+Date: 2026-03-03  
 Task: T649  
-Parent: T597 (META-2)
+Parent: T597 (META-2)  
+Status: Execution-ready
 
 ## Objective
 
@@ -65,6 +66,11 @@ Derived:
 - realized and unrealized PnL stored separately; never merge silently
 - mark-to-market uses latest trusted mark source with freshness metadata
 
+Fail-closed aggregation guards:
+- if any required position primitive is missing (`yesQty|noQty|collateralLocked|markPrice`), derived totals must be flagged incomplete and not shown as authoritative,
+- if source disagreement exceeds configured threshold, mark aggregation as `degraded` and suppress confidence-sensitive labels (`final`, `settled view`) until reconciled,
+- if conversion rate source is stale/unknown, show base-unit exposure only and label converted totals as estimate.
+
 Conflict handling:
 - if source disagreement exceeds threshold, mark aggregation as `degraded` and show confidence warning.
 
@@ -114,6 +120,17 @@ At minimum show:
 - impact of ±1%, ±5% mark move on unrealized PnL (where meaningful)
 - confidence badge if scenario based on stale inputs
 
+Scenario payload minimums (for deterministic rendering):
+- `scenarioId`
+- `assumptionsVersion`
+- `markSourceVersion`
+- `projectedValue`
+- `projectedPnlDelta`
+- `confidence` (`high|medium|low|insufficient`)
+- `computedAt`
+
+If scenario confidence is `insufficient`, CTA should switch from decision framing to caution framing (`Scenario currently unreliable; refresh data before acting`).
+
 ---
 
 ## 5) Privacy boundary requirements
@@ -132,6 +149,12 @@ Private owner view:
 Operator/audit view:
 - expanded identifiers only with explicit privileged role
 - all access audited
+
+Scope boundary matrix (required):
+- `public`: no wallet, no tx-level counterparties, rounded ranges only for cohort stats,
+- `owner`: full self position + own transaction lineage,
+- `operator`: privileged identifiers + incident/debug links; requires role check and audit log row,
+- any scope downgrade/failure must default to least-privileged view (never leak from cached higher-privilege payload).
 
 ## 5.2 Data minimization rules
 
@@ -159,6 +182,12 @@ UI behavior:
 - stale/degraded badge near PnL/exposure summary
 - tooltip explains impact: “Values may be delayed and differ from on-chain state.”
 - critical stale state triggers retry/fallback CTA
+
+Freshness escalation policy:
+- `fresh` -> normal rendering,
+- `stale` -> warning badge + keep estimates visible,
+- `degraded` -> caution banner + confidence reduced,
+- `unknown` -> block “current PnL certainty” labels and show last known snapshot only.
 
 ---
 
