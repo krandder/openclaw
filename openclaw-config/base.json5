@@ -1,0 +1,393 @@
+{
+  "meta": {
+    "lastTouchedVersion": "2026.2.19-2",
+    "lastTouchedAt": "2026-02-21T02:04:02.599Z"
+  },
+  "wizard": {
+    "lastRunAt": "2026-02-10T22:41:58.083Z",
+    "lastRunVersion": "2026.2.9",
+    "lastRunCommand": "doctor",
+    "lastRunMode": "local"
+  },
+  "browser": {
+    "enabled": true,
+    "defaultProfile": "openclaw",
+    "profiles": {
+      "openclaw": {
+        "cdpUrl": "http://127.0.0.1:18801",
+        "driver": "clawd",
+        "color": "#FF4500"
+      },
+      "chrome": {
+        "cdpPort": 18792,
+        "driver": "extension",
+        "color": "#00AA00"
+      }
+    }
+  },
+  "auth": {
+    "profiles": {
+      "openai-codex:default": {
+        "provider": "openai-codex",
+        "mode": "oauth"
+      }
+    }
+  },
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "cerebras": {
+        "baseUrl": "https://api.cerebras.ai/v1",
+        "apiKey": "${CEREBRAS_API_KEY}",
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "llama-3.3-70b",
+            "name": "Llama 3.3 70B (Cerebras)"
+          },
+          {
+            "id": "qwen-3-32b",
+            "name": "Qwen 3 32B (Cerebras)"
+          },
+          {
+            "id": "zai-glm-4.7",
+            "name": "GLM 4.7 (Cerebras)"
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "openai-codex/gpt-5.3-codex-spark",
+        "fallbacks": [
+          "openai-codex/gpt-5.3-codex"
+        ]
+      },
+      "models": {
+        "codex": {
+          "alias": "openai-codex/gpt-5.3-codex"
+        },
+        "codex-cheap": {
+          "alias": "openai-codex/gpt-5.1-codex-mini"
+        },
+        "codex-reasoning": {
+          "alias": "openai-codex/gpt-5.3-codex"
+        },
+        "codex-spark": {
+          "alias": "openai-codex/gpt-5.3-codex-spark"
+        },
+        "claude": {
+          "alias": "cerebras/llama-3.3-70b"
+        },
+        "claude-cheap": {
+          "alias": "cerebras/qwen-3-32b"
+        },
+        "openai-codex/gpt-5.3-codex": {},
+        "openai-codex/gpt-5.3-codex-spark": {},
+        "cerebras/llama-3.3-70b": {},
+        "cerebras/qwen-3-32b": {},
+        "cerebras/zai-glm-4.7": {}
+      },
+      "workspace": "/home/ubuntu/.openclaw/workspace",
+      "memorySearch": {
+        "enabled": false,
+        "provider": "voyage",
+        "remote": {
+          "apiKey": "${VOYAGE_API_KEY}"
+        },
+        "model": "voyage-3-large",
+        "sync": {
+          "onSessionStart": true,
+          "onSearch": true,
+          "watch": true,
+          "watchDebounceMs": 1000
+        },
+        "query": {
+          "maxResults": 12,
+          "minScore": 0.2
+        }
+      },
+      "compaction": {
+        "mode": "safeguard"
+      },
+      "heartbeat": {
+        "every": "30m",
+        "activeHours": {
+          "start": "08:00",
+          "end": "22:00",
+          "timezone": "America/New_York"
+        },
+        "target": "last"
+      },
+      "maxConcurrent": 1,
+      "subagents": {
+        "maxConcurrent": 1,
+        "archiveAfterMinutes": 60,
+        "model": "openai-codex/gpt-5.3-codex-spark",
+        "thinking": "low"
+      }
+    },
+    "list": [
+      {
+        "id": "hermes",
+        "model": {
+          "primary": "claude-cli/sonnet",
+          "fallbacks": [
+            "openai-codex/gpt-5.3-codex-spark",
+            "cerebras/qwen-3-32b"
+          ]
+        }
+      },
+      {
+        "id": "ceo",
+        "model": {
+          "primary": "openai-codex/gpt-5.3-codex",
+          "fallbacks": [
+            "openai-codex/gpt-5.3-codex-spark",
+            "cerebras/llama-3.3-70b"
+          ]
+        }
+      },
+      {
+        "id": "coder",
+        "model": {
+          "primary": "cerebras/llama-3.3-70b",
+          "fallbacks": [
+            "openai-codex/gpt-5.3-codex",
+            "cerebras/qwen-3-32b"
+          ]
+        }
+      },
+      {
+        "id": "analyst",
+        "model": {
+          "primary": "cerebras/llama-3.3-70b",
+          "fallbacks": [
+            "openai-codex/gpt-5.3-codex",
+            "cerebras/qwen-3-32b"
+          ]
+        }
+      },
+      {
+        "id": "researcher",
+        "model": {
+          "primary": "cerebras/llama-3.3-70b",
+          "fallbacks": [
+            "openai-codex/gpt-5.3-codex",
+            "cerebras/qwen-3-32b"
+          ]
+        }
+      },
+      {
+        "id": "coder-lite",
+        "model": {
+          "primary": "cerebras/qwen-3-32b",
+          "fallbacks": [
+            "cerebras/llama-3.3-70b",
+            "openai-codex/gpt-5.3-codex-spark"
+          ]
+        }
+      },
+      {
+        "id": "ops",
+        "model": {
+          "primary": "cerebras/qwen-3-32b",
+          "fallbacks": [
+            "cerebras/llama-3.3-70b",
+            "openai-codex/gpt-5.3-codex-spark"
+          ]
+        }
+      },
+      {
+        "id": "orchestrator",
+        "default": true,
+        "model": {
+          "primary": "openai-codex/gpt-5.3-codex-spark",
+          "fallbacks": [
+            "openai-codex/gpt-5.3-codex",
+            "cerebras/llama-3.3-70b"
+          ]
+        },
+        "subagents": {
+          "allowAgents": [
+            "researcher",
+            "coder",
+            "ops"
+          ]
+        }
+      },
+      {
+        "id": "main",
+        "model": {
+          "primary": "openai-codex/gpt-5.3-codex-spark",
+          "fallbacks": [
+            "openai-codex/gpt-5.3-codex",
+            "cerebras/llama-3.3-70b"
+          ]
+        },
+        "subagents": {
+          "allowAgents": [
+            "researcher",
+            "coder",
+            "ops"
+          ]
+        }
+      }
+    ]
+  },
+  "tools": {
+    "subagents": {
+      "tools": {
+        "deny": [
+          "apply_patch",
+          "browser",
+          "canvas",
+          "edit",
+          "group:openclaw",
+          "group:runtime",
+          "write"
+        ]
+      }
+    }
+  },
+  "messages": {
+    "ackReactionScope": "group-mentions"
+  },
+  "commands": {
+    "native": "auto",
+    "nativeSkills": "auto",
+    "restart": true
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
+  },
+  "channels": {
+    "telegram": {
+      "capabilities": {
+        "inlineButtons": "all"
+      },
+      "enabled": true,
+      "customCommands": [
+        {
+          "command": "menu",
+          "description": "Quick actions"
+        },
+        {
+          "command": "health",
+          "description": "Host health"
+        },
+        {
+          "command": "tasks",
+          "description": "Task dashboard"
+        },
+        {
+          "command": "status",
+          "description": "OpenClaw status"
+        },
+        {
+          "command": "dashboard",
+          "description": "Open dashboard"
+        },
+        {
+          "command": "restart",
+          "description": "Restart gateway (careful)"
+        }
+      ],
+      "dmPolicy": "pairing",
+      "botToken": "${TELEGRAM_BOT_TOKEN}",
+      "groups": {
+        "-1003747485194": {
+          "requireMention": false
+        },
+        "-5270769777": {
+          "requireMention": false
+        },
+        "-5262551228": {
+          "requireMention": false
+        }
+      },
+      "groupPolicy": "open",
+      "streamMode": "partial",
+      "mediaMaxMb": 100
+    }
+  },
+  "gateway": {
+    "port": 18789,
+    "mode": "local",
+    "bind": "loopback",
+    "auth": {
+      "mode": "token",
+      "token": "${OPENCLAW_GATEWAY_TOKEN}"
+    },
+    "tailscale": {
+      "mode": "off",
+      "resetOnExit": false
+    },
+    "nodes": {
+      "denyCommands": [
+        "camera.snap",
+        "camera.clip",
+        "screen.record",
+        "calendar.add",
+        "contacts.add",
+        "reminders.add"
+      ]
+    }
+  },
+  "memory": {
+    "backend": "builtin",
+    "citations": "auto",
+    "qmd": {
+      "command": "/home/ubuntu/.bun/bin/qmd",
+      "includeDefaultMemory": true,
+      "paths": [
+        {
+          "path": "/home/ubuntu/.openclaw/workspace/shared-memory",
+          "name": "shared-memory",
+          "pattern": "**/*.md"
+        },
+        {
+          "path": "/home/ubuntu/.openclaw/workspace/data",
+          "name": "data",
+          "pattern": "**/*.md"
+        }
+      ],
+      "update": {
+        "interval": "5m",
+        "debounceMs": 15000,
+        "onBoot": true,
+        "waitForBootSync": false
+      },
+      "limits": {
+        "maxResults": 12,
+        "timeoutMs": 30000
+      },
+      "scope": {
+        "default": "deny",
+        "rules": [
+          {
+            "action": "allow",
+            "match": {
+              "chatType": "direct"
+            }
+          },
+          {
+            "action": "allow",
+            "match": {
+              "chatType": "group"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "entries": {
+      "telegram": {
+        "enabled": true
+      }
+    }
+  }
+}

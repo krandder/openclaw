@@ -35,7 +35,13 @@ devices/
 # Nested git repos (separate concerns)
 workspace-main/
 workspace-coder/
-openclaw-config/
+
+# OpenClaw config (track source files, ignore backups and generated output)
+openclaw-config/.git/
+openclaw-config/.git-local/
+openclaw-config/*.bak*
+openclaw-config/openclaw.json5
+openclaw-config/env/
 
 # OpenClaw runtime state
 .openclaw/
