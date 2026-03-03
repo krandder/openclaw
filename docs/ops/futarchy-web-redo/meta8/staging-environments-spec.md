@@ -1,8 +1,9 @@
 # WEBREDO-M8-03 — Staging environments spec (futarchy/townhall/fao/markets)
 
-Date: 2026-02-28  
+Date: 2026-03-03  
 Task: T725  
-Parent: T603 (META-8)
+Parent: T603 (META-8)  
+Status: Execution-ready
 
 ## Objective
 
@@ -152,6 +153,9 @@ Promotion (staging -> release candidate -> production) requires:
 - security checks and policy compliance pass,
 - no unresolved critical incidents for candidate,
 - signed release approval from required reviewers.
+
+Fail-closed promotion rule:
+- if required gate evidence bundle is missing/unreadable or artifact digest cannot be verified, promotion must be blocked (no manual "assume pass" override without explicit incident waiver).
 
 ### 4.4 Gate artifact contract
 
