@@ -1,8 +1,9 @@
 # WEBREDO-M2-09 — Oracle/Evaluation Status Panel Spec (TWAP + Pipeline)
 
-Date: 2026-02-26  
+Date: 2026-03-03  
 Task: T647  
-Parent: T597 (META-2)
+Parent: T597 (META-2)  
+Status: Execution-ready
 
 ## Objective
 
@@ -104,6 +105,11 @@ Stage lag thresholds:
 - degraded >2x and <=4x
 - critical >4x or repeated hard failures
 
+Pipeline integrity guards (fail-closed):
+- if `result_verify` is `degraded|critical`, finalization-affecting UI actions must show guarded state and cannot claim final certainty,
+- if two or more adjacent stages are `critical`, overall status escalates to `critical` regardless of TWAP sub-status,
+- if stage telemetry is missing for >2x polling window, stage status becomes `unknown` and overall cannot be `healthy`.
+
 ---
 
 ## 3) Dependency health disclosures
@@ -120,7 +126,13 @@ For each dependency show:
 - freshness/lag metric
 - source identifier (non-sensitive)
 - fallback active flag
+- redundancy mode (`single|multi|degraded-redundant`)
 - last incident/error code (if present)
+
+Dependency health card must additionally include:
+- `impactScope` (`twap_only|pipeline_only|full_evaluation`),
+- `userImpact` plain-language sentence (e.g., “Resolution timing may drift; final verdict not yet trustworthy”),
+- `nextCheckEtaSec` for operator/user expectation setting.
 
 Dependency aggregation:
 - dependency critical -> overall status at least degraded/critical depending on impact map
@@ -188,6 +200,21 @@ Top-level payload:
 - `pipelineStages[]`
 - `dependencies[]`
 - `escalation` object
+
+Minimum payload envelope:
+```json
+{
+  "version": "oracle-panel.v1",
+  "requestId": "uuid",
+  "overallStatus": "degraded",
+  "overallReasonCodes": ["INDEXER_LAG", "TWAP_COVERAGE_LOW"],
+  "updatedAt": "2026-03-03T17:25:00Z",
+  "twap": { "status": "warning", "confidence": "medium" },
+  "pipelineStages": [],
+  "dependencies": [],
+  "escalation": { "active": true, "incidentId": "INC-..." }
+}
+```
 
 All numeric fields include unit annotations and must be locale-safe formatted at render edge.
 
