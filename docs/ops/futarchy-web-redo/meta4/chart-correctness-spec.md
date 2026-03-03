@@ -2,7 +2,7 @@
 
 Task: T688  
 Parent: T599 (META-4)  
-Status: Draft for execution  
+Status: Execution-ready  
 Revision: R2 (scope-locked + normative language tightened after review)  
 Owner: coder
 
@@ -131,6 +131,9 @@ Reducer output is invalid unless all hold:
 - if no commit trigger fired, next state MUST be byte-identical to previous committed axis state.
 
 These invariants MUST be asserted in fixture tests and SHOULD be asserted via runtime debug checks.
+
+Fail-closed runtime rule:
+- if invariant validation fails in production runtime, chart must enter `degraded_data` correctness state, suppress execution-linked chart actions, and emit `chart_correctness_invariant_failed` with reducer snapshot digest.
 
 ## 5) Jitter suppression criteria
 
