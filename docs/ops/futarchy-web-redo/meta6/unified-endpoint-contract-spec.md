@@ -2,8 +2,8 @@
 
 Task: T701  
 Parent: T601 (META-6)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -134,6 +134,9 @@ Server behavior:
 1. if exact supported -> serve exact,
 2. if not exact and compatible fallback exists -> serve closest compatible and declare in `meta`,
 3. otherwise return deterministic version error.
+
+Fail-closed compatibility rule:
+- server MUST NOT silently coerce across major `schemaVersion` boundaries; unsupported major requests return `VERSION_UNSUPPORTED` with no partial data payload.
 
 ### 3.4 Deprecation lifecycle
 
