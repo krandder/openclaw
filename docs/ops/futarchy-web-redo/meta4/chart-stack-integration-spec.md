@@ -2,8 +2,8 @@
 
 Task: T674  
 Parent: T599 (META-4)  
-Status: Draft for review  
-Date: 2026-03-02  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 Depends on: WEBREDO-M3-03 quoter contract, WEBREDO-M3-10 degraded-mode policy, WEBREDO-M4-03 market detail panel contract, META-1 shared data/error taxonomy  
@@ -140,6 +140,10 @@ If hard stale is reached on any execution-critical feed, chart state cannot rema
 - Max overlay draw primitives per frame (combined): `12,000`
 
 If limits are exceeded, sampling/aggregation rules in section 6 must apply before paint.
+
+Launch-gate performance pass/fail:
+- PASS requires p95 frame time <= 16.7ms on baseline datasets and no sustained dips below 30 FPS > 5s,
+- NO_GO if stage 3 (`degraded_visual`) is entered on baseline dataset under normal feed conditions.
 
 ## 6) Sampling and adaptive degradation strategy
 
