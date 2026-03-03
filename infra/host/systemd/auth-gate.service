@@ -1,0 +1,14 @@
+[Unit]
+Description=Auth gate for *.futarchy.ai dashboards (:3100)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.openclaw/workspace
+Environment=AUTH_GATE_PORT=3100
+ExecStart=/usr/bin/python3 %h/.openclaw/workspace/scripts/auth_gate.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

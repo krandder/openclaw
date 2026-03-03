@@ -22,14 +22,18 @@ systemd_user_services:
   repo_unit: infra/host/systemd/task-dashboard.service
 - name: auth-gate.service
   expected: enabled
+  repo_unit: infra/host/systemd/auth-gate.service
 - name: dashboard-api.service
   expected: enabled
+  repo_unit: infra/host/systemd/dashboard-api.service
 - name: syncthing.service
   expected: enabled
 - name: pnk-arb-bot.service
   expected: enabled
+  repo_unit: infra/host/systemd/pnk-arb-bot.service
 - name: claude-proxy.service
   expected: enabled
+  repo_unit: infra/host/systemd/claude-proxy.service
 - name: whatsapp-personal-listener.service
   expected: dead
   note: Script wa_personal.mjs deleted; crash-looping 4k+ times

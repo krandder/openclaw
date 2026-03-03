@@ -1,0 +1,16 @@
+[Unit]
+Description=Claude Max API Proxy (OpenAI-compatible wrapper for Claude CLI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/node /usr/lib/node_modules/claude-max-api-proxy/dist/server/standalone.js
+Restart=always
+RestartSec=5
+KillMode=process
+Environment=HOME=/home/ubuntu
+Environment=TMPDIR=/tmp
+Environment="PATH=/home/ubuntu/.local/bin:/home/ubuntu/.npm-global/bin:/usr/local/bin:/usr/bin:/bin"
+
+[Install]
+WantedBy=default.target

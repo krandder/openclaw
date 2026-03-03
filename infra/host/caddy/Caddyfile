@@ -1,0 +1,77 @@
+(auth_check) {
+	forward_auth 127.0.0.1:3100 {
+		uri /verify
+		copy_headers {
+			X-Auth-User
+		}
+	}
+}
+
+ops.futarchy.ai {
+	@needsauth not path /assets/* /favicon.svg
+	forward_auth @needsauth 127.0.0.1:3100 {
+		uri /verify
+		copy_headers {
+			X-Auth-User
+		}
+	}
+
+	handle /api/taskcore/* {
+		uri strip_prefix /api/taskcore
+		reverse_proxy 127.0.0.1:18800
+	}
+
+	handle /api/dashboard/* {
+		uri strip_prefix /api/dashboard
+		reverse_proxy 127.0.0.1:18801
+	}
+
+	handle {
+		root * /home/ubuntu/.openclaw/workspace/apps/dashboard/dist
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@notassets not path /assets/* /favicon.svg
+		header @notassets Cache-Control "no-cache, no-store, must-revalidate"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+townhall.futarchy.ai {
+	import auth_check
+	reverse_proxy 127.0.0.1:3001
+}
+
+signer.futarchy.ai {
+	root * /home/ubuntu/.openclaw/workspace/apps
+	redir / /snapshot-link-registry-admin 302
+	handle /snapshot-link-registry-admin* {
+		rewrite * /snapshot-admin/index.html
+		file_server
+	}
+	handle /snapshot-admin* {
+		try_files {path} /snapshot-admin/index.html
+		file_server
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3002
+	}
+}
+
+auth.futarchy.ai {
+	reverse_proxy 127.0.0.1:3100
+}
+
+bond.futarchy.ai {
+	handle /api/notify/* {
+		reverse_proxy 127.0.0.1:3200
+	}
+	handle {
+		root * /home/ubuntu/repos/futarchy-fi/simple-bond/frontend
+		file_server
+	}
+}
+
+stag.api.tickspread.com {
+	reverse_proxy 127.0.0.1:3031
+}

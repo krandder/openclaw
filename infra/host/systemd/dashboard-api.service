@@ -1,0 +1,16 @@
+[Unit]
+Description=OpenClaw Dashboard Sidecar API
+After=taskcore-daemon.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ubuntu/.openclaw/workspace/core
+ExecStart=/usr/bin/node --import tsx middle/dashboard-api.ts
+Restart=on-failure
+RestartSec=5
+Environment=DASHBOARD_API_PORT=18801
+Environment=WORKSPACE_DIR=/home/ubuntu/.openclaw/workspace
+EnvironmentFile=/home/ubuntu/.openclaw/workspace/infra/secrets/env/taskcore.env
+
+[Install]
+WantedBy=default.target

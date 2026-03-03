@@ -1,0 +1,15 @@
+[Unit]
+Description=PNK/sDAI Flash Arbitrage Bot (KIP-86)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ubuntu/repos/futarchy-fi/futarchy-arb
+Environment=PNK_ARB_CONTRACT=0xD658A63384794a6BC7724b46cc35366bb8120Cb2
+Environment=CONFIRM=true
+ExecStart=/usr/bin/npx hardhat run scripts/arb-bot-pnk.js --network gnosis
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
