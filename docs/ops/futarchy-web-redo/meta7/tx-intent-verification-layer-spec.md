@@ -1,8 +1,9 @@
 # WEBREDO-M7-03 — Front-end Transaction Intent Verification Layer Spec
 
-Date: 2026-02-28  
+Date: 2026-03-03  
 Task: T715  
-Parent: T602 (META-7)
+Parent: T602 (META-7)  
+Status: Execution-ready
 
 ## Objective
 
@@ -95,6 +96,9 @@ Verification outcome enum:
 - `VERIFICATION_UNAVAILABLE` (fail-closed by policy for high-risk flows).
 
 Outcome must include machine-readable mismatch reasons.
+
+Fail-closed verification rule:
+- for any write flow classified `medium` or higher risk, `VERIFICATION_UNAVAILABLE` MUST map to blocked signing (`MISMATCH_BLOCKED`) until payload can be re-verified.
 
 ---
 
