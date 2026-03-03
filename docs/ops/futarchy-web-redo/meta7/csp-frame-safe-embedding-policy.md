@@ -1,8 +1,9 @@
 # WEBREDO-M7-05 — CSP / frame-ancestor / Safe embedding policy
 
-Date: 2026-02-28  
+Date: 2026-03-03  
 Task: T717  
-Parent: T602 (META-7)
+Parent: T602 (META-7)  
+Status: Execution-ready
 
 ## Objective
 
@@ -97,6 +98,9 @@ For Safe-compatible surfaces:
 - `frame-ancestors` must include only approved Safe origins + self where required,
 - non-Safe surfaces must not inherit Safe frame permissions,
 - cross-surface leakage of embedding permissions is prohibited.
+
+Fail-closed embed rule:
+- if parent origin cannot be resolved or does not exactly match approved allowlist entry, embedding must be denied (no runtime wildcard fallback).
 
 ### 3.3 CSP compatibility constraints
 
