@@ -1,5 +1,6 @@
 # WEBREDO-M3-02 FAO Live Contract Reads/Writes Integration Spec
 
+Date: 2026-03-03  
 Status: execution-ready  
 Task: T658  
 Parent: T598 (META-3)  
@@ -196,6 +197,9 @@ At hard timeout, transition to `unknown_needs_manual_check`, show explorer CTA, 
 - Claim/Redeem/RageQuit: action-specific completion event with actor + amount fields.
 
 Adapter layer maps ABI-specific names/signatures to canonical families.
+
+Fail-closed decoder rule:
+- if receipt logs cannot be mapped to canonical family for action type, reconciliation must not emit `finalized`; emit `finalized_with_event_gap` or `reconciliation_mismatch` with reason `EVENT_DECODER_UNMAPPED`.
 
 ### 8.2 Reconciliation algorithm (must run after receipt success)
 
