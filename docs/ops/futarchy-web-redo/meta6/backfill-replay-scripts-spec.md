@@ -2,8 +2,8 @@
 
 Task: T708  
 Parent: T601 (META-6)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -149,6 +149,9 @@ Replay results are publishable only when:
 - verificationStatus is `pass` or approved `pass_with_warning`,
 - no critical mismatch remains unresolved,
 - operator acknowledgment exists when warnings are accepted.
+
+Fail-closed publish rule:
+- if verification artifacts are incomplete/unreadable, status MUST be treated as `fail` and publication blocked (`REPLAY_VERIFICATION_FAILED`).
 
 ---
 
