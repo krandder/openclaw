@@ -141,3 +141,7 @@ aws_ssm_parameters:
     description: GitHub PAT for cloning krandder/colony
   - name: /colony/ssh-deploy-key
     description: SSH deploy key for GitHub repos
+  - name: /colony/tailscale-auth-key
+    description: Reusable Tailscale auth key (tailnet tickspread.com, expires ~Sep 2026)
+  - name: /colony/tailscale-api-key
+    description: Tailscale API key (tailnet tickspread.com, expires ~Sep 2026)

@@ -39,6 +39,8 @@
 #   --ssm                Pull secrets from AWS SSM Parameter Store
 #   --ssm-region REGION  SSM region (default: us-east-1)
 #   --git-crypt-key PATH Use a local key file instead of SSM
+#   --start              Start all services after provisioning
+#   --dns                Update DNS records to point to this machine
 #
 # Each phase is idempotent — safe to re-run after partial failures.
 
@@ -65,6 +67,8 @@ phase() { echo -e "\n${CYAN}${BOLD}=== Phase $1: $2 ===${NC}"; }
 GIT_CRYPT_KEY=""
 SSM_REGION="us-east-1"
 USE_SSM=false
+DO_START=false
+DO_DNS=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -80,8 +84,16 @@ while [[ $# -gt 0 ]]; do
             SSM_REGION="$2"
             shift 2
             ;;
+        --start)
+            DO_START=true
+            shift
+            ;;
+        --dns)
+            DO_DNS=true
+            shift
+            ;;
         *)
-            echo "Usage: sudo bash bootstrap.sh [--git-crypt-key /path/to/key] [--ssm] [--ssm-region us-east-1]"
+            echo "Usage: sudo bash bootstrap.sh [--ssm] [--start] [--dns] [--git-crypt-key /path] [--ssm-region region]"
             exit 1
             ;;
     esac
@@ -503,9 +515,160 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Phase 16: loginctl linger
+# Phase 16: Tailscale
 # ---------------------------------------------------------------------------
-phase 16 "loginctl linger"
+phase 16 "Tailscale"
+
+if tailscale status &>/dev/null; then
+    TS_IP=$(tailscale ip -4 2>/dev/null || echo "unknown")
+    ok "Tailscale already connected (${TS_IP})"
+elif [ "${USE_SSM}" = true ]; then
+    TS_AUTH_KEY=$(ssm_get "/colony/tailscale-auth-key")
+    if [ -n "${TS_AUTH_KEY}" ]; then
+        tailscale up --auth-key="${TS_AUTH_KEY}" --hostname="colony-$(hostname -s)"
+        TS_IP=$(tailscale ip -4 2>/dev/null || echo "unknown")
+        ok "Tailscale connected (${TS_IP})"
+    else
+        warn "Tailscale auth key not found in SSM"
+    fi
+else
+    warn "Tailscale not connected — provide auth key via SSM (--ssm) or run manually"
+fi
+
+# ---------------------------------------------------------------------------
+# Phase 17: SSH authorized_keys
+# ---------------------------------------------------------------------------
+phase 17 "SSH authorized_keys"
+
+AUTH_KEYS="${RUN_HOME}/.ssh/authorized_keys"
+GITHUB_USER="krandder"
+
+mkdir -p "${RUN_HOME}/.ssh"
+chmod 700 "${RUN_HOME}/.ssh"
+
+# Pull public keys from GitHub
+GH_KEYS=$(curl -sfL "https://github.com/${GITHUB_USER}.keys" 2>/dev/null || true)
+
+if [ -n "${GH_KEYS}" ]; then
+    # Add any keys not already present
+    ADDED=0
+    while IFS= read -r key; do
+        if [ -n "$key" ] && ! grep -qF "$key" "${AUTH_KEYS}" 2>/dev/null; then
+            echo "$key" >> "${AUTH_KEYS}"
+            ((ADDED++))
+        fi
+    done <<< "${GH_KEYS}"
+
+    chmod 600 "${AUTH_KEYS}"
+    chown "${RUN_USER}:${RUN_USER}" "${AUTH_KEYS}"
+
+    if [ "${ADDED}" -gt 0 ]; then
+        ok "${ADDED} key(s) added from github.com/${GITHUB_USER}"
+    else
+        ok "All keys from github.com/${GITHUB_USER} already present"
+    fi
+else
+    warn "Could not fetch keys from github.com/${GITHUB_USER}"
+fi
+
+# ---------------------------------------------------------------------------
+# Phase 18: Syncthing
+# ---------------------------------------------------------------------------
+phase 18 "Syncthing"
+
+MAC_DEVICE_ID="T7UO5SA-YTR7JI4-ANADPGI-NLNLPGP-KSKE5VD-IBSFWTZ-LCF5FB2-5TTDOQM"
+SHARED_DIR="${RUN_HOME}/shared"
+
+# Install Syncthing if not present
+if ! command -v syncthing &>/dev/null; then
+    curl -fsSL https://syncthing.net/release-key.gpg | gpg --dearmor -o /usr/share/keyrings/syncthing-archive-keyring.gpg 2>/dev/null
+    echo "deb [signed-by=/usr/share/keyrings/syncthing-archive-keyring.gpg] https://apt.syncthing.net/ syncthing stable" \
+        > /etc/apt/sources.list.d/syncthing.list
+    apt-get update -qq >/dev/null 2>&1
+    apt-get install -y syncthing >/dev/null 2>&1
+    ok "Syncthing installed"
+else
+    ok "Syncthing already installed"
+fi
+
+mkdir -p "${SHARED_DIR}"
+chown "${RUN_USER}:${RUN_USER}" "${SHARED_DIR}"
+
+# Enable the systemd user service
+RUN_UID=$(id -u "${RUN_USER}")
+su - "${RUN_USER}" -c "export XDG_RUNTIME_DIR=/run/user/${RUN_UID} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${RUN_UID}/bus && systemctl --user enable syncthing.service" 2>/dev/null
+ok "syncthing.service enabled"
+
+# Start it briefly to generate config, then configure
+su - "${RUN_USER}" -c "export XDG_RUNTIME_DIR=/run/user/${RUN_UID} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${RUN_UID}/bus && systemctl --user start syncthing.service" 2>/dev/null
+sleep 3
+
+# Add Mac device if not already configured
+SYNCTHING_CONFIG="${RUN_HOME}/.local/state/syncthing/config.xml"
+if [ -f "${SYNCTHING_CONFIG}" ] && ! grep -q "${MAC_DEVICE_ID}" "${SYNCTHING_CONFIG}"; then
+    # Use Syncthing REST API to add the Mac device and shared folder
+    ST_API_KEY=$(grep -oP '(?<=<apikey>)[^<]+' "${SYNCTHING_CONFIG}" 2>/dev/null || true)
+    if [ -n "${ST_API_KEY}" ]; then
+        # Add Mac device
+        curl -sf -X POST -H "X-API-Key: ${ST_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "{\"deviceID\":\"${MAC_DEVICE_ID}\",\"name\":\"Mac\",\"addresses\":[\"dynamic\"],\"compression\":\"metadata\",\"autoAcceptFolders\":true}" \
+            "http://127.0.0.1:8384/rest/config/devices" 2>/dev/null
+        ok "Mac device added to Syncthing"
+
+        # Add shared folder with Mac device
+        curl -sf -X POST -H "X-API-Key: ${ST_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "{\"id\":\"shared\",\"label\":\"shared\",\"path\":\"${SHARED_DIR}\",\"type\":\"sendreceive\",\"devices\":[{\"deviceID\":\"${MAC_DEVICE_ID}\"}],\"rescanIntervalS\":60,\"fsWatcherEnabled\":true}" \
+            "http://127.0.0.1:8384/rest/config/folders" 2>/dev/null
+        ok "Shared folder configured (${SHARED_DIR})"
+    else
+        warn "Could not read Syncthing API key — configure Mac device manually"
+    fi
+else
+    ok "Mac device already configured in Syncthing"
+fi
+
+# ---------------------------------------------------------------------------
+# Phase 19: DNS records
+# ---------------------------------------------------------------------------
+phase 19 "DNS records"
+
+if [ "${DO_DNS}" = true ]; then
+    # Get this machine's public IP
+    PUBLIC_IP=$(curl -sf https://checkip.amazonaws.com 2>/dev/null || curl -sf https://ifconfig.me 2>/dev/null)
+
+    if [ -z "${PUBLIC_IP}" ]; then
+        fail "Could not determine public IP"
+    else
+        ok "Public IP: ${PUBLIC_IP}"
+
+        # Route53: update colony subdomains (futarchy.ai zone)
+        HOSTED_ZONE_ID="Z06245071W0416XAM4JIS"
+        COLONY_SUBDOMAINS=(ops auth bond signer townhall sale metadata)
+
+        CHANGES="["
+        for sub in "${COLONY_SUBDOMAINS[@]}"; do
+            [ "${CHANGES}" != "[" ] && CHANGES+=","
+            CHANGES+="{\"Action\":\"UPSERT\",\"ResourceRecordSet\":{\"Name\":\"${sub}.futarchy.ai\",\"Type\":\"A\",\"TTL\":300,\"ResourceRecords\":[{\"Value\":\"${PUBLIC_IP}\"}]}}"
+        done
+        CHANGES+="]"
+
+        aws route53 change-resource-record-sets \
+            --hosted-zone-id "${HOSTED_ZONE_ID}" \
+            --change-batch "{\"Changes\":${CHANGES}}" \
+            --output text >/dev/null 2>&1 && \
+            ok "Route53: updated ${#COLONY_SUBDOMAINS[@]} A records to ${PUBLIC_IP}" || \
+            fail "Route53 update failed"
+    fi
+else
+    warn "DNS update skipped (use --dns to update records)"
+fi
+
+# ---------------------------------------------------------------------------
+# Phase 20: loginctl linger
+# ---------------------------------------------------------------------------
+phase 20 "loginctl linger"
 
 if loginctl show-user "${RUN_USER}" 2>/dev/null | grep -q "Linger=yes"; then
     ok "Linger already enabled for ${RUN_USER}"
@@ -515,39 +678,79 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Phase 17: Summary
+# Phase 21: Start services
 # ---------------------------------------------------------------------------
-phase 17 "Summary"
+phase 21 "Start services"
+
+if [ "${DO_START}" = true ]; then
+    # System services
+    systemctl start taskcore-daemon 2>/dev/null && ok "taskcore-daemon started" || warn "taskcore-daemon failed to start"
+    systemctl restart caddy 2>/dev/null && ok "caddy restarted" || warn "caddy failed to restart"
+
+    # User services
+    RUN_UID=$(id -u "${RUN_USER}")
+    USER_SERVICES=(openclaw-gateway task-dashboard auth-gate dashboard-api claude-proxy pnk-arb-bot)
+
+    for svc in "${USER_SERVICES[@]}"; do
+        su - "${RUN_USER}" -c "export XDG_RUNTIME_DIR=/run/user/${RUN_UID} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${RUN_UID}/bus && systemctl --user start ${svc}.service" 2>/dev/null && \
+            ok "${svc} started" || warn "${svc} failed to start"
+    done
+
+    # User timers
+    USER_TIMERS=(colony-watchdog colony-self-update dashboard-watchdog gateway-degradation-watchdog housekeeping-instance infra-drift-reconciler)
+    for tmr in "${USER_TIMERS[@]}"; do
+        su - "${RUN_USER}" -c "export XDG_RUNTIME_DIR=/run/user/${RUN_UID} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${RUN_UID}/bus && systemctl --user start ${tmr}.timer" 2>/dev/null && \
+            ok "${tmr}.timer started" || warn "${tmr}.timer failed to start"
+    done
+else
+    warn "Service start skipped (use --start to start all services)"
+fi
+
+# ---------------------------------------------------------------------------
+# Phase 22: Summary
+# ---------------------------------------------------------------------------
+phase 22 "Summary"
 
 echo ""
 echo -e "${GREEN}${BOLD}Bootstrap complete.${NC}"
 echo ""
-echo -e "${YELLOW}Manual steps remaining:${NC}"
-echo ""
-echo "  1. Tailscale authentication:"
-echo "     sudo tailscale up --auth-key=tskey-..."
-echo ""
-echo "  2. Syncthing pairing:"
-echo "     systemctl --user start syncthing"
-echo "     # Then pair via GUI at https://<tailscale-ip>:8384"
-echo ""
-echo "  3. SSH authorized_keys:"
-echo "     # Add your public keys to ~/.ssh/authorized_keys"
-echo ""
-if [ ! -f "${CLOUDFLARED_TOKEN_FILE}" ]; then
-echo "  4. Cloudflare tunnel token:"
-echo "     # Place token in /etc/cloudflared/hermes-token"
-echo "     sudo mkdir -p /etc/cloudflared"
-echo "     echo 'TOKEN=...' | sudo tee /etc/cloudflared/hermes-token"
-echo ""
+
+# Count remaining manual steps
+MANUAL_STEPS=0
+MANUAL_MSG=""
+
+if ! tailscale status &>/dev/null; then
+    ((MANUAL_STEPS++))
+    MANUAL_MSG+="  ${MANUAL_STEPS}. Tailscale: sudo tailscale up --auth-key=tskey-...\n"
 fi
-echo "  5. DNS records:"
-echo "     # Ensure *.futarchy.ai points to this server"
-echo ""
-echo "  6. Start services:"
-echo "     sudo systemctl start taskcore-daemon caddy"
-echo "     systemctl --user start openclaw-gateway task-dashboard auth-gate dashboard-api"
-echo ""
-echo "  7. Validate:"
-echo "     bash infra/host/validate-colony.sh"
+
+if [ ! -f "${CLOUDFLARED_TOKEN_FILE}" ]; then
+    ((MANUAL_STEPS++))
+    MANUAL_MSG+="  ${MANUAL_STEPS}. Cloudflare tunnel: place token in /etc/cloudflared/hermes-token\n"
+fi
+
+# Syncthing always needs Mac-side acceptance
+((MANUAL_STEPS++))
+MANUAL_MSG+="  ${MANUAL_STEPS}. Accept Syncthing pairing on your Mac\n"
+
+if [ "${DO_DNS}" != true ]; then
+    ((MANUAL_STEPS++))
+    MANUAL_MSG+="  ${MANUAL_STEPS}. DNS: run again with --dns or update records manually\n"
+fi
+
+if [ "${DO_START}" != true ]; then
+    ((MANUAL_STEPS++))
+    MANUAL_MSG+="  ${MANUAL_STEPS}. Start services: run again with --start\n"
+fi
+
+if [ "${MANUAL_STEPS}" -gt 0 ]; then
+    echo -e "${YELLOW}Manual steps remaining (${MANUAL_STEPS}):${NC}"
+    echo ""
+    echo -e "${MANUAL_MSG}"
+else
+    echo -e "${GREEN}No manual steps remaining except Syncthing pairing on Mac.${NC}"
+    echo ""
+fi
+
+echo "Validate: bash infra/host/validate-colony.sh"
 echo ""
