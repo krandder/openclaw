@@ -3,250 +3,332 @@
 Task: T680  
 Parent: T599 (META-4)  
 Status: Draft for review  
-Date: 2026-02-28  
-Owner: coder
+Date: 2026-03-03  
+Owner: coder  
+Reviewer: hermes
 
 ## 1) Objective
 
-Define Safe-compatible transaction flows and Safe-aware UX behavior across market operations.
+Specify deterministic Safe compatibility and Safe-aware UX behavior across transaction flows so users never confuse multisig confirmation progress with final on-chain execution.
 
-Scope:
-- Safe-specific flow variants vs EOA flow,
-- signature and queue semantics in multisig context,
-- degraded-mode guidance for unsupported/partial contexts.
+This specification defines:
+- Safe-specific flow variants and routing rules,
+- signature/threshold/queue (nonce) semantics,
+- degraded-mode behavior for unsupported or uncertain Safe contexts.
 
 Non-goals:
-- replacing Safe protocol internals,
-- implementing Safe backend indexers,
-- supporting unsupported chains/contracts without explicit gating.
+- changing Safe protocol internals,
+- owner/threshold governance UX,
+- generalized account abstraction behavior outside this product’s Safe compatibility boundary.
 
 ---
 
-## 2) Safe-specific flow variants (required)
+## 2) Compatibility model
 
-### 2.1 Actor/context detection
+### 2.1 Context classification (required before write actions)
 
-Flow must detect and classify context as:
-- `EOA_DIRECT`
-- `SAFE_APP_EMBEDDED`
-- `SAFE_CONNECTED_EXTERNAL`
-- `SAFE_UNSUPPORTED_CONTEXT`
+Every write attempt MUST classify runtime context into exactly one class:
 
-Detection inputs:
-- wallet provider capabilities,
-- Safe app SDK context (if embedded),
-- account type and ownership model,
-- network/chain compatibility.
+- `EOA_CONTEXT`
+- `SAFE_CONTEXT_SUPPORTED`
+- `SAFE_CONTEXT_PARTIAL`
+- `SAFE_CONTEXT_UNSUPPORTED`
 
-### 2.2 Flow variants by context
+Minimum classification inputs:
+- connected account type (EOA vs Safe address),
+- embedded Safe App context detection,
+- chain support matrix,
+- ability to fetch Safe owners/threshold/current nonce,
+- ability to propose/confirm,
+- ability to execute (owner execute or approved relay path),
+- indexer/service freshness for Safe tx status.
 
-#### EOA_DIRECT
-- standard single-signer path.
+### 2.2 Compatibility mode resolution
 
-#### SAFE_APP_EMBEDDED
-- Safe transaction proposal path,
-- collect Safe tx metadata (safeAddress, safeNonce, operationType),
-- submit to Safe queue for confirmations.
+For Safe-detected sessions, system MUST resolve one deterministic compatibility mode:
 
-#### SAFE_CONNECTED_EXTERNAL
-- show reduced capabilities mode,
-- allow proposal generation when signer can route to Safe service,
-- block paths requiring unsupported embedded APIs.
+1. `FULL_LIFECYCLE_ENABLED`
+   - propose/confirm/execute/monitor all supported,
+   - state freshness within SLA.
 
-#### SAFE_UNSUPPORTED_CONTEXT
-- block execution actions,
-- provide deterministic guidance and fallback options.
+2. `CONFIRM_ONLY_ENABLED`
+   - propose/confirm path supported,
+   - execute path unavailable or non-deterministic from current runtime.
 
-### 2.3 Safe transaction envelope requirements
+3. `READ_ONLY_SAFE`
+   - Safe metadata visible,
+   - write lifecycle cannot be guaranteed.
 
-Each Safe-bound action must produce envelope fields:
-- `safeAddress`
-- `safeTxHash`
-- `safeNonce`
-- `to`
-- `value`
-- `dataHash`
-- `operation` (CALL/DELEGATECALL where allowed)
-- `proposerAddress`
-- `threshold`
+4. `HARD_BLOCKED`
+   - safety-critical unknowns or explicit policy disable.
 
-### 2.4 Variant-specific prechecks
+System MUST persist `contextClass` + `compatibilityMode` on each flow attempt for auditability.
 
-Before proposal/queue:
-- module/guard compatibility check,
-- threshold and signer-role availability,
-- nonce conflict check,
-- chain support check,
-- allowance/approval compatibility for Safe owner context.
+### 2.3 Safe runtime profiles
 
-### 2.5 UX state model for Safe variants
+Runtime MUST also map to one profile:
 
-- `SAFE_READY`
-- `SAFE_PROPOSAL_BUILDING`
-- `SAFE_AWAITING_SIGNATURES`
-- `SAFE_QUEUED`
-- `SAFE_EXECUTING`
-- `SAFE_EXECUTED`
-- `SAFE_REJECTED`
-- `SAFE_UNSUPPORTED`
+- `SAFE_APP_EMBEDDED_FULL`
+- `SAFE_APP_EMBEDDED_CONFIRM_ONLY`
+- `SAFE_EXTERNAL_CONNECTED_SAFE`
+- `SAFE_EXTERNAL_UNSUPPORTED`
+
+Profiles do not override capability checks; they constrain what can be enabled.
 
 ---
 
-## 3) Signature/queue semantics handling (required)
+## 3) Safe-specific flow variants
 
-### 3.1 Signature semantics
+### 3.1 Variant A — EOA baseline
 
-- Signatures may be partial relative to threshold.
-- A locally signed proposal is not equivalent to executed transaction.
-- UI must distinguish:
-  - `signed_by_me`
-  - `signed_count/threshold`
-  - `executable_now`.
+`wallet_gate -> approval_gate(if needed) -> sign -> submit -> reconcile -> finalized`
 
-### 3.2 Queue semantics
+No Safe threshold or nonce queue semantics apply.
 
-Safe proposal lifecycle states:
-- `PROPOSED`
-- `PARTIALLY_CONFIRMED`
-- `READY_TO_EXECUTE`
-- `EXECUTION_SUBMITTED`
-- `EXECUTED_SUCCESS`
-- `EXECUTED_REVERTED`
-- `CANCELLED`
-- `REPLACED`
+### 3.2 Variant B — Safe full lifecycle (`FULL_LIFECYCLE_ENABLED`)
 
-Queue rules:
-- proposals grouped by `safeNonce`,
-- only one canonical executable proposal per nonce,
-- nonce collisions require explicit conflict resolution UI.
+`wallet_gate -> safe_prereq_check -> safe_propose_or_confirm -> safe_confirmation_tracking -> safe_queue_check -> safe_execute -> reconcile -> finalized`
 
-### 3.3 Nonce and replacement handling
+Rules:
+- confirmation success != execution success,
+- threshold + queue-head eligibility gate execution,
+- remote actor updates must re-bind local state.
 
-When same nonce has competing proposals:
-- mark lower-priority entries as `REPLACED` candidate,
-- require explicit user/operator selection of canonical proposal,
-- block ambiguous auto-execution.
+### 3.3 Variant C — Safe confirm-only (`CONFIRM_ONLY_ENABLED`)
 
-### 3.4 Signature freshness and policy checks
+`wallet_gate -> safe_prereq_check -> safe_propose_or_confirm -> safe_monitor_or_handoff`
 
-Before execution:
-- verify threshold still satisfied,
-- verify signer set changes since proposal creation,
-- verify proposal payload hash unchanged,
-- verify expiration/policy TTL not violated.
+Rules:
+- app MUST expose explicit external handoff (`Continue in Safe`),
+- app MUST continue monitoring status updates,
+- app MUST NOT enable execute CTA locally.
 
-Any failure transitions proposal to non-executable state with deterministic reason.
+### 3.4 Variant D — Safe degraded/unsupported (`READ_ONLY_SAFE` or `HARD_BLOCKED`)
 
-### 3.5 Safe-aware user copy constraints
-
-Must clearly separate:
-- “proposal created”
-- “signature collected”
-- “queued and waiting”
-- “executed on-chain”
-
-Never show execution success based on proposal creation alone.
+Rules:
+- write CTAs disabled by policy,
+- read/quote/simulation MAY remain available,
+- no wallet prompt if deterministic completion is impossible,
+- one deterministic remediation CTA must be shown.
 
 ---
 
-## 4) Degraded-mode guidance for unsupported contexts (required)
+## 4) Signature + queue semantics (normative)
 
-### 4.1 Degraded/unsupported classes
+### 4.1 Signature semantics
 
-- `SAFE_SDK_UNAVAILABLE`
-- `SAFE_SERVICE_UNREACHABLE`
-- `SAFE_CHAIN_UNSUPPORTED`
-- `SAFE_MODULE_INCOMPATIBLE`
-- `SAFE_GUARD_RESTRICTED`
+Safe signatures represent authorization progress, not final settlement.
 
-### 4.2 Behavior policy per class
+UI/API MUST represent separately:
+- `confirmationCount`,
+- `threshold`,
+- `confirmedByCurrentOwner`,
+- `isExecutableNow`,
+- `canCurrentUserExecute`,
+- `isExecuted`.
 
-- `SAFE_SDK_UNAVAILABLE`:
-  - disable embedded-safe actions,
-  - offer external proposal export path.
+Copy constraints:
+- MUST NOT label confirmation as “executed” or “sent on-chain”,
+- SHOULD use language pattern: `Confirmed in Safe (X/Y). Waiting for execution.`
 
-- `SAFE_SERVICE_UNREACHABLE`:
-  - allow local draft/proposal payload generation,
-  - defer queue submission and show retry policy.
+### 4.2 Queue (nonce) semantics
 
-- `SAFE_CHAIN_UNSUPPORTED`:
-  - hard block execution/proposal,
-  - show supported chain list guidance.
+Safe execution is nonce-serial:
+- each proposal bound to immutable `safeNonce`,
+- transaction executable only when all lower nonces are resolved.
 
-- `SAFE_MODULE_INCOMPATIBLE` / `SAFE_GUARD_RESTRICTED`:
-  - block affected operations,
-  - present module/guard mismatch reason key,
-  - suggest governance/operator remediation.
+If queue-blocked:
+- flow state MUST be `SAFE_QUEUE_BLOCKED_BY_NONCE`,
+- include `blockingSafeNonce` and references if available,
+- primary CTA MUST switch to deterministic queue action (`View blocking tx`, `Open Safe queue`, or `Wait`).
 
-### 4.3 Degraded-mode UX requirements
+### 4.3 Replacement/cancellation handling
 
-- persistent banner with deterministic reason code,
-- clear CTA hierarchy (`Retry`, `Switch chain`, `Export proposal`, `Open Safe app`),
-- read-only views remain available where safe,
-- no hidden fallback that changes economic behavior.
+For same-nonce replacement:
+- previous candidate marked `SAFE_TX_REPLACED`,
+- stale execute actions disabled,
+- user must refresh/re-bind before any action.
 
-### 4.4 Retry and escalation policy
+For cancellation:
+- state reason `SAFE_TX_CANCELLED`,
+- user can restart from proposal-ready state with fresh intent binding.
 
-Retry schedule for transient Safe service/sdk errors:
-- 1s -> 2s -> 4s -> 8s (max 4 immediate retries),
-- then manual retry mode.
+For remote execution:
+- local state MUST jump to execution/reconciliation states once detected,
+- action CTA replaced by status CTA.
 
-Escalate when:
-- degraded state persists > 10 minutes,
-- repeated nonce conflicts > threshold,
-- execution mismatch between queue and chain observed.
+### 4.4 Freshness safeguards
 
-### 4.5 Operator guidance payload
+Because Safe state can change outside session:
+- snapshots older than `safeStatusMaxAgeMs` are stale,
+- stale state MUST disable execute CTA until refresh,
+- payload must include `statusObservedAt` + `statusSource`,
+- execute attempt MUST be rejected if latest state says non-executable.
 
-On escalation include:
-- safeAddress, chainId
-- safeNonce and competing proposal hashes
-- signature counts vs threshold
-- degraded class and firstSeen/lastSeen
-- affected operation type and user impact level
+On refresh timeout (`safeStatusRefreshTimeoutMs` exceeded):
+- downgrade to degraded mode with explicit reason,
+- do not allow speculative execution attempts.
 
 ---
 
-## 5) Auditability and traceability
+## 5) Safe lifecycle state contract
 
-Every Safe flow records:
-- `flowId`
-- `traceId.root`
-- `safeAddress`
-- `safeTxHash`
-- `safeNonce`
-- proposal state transitions
-- signature events (who/when/count)
-- execution txHash (if executed)
+### 5.1 Canonical states
 
-Events:
-- `safe_flow_detected`
-- `safe_proposal_created`
-- `safe_signature_recorded`
-- `safe_queue_state_changed`
-- `safe_execution_submitted`
-- `safe_execution_finalized`
+- `SAFE_PREREQ_CHECKING`
+- `SAFE_READY_TO_PROPOSE`
+- `SAFE_CONFIRM_PENDING`
+- `SAFE_CONFIRM_RECORDED`
+- `SAFE_WAITING_OTHER_OWNERS`
+- `SAFE_THRESHOLD_REACHED`
+- `SAFE_QUEUE_BLOCKED_BY_NONCE`
+- `SAFE_READY_TO_EXECUTE`
+- `SAFE_EXECUTE_PENDING`
+- `SAFE_EXECUTE_SUBMITTED`
+- `SAFE_EXECUTED_RECONCILING`
+- terminal: `FINALIZED_SUCCESS | FINALIZED_WITH_WARNING | FAILED_RECOVERABLE | FAILED_TERMINAL | ESCALATED_MANUAL_REVIEW`
+
+### 5.2 Required transitions
+
+1. `SAFE_PREREQ_CHECKING -> SAFE_READY_TO_PROPOSE`
+2. `SAFE_READY_TO_PROPOSE -> SAFE_CONFIRM_PENDING`
+3. `SAFE_CONFIRM_PENDING -> SAFE_CONFIRM_RECORDED`
+4. `SAFE_CONFIRM_RECORDED -> SAFE_WAITING_OTHER_OWNERS` when `confirmationCount < threshold`
+5. `SAFE_CONFIRM_RECORDED -> SAFE_THRESHOLD_REACHED` when `confirmationCount >= threshold`
+6. `SAFE_THRESHOLD_REACHED -> SAFE_QUEUE_BLOCKED_BY_NONCE` if lower nonce unresolved
+7. `SAFE_THRESHOLD_REACHED -> SAFE_READY_TO_EXECUTE` if queue head
+8. `SAFE_READY_TO_EXECUTE -> SAFE_EXECUTE_PENDING`
+9. `SAFE_EXECUTE_PENDING -> SAFE_EXECUTE_SUBMITTED`
+10. `SAFE_EXECUTE_SUBMITTED -> SAFE_EXECUTED_RECONCILING`
+11. `SAFE_EXECUTED_RECONCILING -> terminal`
+
+### 5.3 Illegal transitions (MUST reject)
+
+- confirm-recorded directly to finalized-success,
+- waiting-other-owners directly to execute-pending,
+- queue-blocked directly to execute-pending,
+- confirm-pending to execute-pending unless external refresh proves threshold+queue readiness.
+
+---
+
+## 6) Safe-aware UX behavior
+
+### 6.1 Primary CTA mapping
+
+- `SAFE_READY_TO_PROPOSE` → `Confirm in Safe`
+- `SAFE_WAITING_OTHER_OWNERS` → `Waiting for other owners (X/Y)`
+- `SAFE_THRESHOLD_REACHED` + queue clear → `Execute transaction`
+- `SAFE_QUEUE_BLOCKED_BY_NONCE` → `Blocked by earlier Safe transaction`
+- `SAFE_EXECUTE_SUBMITTED` → `Execution pending on-chain`
+
+Only one primary CTA may be active at a time.
+
+### 6.2 Required terminology distinctions
+
+UX MUST clearly distinguish:
+- **Confirmed** (owner signature/confirmation recorded),
+- **Queued** (threshold met but blocked by nonce ordering),
+- **Ready to execute** (threshold + queue satisfied),
+- **Executed** (on-chain inclusion),
+- **Finalized** (post-trade reconciliation complete).
+
+### 6.3 Cross-actor transparency
+
+Because other owners can act externally, refresh logic MUST:
+- invalidate stale local CTA,
+- show update notices (`Another owner confirmed`, `Threshold reached`, `Executed by another owner`),
+- preserve lineage (`flowId`, `safeTxId`).
+
+### 6.4 UX by compatibility mode
+
+- `FULL_LIFECYCLE_ENABLED`
+  - full progress rail + deterministic action panel.
+- `CONFIRM_ONLY_ENABLED`
+  - monitoring + handoff panel; no execute CTA.
+- `READ_ONLY_SAFE`
+  - no write controls; reason + remediation CTA.
+- `HARD_BLOCKED`
+  - critical blocking banner with explicit reason code and acknowledgement flow.
+
+---
+
+## 7) Degraded-mode policy for unsupported contexts
+
+### 7.1 Degraded classes
+
+- `DEGRADED_READ_ONLY`
+- `DEGRADED_EXTERNAL_HANDOFF`
+- `DEGRADED_BLOCKED`
+
+### 7.2 Required behavior
+
+In degraded mode, system MUST:
+- disable ambiguous write CTAs,
+- keep continuity artifacts (`intentId`, `quoteId`, simulation references),
+- expose one deterministic remediation CTA,
+- surface explicit reason code + severity.
+
+### 7.3 Minimum reason code set
+
+- `SAFE_UNSUPPORTED_CHAIN`
+- `SAFE_METADATA_UNAVAILABLE`
+- `SAFE_THRESHOLD_UNKNOWN`
+- `SAFE_QUEUE_STATE_UNCERTAIN`
+- `SAFE_TX_SERVICE_UNREACHABLE`
+- `SAFE_EXECUTION_PATH_UNAVAILABLE`
+- `SAFE_POLICY_DISABLED`
+
+### 7.4 Fallback rules
+
+- If EOA fallback is safe, offer explicit account-switch CTA with warning.
+- MUST NOT silently fall through from Safe context into EOA write path.
+- If neither path is safe, remain blocked/read-only.
+
+---
+
+## 8) Auditability + observability
+
+### 8.1 Required IDs
+
+- `flowId`, `intentId`, `quoteId`, `simulationId`
+- `safeAddress`, `safeTxId`, `safeNonce`
+- `confirmationCount`, `threshold`
+- `executionTxHash` (if present)
+- reconciliation/audit bundle identifiers
+
+### 8.2 Required events
+
+- `safe_context_classified`
+- `safe_profile_resolved`
+- `safe_tx_proposed_or_confirmed`
+- `safe_confirmation_progress`
+- `safe_threshold_reached`
+- `safe_queue_blocked`
+- `safe_execute_requested`
+- `safe_execute_submitted`
+- `safe_execute_included`
+- `safe_finalize_result`
 - `safe_degraded_mode_entered`
 
----
-
-## 6) Validation scenarios
-
-1. Embedded Safe happy path:
-   - proposal -> signatures -> queue ready -> execute success.
-2. Partial signatures only:
-   - clearly non-executable until threshold met.
-3. Nonce conflict:
-   - canonical proposal selection required.
-4. Safe service outage:
-   - degraded banner + export/retry path.
-5. Unsupported chain context:
-   - hard block with deterministic guidance.
+Every event MUST include `reasonCode` and `attemptIndex`.
 
 ---
 
-## 7) Acceptance mapping
+## 9) Acceptance mapping
 
-- **Safe-specific flow variants** → Section 2 defines context variants, envelopes, and state model.
-- **Signature/queue semantics handling** → Section 3 defines proposal lifecycle, threshold semantics, nonce conflicts, and execution guards.
-- **Degraded-mode guidance for unsupported contexts** → Section 4 defines degraded classes, behavior policies, retry/escalation, and operator payload.
+- **Safe-specific flow variants**
+  - Covered in Sections 2 and 3 (classification, compatibility modes, A/B/C/D variants).
+
+- **Signature/queue semantics handling**
+  - Covered in Sections 4 and 5 (confirmation vs execution semantics, threshold/nonce queue logic, replacement/cancel, required and illegal transitions).
+
+- **Degraded-mode guidance for unsupported contexts**
+  - Covered in Section 7 (degraded classes, reason codes, gating and fallback rules).
+
+---
+
+## 10) Out of scope
+
+- Safe owner management and threshold governance UX,
+- relayer/sponsorship business policy,
+- generic AA orchestration outside this Safe compatibility contract.
