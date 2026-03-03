@@ -2,8 +2,8 @@
 
 Task: T679  
 Parent: T599 (META-4)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -51,6 +51,11 @@ Where:
 - `allowancePolicy` encodes exact amount or policy class (`exact`, `bounded`, `max_uint`),
 - `approvalMode` distinguishes one-shot vs reusable approval strategy,
 - `nonceDomain` isolates independent tx queues where applicable.
+
+Normalization requirements (deterministic):
+- addresses lowercased and checksum-stripped before hashing,
+- numeric fields serialized as canonical decimal strings,
+- field order fixed and versioned (`approvalKeySchemaVersion`).
 
 Uniqueness rules:
 - dedupe key must be stable for semantically identical approval intents,
@@ -104,6 +109,9 @@ When two requests for same key arrive concurrently:
    - `ATTACHED_TO_INFLIGHT` (if semantically identical), or
    - `REJECTED_DUPLICATE` (if unsafe to attach), or
    - `SUPERSEDE_REQUESTED` (if higher-priority policy).
+
+Fail-closed concurrency rule:
+- if lock ownership cannot be determined conclusively, state must remain non-signing (`PENDING_LOCAL` or `FAILED`) and emit `APPROVAL_LOCK_CONFLICT`; duplicate signing prompts are prohibited.
 
 ### 3.3 Locking and timeout behavior
 
