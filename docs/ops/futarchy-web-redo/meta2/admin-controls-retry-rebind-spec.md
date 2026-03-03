@@ -1,6 +1,6 @@
 # WEBREDO-M2-13 — Admin Controls Spec (Retries / Rebindings)
 
-Date: 2026-03-01  
+Date: 2026-03-03  
 Task: T651  
 Parent: T597 (META-2)  
 Status: Execution-ready
@@ -100,6 +100,8 @@ Required defaults:
 - bulk operations disabled by default (single target only)
 - force/override flags disabled by default
 - policy load failure => fail-closed (`policy_unavailable`)
+- default execution mode is `queued_with_review`; immediate execution only when tier policy explicitly permits
+- after any Tier 2+ execution, enforce cooldown lock on same entity/action for configured window (default 5m) unless emergency policy token present
 
 ### 3.4 Backend enforcement contract
 
@@ -192,6 +194,12 @@ Confirmation modal must include:
 - rollback class + rollback availability
 - attached ticket/incident references
 - immutable payload digest prior to final submit
+- explicit policy snapshot version and gate decision summary used for this confirmation
+
+Confirmation copy must be deterministic and non-ambiguous:
+- include exact action verb (`Retry` vs `Rebind`),
+- include whether canonical reference graph may change,
+- include whether action is reversible under declared rollback class.
 
 ### 6.2 Rollback classes (must be known pre-execution)
 
@@ -275,6 +283,7 @@ Each emitted event must include:
 - `client.appVersion`
 - `integrity.prevLogHash`
 - `integrity.entryHash`
+- `integrity.auditSinkId` (identifier returned by durable audit sink)
 
 ### 7.3 Required lifecycle events
 
