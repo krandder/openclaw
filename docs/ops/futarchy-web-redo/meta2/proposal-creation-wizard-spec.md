@@ -1,6 +1,6 @@
 # WEBREDO-M2-02 — Proposal Creation Wizard Spec (Validation + Preview)
 
-Date: 2026-03-02  
+Date: 2026-03-03  
 Task: T640  
 Parent: T597 (META-2)  
 Status: Execution-ready
@@ -160,6 +160,14 @@ Example codes:
 - `DESCRIPTION_TOO_SHORT`
 - `REFERENCE_PROTOCOL_NOT_ALLOWED`
 
+## 2.4 Client/server parity and fail-closed rules
+
+- Server-side validation is authoritative; client checks are advisory acceleration.
+- Any server `error` response not representable by a known client code maps to `VALIDATION_UNKNOWN_SERVER_RULE` and blocks submit until resolved.
+- If policy/ruleset version changes while wizard is open, user must revalidate before submit.
+- Wizard must never silently coerce governance-critical fields (`startAt`, `endAt`, `quorum`, `threshold`, market linkage fields).
+- If preview rendering fails catastrophically (cannot render canonical payload), submit is blocked (`preview_blocked`) even if field validations pass.
+
 ---
 
 ## 3) Draft autosave and restore model
@@ -213,6 +221,29 @@ On wizard open:
   - last updated time
   - source (local/remote)
   - proposal type/title snapshot
+
+## 3.5 Draft payload contract (minimum)
+
+```json
+{
+  "draftId": "uuid",
+  "draftVersion": 12,
+  "schemaVersion": "proposal-wizard.v1",
+  "policyVersion": "org-policy-2026-03-01",
+  "step": "governance",
+  "updatedAt": "2026-03-03T16:20:00Z",
+  "values": { "...": "wizard fields" },
+  "validationSnapshot": {
+    "errors": ["VOTING_WINDOW_INVALID"],
+    "warnings": []
+  }
+}
+```
+
+Rules:
+- `schemaVersion` mismatch triggers safe migration or `duplicate_as_new_draft` fallback.
+- `policyVersion` mismatch forces revalidation before preview/submit.
+- Local storage must be encrypted-at-rest where platform support exists.
 
 ---
 
@@ -290,7 +321,20 @@ Required recovery actions by class:
 - revert/failure: `retry_submit_with_same_idempotency_context` or `edit_and_resubmit`
 - partial: `resume_pending_submission`
 
-## 6.3 Partial submission pattern
+## 6.3 Required UX copy semantics (deterministic)
+
+For each failure state, UI copy must include:
+- what failed,
+- whether data is safe,
+- exactly one primary next action,
+- optional secondary action to exit safely.
+
+Examples:
+- `validation_error`: “Some required fields need updates before submission. Your draft is saved.”
+- `network_timeout`: “Submission did not complete due to network timeout. Your draft is safe; retry with the same request context.”
+- `partial_submission_pending`: “Submission received and is awaiting confirmation. Do not resubmit; use Resume pending submission.”
+
+## 6.4 Partial submission pattern
 
 When backend acknowledges but final status unknown:
 - enter `submitted_pending_confirmation`
