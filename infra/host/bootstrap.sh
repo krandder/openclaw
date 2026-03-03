@@ -297,7 +297,9 @@ fi
 # ---------------------------------------------------------------------------
 phase 10 "Systemd user units"
 
-su - "${RUN_USER}" -c "cd '${WORKSPACE}' && python3 scripts/infra_provision.py sync"
+# Must run as the actual user with their systemd bus available
+RUN_UID=$(id -u "${RUN_USER}")
+su - "${RUN_USER}" -c "export XDG_RUNTIME_DIR=/run/user/${RUN_UID} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${RUN_UID}/bus && cd '${WORKSPACE}' && python3 scripts/infra_provision.py sync"
 ok "User units synced from manifest"
 
 # ---------------------------------------------------------------------------
