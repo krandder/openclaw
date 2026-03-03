@@ -2,8 +2,8 @@
 
 Task: T675  
 Parent: T599 (META-4)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -42,6 +42,11 @@ Non-goals:
   - values representing user receive amounts round **down**,
   - values representing user pay amounts round **up**,
   - fees round **up** to avoid under-collection.
+
+Deterministic arithmetic requirements:
+- all divide operations must specify integer strategy explicitly (`floor_div`, `ceil_div`) and never rely on language default floating behavior,
+- overflow/underflow or out-of-range intermediate values must return deterministic `INPUT_INVALID`/`ROUNDING_POLICY_UNSUPPORTED` and never produce partial quote outputs,
+- zero-denominator conditions (e.g., invalid price/ratio) are hard errors and non-executable.
 
 ### 2.2 BUY quote contract
 
@@ -154,6 +159,9 @@ Rules:
 - Replay of a request against the same `stateSnapshotId` MUST yield identical economic outputs.
 - Replay against a newer state snapshot may change outputs and must set `replayedAgainstNewSnapshot=true`.
 - Expired quotes are replayable for audit but must be marked `nonExecutable=true`.
+
+Fail-closed replay rule:
+- if request normalization version or rounding policy version cannot be resolved exactly, replay must fail with `ROUNDING_POLICY_UNSUPPORTED` (no best-effort recomputation).
 
 ### 3.3 Deterministic ordering and serialization
 
