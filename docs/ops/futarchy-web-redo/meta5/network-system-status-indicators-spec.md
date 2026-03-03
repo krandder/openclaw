@@ -2,8 +2,8 @@
 
 Task: T693  
 Parent: T600 (META-5)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -153,6 +153,9 @@ For degraded/critical/unknown states:
 - non-destructive read flows remain available where possible,
 - high-risk write flows can be disabled by policy,
 - CTA labels reflect status context (`Try again`, `Status unknown`, `System degraded`).
+
+Fail-closed gating rule:
+- if any critical-path domain (`rpcHealth|txPipelineHealth|quoteEngineHealth`) is `unknown` beyond its stale grace, execution CTAs must remain disabled until a non-cache source returns healthy/degraded with fresh timestamp.
 
 ### 3.6 Recovery behavior
 
