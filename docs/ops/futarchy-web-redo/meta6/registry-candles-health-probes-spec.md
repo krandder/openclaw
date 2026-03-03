@@ -2,8 +2,8 @@
 
 Task: T703  
 Parent: T601 (META-6)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -132,6 +132,9 @@ Registry degraded:
 Registry critical/unknown:
 - block unsafe write actions,
 - serve last-known-good read snapshots with stale marker where possible.
+
+Fail-closed readiness rule:
+- `/health/ready` MUST return non-ready whenever any critical-path check is `critical|unknown`; readiness MUST NOT be inferred from liveness-only success.
 
 Candles degraded:
 - allow chart reads with stale indicator and reduced confidence,
