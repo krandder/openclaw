@@ -2,8 +2,8 @@
 
 Task: T705  
 Parent: T601 (META-6)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -73,6 +73,10 @@ For each request:
 3. pick first provider passing hard health gates,
 4. if selected provider degraded, annotate degraded metadata,
 5. if none pass, return explicit failure with attempted-provider diagnostics.
+
+Fail-closed selection rule:
+- provider selection MUST be deterministic for identical request + provider-health snapshot,
+- when request consistency is `strong`, stale/unknown providers are non-eligible even if lower tiers are fresher but unverifiable.
 
 ### 2.6 Data quality precedence
 
