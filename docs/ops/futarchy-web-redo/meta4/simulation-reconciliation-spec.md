@@ -1,7 +1,8 @@
 # WEBREDO-M4-07 Pre-Trade Simulation + Post-Trade Reconciliation Spec
 
+Date: 2026-03-03  
 Task: T677  
-Status: Draft for execution  
+Status: Execution-ready  
 Owner: META-4 execution correctness + deterministic mismatch handling  
 Depends on: WEBREDO-M4-05 deterministic quote engine spec, WEBREDO-M4-03 market detail contract, META-1 error taxonomy  
 Scope: pre-submit simulation gate, post-settlement reconciliation engine, retry/escalation behavior
@@ -285,6 +286,10 @@ Used when final state is uncertain, not when deterministic discrepancy already e
 After budget exhaustion or confirmation timeout:
 - emit `DISCREPANCY_ESCALATED`
 - create manual review ticket with full artifacts
+
+Fail-closed retry rule:
+- retries must never mutate expected settlement baseline; only evidence collection is retried,
+- if retry returns mutually contradictory `actualSettlement` payloads with equal confidence, classify `UNCERTAIN_EXECUTION_STATE` and escalate (no majority-vote reconciliation).
 
 ## 8) Escalation behavior
 
