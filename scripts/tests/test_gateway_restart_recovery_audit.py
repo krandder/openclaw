@@ -81,10 +81,9 @@ exit 0
 
         inc_files = list((self.ws / "data" / "incidents").glob("*.jsonl"))
         self.assertTrue(inc_files)
-        self.assertIn(
-            "recovery-audit:gateway-restart-manual:attempt",
-            inc_files[0].read_text(encoding="utf-8"),
-        )
+        inc_content = inc_files[0].read_text(encoding="utf-8")
+        self.assertIn("recovery-audit:gateway-restart-manual:attempt", inc_content)
+        self.assertIn("recovery-audit:gateway-restart-manual:success", inc_content)
 
         calls = self.calls.read_text(encoding="utf-8")
         self.assertIn("systemctl --user stop openclaw-gateway.service", calls)
@@ -116,6 +115,21 @@ exit 0
         self.assertTrue(fallback.exists())
         row = json.loads(fallback.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(row["sink"], "incident")
+
+    def test_success_phase_incident_failure_fails_closed_after_restart(self):
+        cp = self._run({"RECOVERY_AUDIT_SIMULATE_INCIDENT_FAIL_PHASE": "success"})
+        self.assertEqual(cp.returncode, 70)
+        self.assertIn("FAIL-CLOSED", cp.stderr)
+
+        calls = self.calls.read_text(encoding="utf-8") if self.calls.exists() else ""
+        self.assertIn("systemctl --user stop openclaw-gateway.service", calls)
+        self.assertIn("systemctl --user start openclaw-gateway.service", calls)
+
+        fallback = self.ws / "data" / "recovery" / "audit-failures.jsonl"
+        self.assertTrue(fallback.exists())
+        row = json.loads(fallback.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(row["sink"], "incident")
+        self.assertEqual(row["phase"], "success")
 
 
 if __name__ == "__main__":

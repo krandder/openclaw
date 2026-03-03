@@ -342,13 +342,21 @@ else
         if curl -sf -o /dev/null "$HEALTH_URL" 2>/dev/null; then
           log "  Gateway recovered after restart"
           recovery_guard_record "gateway-restart" "gateway-health" "success" "gateway recovered after restart" || true
-          recovery_audit_required "gateway-restart" "gateway-health" "success" "watchdog gateway restart recovered service" "state=${RECOVERY_GUARD_LAST_STATE}" "info" || true
-          notify_urgent_restart "🔧 Watchdog: gateway was down, restarted successfully"
-          fixes=$((fixes + 1))
+          if recovery_audit_required "gateway-restart" "gateway-health" "success" "watchdog gateway restart recovered service" "state=${RECOVERY_GUARD_LAST_STATE}" "info"; then
+            notify_urgent_restart "🔧 Watchdog: gateway was down, restarted successfully"
+            fixes=$((fixes + 1))
+          else
+            log "  Recovery action outcome could not be audited (gateway-restart success); marking as issue"
+            notify_urgent_restart "🚨 Watchdog: gateway restart succeeded but success audit failed (fail-closed)."
+            issues=$((issues + 1))
+          fi
         else
           log "  Gateway still unhealthy after restart"
           recovery_guard_record "gateway-restart" "gateway-health" "failure" "gateway still unhealthy after restart" || true
-          recovery_audit_required "gateway-restart" "gateway-health" "failure" "watchdog gateway restart failed" "state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+          if ! recovery_audit_required "gateway-restart" "gateway-health" "failure" "watchdog gateway restart failed" "state=${RECOVERY_GUARD_LAST_STATE}" "warning"; then
+            log "  Recovery failure outcome could not be audited (gateway-restart failure)"
+            notify_urgent_restart "🚨 Watchdog: gateway restart failed and failure audit also failed (fail-closed)."
+          fi
           notify_urgent_restart "🚨 Watchdog: gateway is DOWN and restart failed. Manual intervention needed."
           type report_incident &>/dev/null && report_incident error health-check-fail "Gateway down and restart failed"
         fi
@@ -358,7 +366,10 @@ else
       fi
     else
       log "  Guard blocked gateway restart (reason=${RECOVERY_GUARD_LAST_REASON}, state=${RECOVERY_GUARD_LAST_STATE})"
-      recovery_audit_required "gateway-restart" "gateway-health" "guard-block" "watchdog guard blocked gateway restart" "reason=${RECOVERY_GUARD_LAST_REASON} state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+      if ! recovery_audit_required "gateway-restart" "gateway-health" "guard-block" "watchdog guard blocked gateway restart" "reason=${RECOVERY_GUARD_LAST_REASON} state=${RECOVERY_GUARD_LAST_STATE}" "warning"; then
+        log "  Guard-block event could not be audited for gateway-restart"
+        issues=$((issues + 1))
+      fi
       notify_urgent_restart "⚠️ Watchdog: gateway auto-restart blocked by guard (${RECOVERY_GUARD_LAST_REASON})."
     fi
   fi
@@ -389,13 +400,21 @@ else
         if [[ "$executor_state" == "active" ]]; then
           log "  Executor recovered via systemd"
           recovery_guard_record "executor-restart" "executor-health" "success" "executor recovered via systemd" || true
-          recovery_audit_required "executor-restart" "executor-health" "success" "watchdog executor restart recovered service" "state=${RECOVERY_GUARD_LAST_STATE}" "info" || true
-          notify_urgent_restart "🔧 Watchdog: executor service was down, restarted successfully"
-          fixes=$((fixes + 1))
+          if recovery_audit_required "executor-restart" "executor-health" "success" "watchdog executor restart recovered service" "state=${RECOVERY_GUARD_LAST_STATE}" "info"; then
+            notify_urgent_restart "🔧 Watchdog: executor service was down, restarted successfully"
+            fixes=$((fixes + 1))
+          else
+            log "  Recovery action outcome could not be audited (executor-restart success); marking as issue"
+            notify_urgent_restart "🚨 Watchdog: executor restart succeeded but success audit failed (fail-closed)."
+            issues=$((issues + 1))
+          fi
         else
           log "  Executor still inactive after restart attempt"
           recovery_guard_record "executor-restart" "executor-health" "failure" "executor still inactive after restart" || true
-          recovery_audit_required "executor-restart" "executor-health" "failure" "watchdog executor restart failed" "state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+          if ! recovery_audit_required "executor-restart" "executor-health" "failure" "watchdog executor restart failed" "state=${RECOVERY_GUARD_LAST_STATE}" "warning"; then
+            log "  Recovery failure outcome could not be audited (executor-restart failure)"
+            notify_urgent_restart "🚨 Watchdog: executor restart failed and failure audit also failed (fail-closed)."
+          fi
           notify_urgent_restart "🚨 Watchdog: executor service is down and restart failed"
           type report_incident &>/dev/null && report_incident error health-check-fail "Executor service down and restart failed"
         fi
@@ -405,7 +424,10 @@ else
       fi
     else
       log "  Guard blocked executor restart (reason=${RECOVERY_GUARD_LAST_REASON}, state=${RECOVERY_GUARD_LAST_STATE})"
-      recovery_audit_required "executor-restart" "executor-health" "guard-block" "watchdog guard blocked executor restart" "reason=${RECOVERY_GUARD_LAST_REASON} state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+      if ! recovery_audit_required "executor-restart" "executor-health" "guard-block" "watchdog guard blocked executor restart" "reason=${RECOVERY_GUARD_LAST_REASON} state=${RECOVERY_GUARD_LAST_STATE}" "warning"; then
+        log "  Guard-block event could not be audited for executor-restart"
+        issues=$((issues + 1))
+      fi
       notify_urgent_restart "⚠️ Watchdog: executor auto-restart blocked by guard (${RECOVERY_GUARD_LAST_REASON})."
     fi
   fi
@@ -435,13 +457,21 @@ else
         if [[ "$dashboard_state" == "active" ]]; then
           log "  Dashboard recovered via systemd"
           recovery_guard_record "exporter-restart" "dashboard-health" "success" "dashboard recovered via systemd" || true
-          recovery_audit_required "exporter-restart" "dashboard-health" "success" "watchdog dashboard restart recovered service" "state=${RECOVERY_GUARD_LAST_STATE}" "info" || true
-          notify_status_updates "🔧 Watchdog: dashboard service was down, restarted successfully"
-          fixes=$((fixes + 1))
+          if recovery_audit_required "exporter-restart" "dashboard-health" "success" "watchdog dashboard restart recovered service" "state=${RECOVERY_GUARD_LAST_STATE}" "info"; then
+            notify_status_updates "🔧 Watchdog: dashboard service was down, restarted successfully"
+            fixes=$((fixes + 1))
+          else
+            log "  Recovery action outcome could not be audited (exporter-restart success); marking as issue"
+            notify_status_updates "🚨 Watchdog: dashboard restart succeeded but success audit failed (fail-closed)."
+            issues=$((issues + 1))
+          fi
         else
           log "  Dashboard still inactive after restart attempt"
           recovery_guard_record "exporter-restart" "dashboard-health" "failure" "dashboard still inactive after restart" || true
-          recovery_audit_required "exporter-restart" "dashboard-health" "failure" "watchdog dashboard restart failed" "state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+          if ! recovery_audit_required "exporter-restart" "dashboard-health" "failure" "watchdog dashboard restart failed" "state=${RECOVERY_GUARD_LAST_STATE}" "warning"; then
+            log "  Recovery failure outcome could not be audited (exporter-restart failure)"
+            notify_status_updates "🚨 Watchdog: dashboard restart failed and failure audit also failed (fail-closed)."
+          fi
           notify_status_updates "🚨 Watchdog: dashboard service is down and restart failed"
           type report_incident &>/dev/null && report_incident error health-check-fail "Dashboard service down and restart failed"
         fi
@@ -451,7 +481,10 @@ else
       fi
     else
       log "  Guard blocked dashboard restart (reason=${RECOVERY_GUARD_LAST_REASON}, state=${RECOVERY_GUARD_LAST_STATE})"
-      recovery_audit_required "exporter-restart" "dashboard-health" "guard-block" "watchdog guard blocked dashboard restart" "reason=${RECOVERY_GUARD_LAST_REASON} state=${RECOVERY_GUARD_LAST_STATE}" "warning" || true
+      if ! recovery_audit_required "exporter-restart" "dashboard-health" "guard-block" "watchdog guard blocked dashboard restart" "reason=${RECOVERY_GUARD_LAST_REASON} state=${RECOVERY_GUARD_LAST_STATE}" "warning"; then
+        log "  Guard-block event could not be audited for exporter-restart"
+        issues=$((issues + 1))
+      fi
       notify_status_updates "⚠️ Watchdog: dashboard auto-restart blocked by guard (${RECOVERY_GUARD_LAST_REASON})."
     fi
   fi

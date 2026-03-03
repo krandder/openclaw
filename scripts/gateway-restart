@@ -111,6 +111,15 @@ done
 if (( elapsed >= MAX_WAIT )); then
   echo " TIMEOUT after ${MAX_WAIT}s"
   echo "==> Check logs: journalctl --user -u openclaw-gateway -n 50"
+  if ! recovery_audit_required \
+    "gateway-restart-manual" \
+    "manual-invoke" \
+    "failure" \
+    "manual gateway restart failed" \
+    "gateway did not become healthy within ${MAX_WAIT}s" \
+    "error"; then
+    exit 70
+  fi
   exit 1
 fi
 
@@ -118,6 +127,15 @@ systemctl --user status openclaw-gateway.service --no-pager 2>/dev/null | head -
 
 if $NO_APPROVE; then
   echo "==> Skipping repair approval (--no-approve)"
+  if ! recovery_audit_required \
+    "gateway-restart-manual" \
+    "manual-invoke" \
+    "success" \
+    "manual gateway restart completed" \
+    "gateway healthy after restart; repair auto-approval skipped (--no-approve)" \
+    "info"; then
+    exit 70
+  fi
   echo "==> Gateway restart complete"
   exit 0
 fi
@@ -164,6 +182,16 @@ done
 
 if (( approved == 0 )); then
   echo "==> No pending repair requests found (good)"
+fi
+
+if ! recovery_audit_required \
+  "gateway-restart-manual" \
+  "manual-invoke" \
+  "success" \
+  "manual gateway restart completed" \
+  "gateway healthy after restart; repair approvals attempted=${approved}" \
+  "info"; then
+  exit 70
 fi
 
 echo "==> Gateway restart complete"

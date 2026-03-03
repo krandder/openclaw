@@ -232,6 +232,24 @@ exit 0
         calls_text = calls.read_text(encoding="utf-8") if calls.exists() else ""
         self.assertNotIn("openclaw devices approve", calls_text)
 
+    def test_watchdog_failure_audit_failure_logs_fail_closed_diagnostics(self) -> None:
+        cp, ws, calls = self._run_watchdog_with_simulated_audit_failure(
+            {"RECOVERY_AUDIT_SIMULATE_INCIDENT_FAIL_PHASE": "failure"}
+        )
+        self.assertEqual(cp.returncode, 0, cp.stderr)
+
+        log_text = (ws / "logs" / "watchdog.log").read_text(encoding="utf-8")
+        self.assertIn("Recovery failure outcome could not be audited (gateway-restart failure)", log_text)
+
+        calls_text = calls.read_text(encoding="utf-8") if calls.exists() else ""
+        self.assertIn("restart openclaw-gateway.service", calls_text)
+
+        fallback = ws / "data" / "recovery" / "audit-failures.jsonl"
+        self.assertTrue(fallback.exists())
+        row = json.loads(fallback.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(row["sink"], "incident")
+        self.assertEqual(row["phase"], "failure")
+
 
 if __name__ == "__main__":
     unittest.main()

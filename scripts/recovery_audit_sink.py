@@ -47,6 +47,16 @@ def _fallback_diag(payload: dict) -> None:
         f.write(json.dumps(payload) + "\n")
 
 
+def _phase_simulated(env_name: str, phase: str) -> bool:
+    value = os.environ.get(env_name, "").strip()
+    if not value:
+        return False
+    if value == "*":
+        return True
+    phases = {part.strip() for part in value.split(",") if part.strip()}
+    return phase in phases
+
+
 def write_task_log(
     *,
     task_id: int,
@@ -57,7 +67,9 @@ def write_task_log(
     reason_code: str,
     task_log_path: Path,
 ) -> tuple[bool, str]:
-    if os.environ.get("RECOVERY_AUDIT_SIMULATE_TASK_LOG_FAIL") == "1":
+    if os.environ.get("RECOVERY_AUDIT_SIMULATE_TASK_LOG_FAIL") == "1" or _phase_simulated(
+        "RECOVERY_AUDIT_SIMULATE_TASK_LOG_FAIL_PHASE", phase
+    ):
         return False, "simulated_task_log_failure"
 
     cmd = [
@@ -88,8 +100,10 @@ def write_task_log(
     return True, "ok"
 
 
-def write_incident(*, severity: str, summary: str, detail: str, source: str) -> tuple[bool, str]:
-    if os.environ.get("RECOVERY_AUDIT_SIMULATE_INCIDENT_FAIL") == "1":
+def write_incident(*, severity: str, summary: str, detail: str, source: str, phase: str) -> tuple[bool, str]:
+    if os.environ.get("RECOVERY_AUDIT_SIMULATE_INCIDENT_FAIL") == "1" or _phase_simulated(
+        "RECOVERY_AUDIT_SIMULATE_INCIDENT_FAIL_PHASE", phase
+    ):
         return False, "simulated_incident_failure"
 
     cmd = [
@@ -165,6 +179,7 @@ def main() -> int:
         summary=f"recovery-audit:{args.action_class}:{args.phase}",
         detail=f"{args.summary} | {args.detail}",
         source=args.source,
+        phase=args.phase,
     )
 
     if not ok_inc:

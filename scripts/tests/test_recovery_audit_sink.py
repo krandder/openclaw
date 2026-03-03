@@ -30,7 +30,7 @@ class RecoveryAuditSinkTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_sink(self, extra_env=None):
+    def run_sink(self, extra_env=None, phase: str = "attempt"):
         env = os.environ.copy()
         env["OPENCLAW_STATE_DIR"] = str(self.ws)
         env["OPENCLAW_DISABLE_INCIDENT_TELEGRAM"] = "1"
@@ -47,7 +47,7 @@ class RecoveryAuditSinkTests(unittest.TestCase):
                 "--detector",
                 "gateway-health",
                 "--phase",
-                "attempt",
+                phase,
                 "--severity",
                 "warning",
                 "--summary",
@@ -91,6 +91,14 @@ class RecoveryAuditSinkTests(unittest.TestCase):
         self.assertTrue(fallback.exists())
         row = json.loads(fallback.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(row["sink"], "incident")
+
+    def test_phase_scoped_incident_failure_only_trips_selected_phase(self):
+        cp_attempt = self.run_sink({"RECOVERY_AUDIT_SIMULATE_INCIDENT_FAIL_PHASE": "success"}, phase="attempt")
+        self.assertEqual(cp_attempt.returncode, 0, cp_attempt.stderr)
+
+        cp_success = self.run_sink({"RECOVERY_AUDIT_SIMULATE_INCIDENT_FAIL_PHASE": "success"}, phase="success")
+        self.assertEqual(cp_success.returncode, 21)
+        self.assertIn("incident", cp_success.stderr)
 
     def test_fail_closed_prevents_unaudited_action_completion(self):
         marker = self.ws / "marker.txt"
