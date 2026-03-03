@@ -2,7 +2,7 @@
 
 Task: T680  
 Parent: T599 (META-4)  
-Status: Draft for review  
+Status: Execution-ready  
 Date: 2026-03-03  
 Owner: coder  
 Reviewer: hermes
@@ -141,6 +141,10 @@ If queue-blocked:
 - flow state MUST be `SAFE_QUEUE_BLOCKED_BY_NONCE`,
 - include `blockingSafeNonce` and references if available,
 - primary CTA MUST switch to deterministic queue action (`View blocking tx`, `Open Safe queue`, or `Wait`).
+
+Deterministic queue refresh rule:
+- queue-head checks must use a bounded freshness window; stale queue data cannot be treated as executable eligibility,
+- if queue state cannot be refreshed within timeout, transition to degraded mode reason `SAFE_QUEUE_STATE_UNCERTAIN`.
 
 ### 4.3 Replacement/cancellation handling
 
@@ -311,6 +315,9 @@ In degraded mode, system MUST:
 - `safe_degraded_mode_entered`
 
 Every event MUST include `reasonCode` and `attemptIndex`.
+
+Trace propagation requirement:
+- all Safe events must include `flowId` + root trace correlation id; missing trace linkage is `SAFE_EVENT_UNTRACED` and blocks terminal “finalized success” labeling until repaired.
 
 ---
 
