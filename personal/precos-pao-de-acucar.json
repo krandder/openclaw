@@ -1,0 +1,42 @@
+[
+  {
+    "query": "leite integral",
+    "productName": "Leite Integral JUSSARA Garrafa 1 Litro",
+    "price": "R$ 4,39",
+    "available": true,
+    "url": "https://www.paodeacucar.com/busca?terms=leite%20integral",
+    "note": "ok"
+  },
+  {
+    "query": "banana",
+    "productName": "Banana Prata 700G",
+    "price": "R$ 11,89",
+    "available": true,
+    "url": "https://www.paodeacucar.com/busca?terms=banana",
+    "note": "ok"
+  },
+  {
+    "query": "granola mae terra cacau",
+    "productName": "Granola Mãe Terra Cacau 800g",
+    "price": "R$ 44,99",
+    "available": true,
+    "url": "https://www.paodeacucar.com/busca?terms=granola%20mae%20terra%20cacau",
+    "note": "ok"
+  },
+  {
+    "query": "iogurte vidaveg",
+    "productName": "Iogurte Grego Calda Frutas Vermelhas Vigor Pote 90g",
+    "price": "R$ 3,89",
+    "available": false,
+    "url": "https://www.paodeacucar.com/busca?terms=iogurte%20vidaveg",
+    "note": "ok"
+  },
+  {
+    "query": "frutas congeladas",
+    "productName": "Frutas Amarelas Congeladas em Pedaços Prático 400G",
+    "price": "R$ 22,99",
+    "available": true,
+    "url": "https://www.paodeacucar.com/busca?terms=frutas%20congeladas",
+    "note": "ok"
+  }
+]

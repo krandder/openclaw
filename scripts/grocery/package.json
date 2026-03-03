@@ -1,0 +1,15 @@
+{
+  "name": "grocery",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "run:pao": "PLAYWRIGHT_BROWSERS_PATH=/home/ubuntu/.openclaw/workspace/.pw-browsers node pao-de-acucar-prices.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "playwright": "^1.58.2"
+  }
+}
