@@ -27,6 +27,8 @@ phase() { echo -e "\n${CYAN}${BOLD}=== Phase $1: $2 ===${NC}"; }
 # Parse args
 # ---------------------------------------------------------------------------
 GIT_CRYPT_KEY=""
+SSM_REGION="us-east-1"
+USE_SSM=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -34,12 +36,33 @@ while [[ $# -gt 0 ]]; do
             GIT_CRYPT_KEY="$2"
             shift 2
             ;;
+        --ssm)
+            USE_SSM=true
+            shift
+            ;;
+        --ssm-region)
+            SSM_REGION="$2"
+            shift 2
+            ;;
         *)
-            echo "Usage: sudo bash bootstrap.sh [--git-crypt-key /path/to/key]"
+            echo "Usage: sudo bash bootstrap.sh [--git-crypt-key /path/to/key] [--ssm] [--ssm-region us-east-1]"
             exit 1
             ;;
     esac
 done
+
+# ---------------------------------------------------------------------------
+# SSM helper — pulls a SecureString parameter
+# ---------------------------------------------------------------------------
+ssm_get() {
+    local name="$1"
+    aws ssm get-parameter \
+        --region "${SSM_REGION}" \
+        --name "${name}" \
+        --with-decryption \
+        --query 'Parameter.Value' \
+        --output text 2>/dev/null
+}
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -226,9 +249,19 @@ ok "All directories created"
 # ---------------------------------------------------------------------------
 phase 6 "git-crypt"
 
-# Determine key path
+# Determine key path — try SSM first if enabled
 if [ -z "${GIT_CRYPT_KEY}" ]; then
     GIT_CRYPT_KEY="${OPENCLAW_HOME}/colony-git-crypt-key"
+fi
+
+if [ ! -f "${GIT_CRYPT_KEY}" ] && [ "${USE_SSM}" = true ]; then
+    KEY_B64=$(ssm_get "/colony/git-crypt-key")
+    if [ -n "${KEY_B64}" ]; then
+        echo "${KEY_B64}" | base64 -d > "${GIT_CRYPT_KEY}"
+        chown "${RUN_USER}:${RUN_USER}" "${GIT_CRYPT_KEY}"
+        chmod 600 "${GIT_CRYPT_KEY}"
+        ok "git-crypt key pulled from SSM"
+    fi
 fi
 
 if [ -f "${GIT_CRYPT_KEY}" ]; then
@@ -411,9 +444,32 @@ done
 ok "Foundry binaries symlinked to /usr/local/bin"
 
 # ---------------------------------------------------------------------------
-# Phase 15: loginctl linger
+# Phase 15: Cloudflare tunnel
 # ---------------------------------------------------------------------------
-phase 15 "loginctl linger"
+phase 15 "Cloudflare tunnel"
+
+CLOUDFLARED_TOKEN_FILE="/etc/cloudflared/hermes-token"
+
+if [ -f "${CLOUDFLARED_TOKEN_FILE}" ]; then
+    ok "Tunnel token already present"
+elif [ "${USE_SSM}" = true ]; then
+    TUNNEL_TOKEN=$(ssm_get "/colony/cloudflare-tunnel-token")
+    if [ -n "${TUNNEL_TOKEN}" ]; then
+        mkdir -p /etc/cloudflared
+        echo "TOKEN=${TUNNEL_TOKEN}" > "${CLOUDFLARED_TOKEN_FILE}"
+        chmod 600 "${CLOUDFLARED_TOKEN_FILE}"
+        ok "Tunnel token pulled from SSM"
+    else
+        warn "Tunnel token not found in SSM"
+    fi
+else
+    warn "Tunnel token not found — provide via SSM (--ssm) or place manually"
+fi
+
+# ---------------------------------------------------------------------------
+# Phase 16: loginctl linger
+# ---------------------------------------------------------------------------
+phase 16 "loginctl linger"
 
 if loginctl show-user "${RUN_USER}" 2>/dev/null | grep -q "Linger=yes"; then
     ok "Linger already enabled for ${RUN_USER}"
@@ -423,9 +479,9 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Phase 16: Summary
+# Phase 17: Summary
 # ---------------------------------------------------------------------------
-phase 16 "Summary"
+phase 17 "Summary"
 
 echo ""
 echo -e "${GREEN}${BOLD}Bootstrap complete.${NC}"
@@ -442,11 +498,13 @@ echo ""
 echo "  3. SSH authorized_keys:"
 echo "     # Add your public keys to ~/.ssh/authorized_keys"
 echo ""
+if [ ! -f "${CLOUDFLARED_TOKEN_FILE}" ]; then
 echo "  4. Cloudflare tunnel token:"
 echo "     # Place token in /etc/cloudflared/hermes-token"
 echo "     sudo mkdir -p /etc/cloudflared"
-echo "     echo 'YOUR_TOKEN' | sudo tee /etc/cloudflared/hermes-token"
+echo "     echo 'TOKEN=...' | sudo tee /etc/cloudflared/hermes-token"
 echo ""
+fi
 echo "  5. DNS records:"
 echo "     # Ensure *.futarchy.ai points to this server"
 echo ""
