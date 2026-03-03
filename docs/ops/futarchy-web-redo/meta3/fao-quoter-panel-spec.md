@@ -1,8 +1,9 @@
 # WEBREDO-M3-03 — FAO Quoter Panel Spec (Buy / Sell / Ragequit)
 
-Date: 2026-02-26  
+Date: 2026-03-03  
 Task: T659  
-Parent: T598 (META-3)
+Parent: T598 (META-3)  
+Status: Execution-ready
 
 ## Objective
 
@@ -53,6 +54,10 @@ No submit without a quote payload that satisfies this schema.
 - user display rounds for readability, but raw values drive execution.
 - quote comparisons and min-received checks use raw values.
 - if token decimals are unavailable/invalid, quoting enters `degraded` and submit is blocked.
+
+Determinism constraints:
+- identical `(chainId, side, amountInRaw, slippageBps, quoteConfigVersion, blockRef)` must produce identical quote output,
+- if quote source cannot provide deterministic `blockRef`/snapshot marker, quote is non-executable (`degraded_readonly`).
 
 Formatting policy:
 - displayed token amounts may be rounded, but hover/expanded detail reveals full precision or sufficient decimal detail.
@@ -155,6 +160,12 @@ Trigger examples:
 - price impact > configured warning threshold -> warning banner
 - price impact > critical threshold -> critical banner + secondary confirmation
 - slippage > recommended threshold -> warning with rationale
+
+Default threshold baselines (configurable by chain/policy):
+- `priceImpactBps > 100` => warning,
+- `priceImpactBps > 300` => critical,
+- `slippageBps > 200` => warning,
+- `slippageBps > hardMaxSlippageBps` => submit blocked.
 
 ## 5.3 Confirmation content
 
