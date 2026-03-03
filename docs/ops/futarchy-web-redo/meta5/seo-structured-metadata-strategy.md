@@ -2,8 +2,8 @@
 
 Task: T697  
 Parent: T600 (META-5)  
-Status: Draft for review  
-Date: 2026-02-28  
+Status: Execution-ready  
+Date: 2026-03-03  
 Owner: coder
 
 ## 1) Objective
@@ -62,6 +62,7 @@ Indexing classes:
 Rules:
 - robots meta and HTTP X-Robots-Tag must not conflict,
 - if conflict detected, strictest policy wins and emits warning.
+- if canonical target resolves to a `noindex` page, release validation MUST fail for affected route set (`CANONICAL_TO_NOINDEX`).
 
 ### 2.5 robots.txt and sitemap policy
 
