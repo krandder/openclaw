@@ -129,3 +129,15 @@ cron_user:
 cron_root:
   expected_empty: true
   note: All cron jobs should be in user crontab, not root
+aws_ssm_parameters:
+  region: us-east-1
+  account: '613543813123'
+  parameters:
+  - name: /colony/git-crypt-key
+    description: git-crypt symmetric key (base64-encoded)
+  - name: /colony/cloudflare-tunnel-token
+    description: Cloudflare tunnel token for hermes tunnel
+  - name: /colony/github-token
+    description: GitHub PAT for cloning krandder/colony
+  - name: /colony/ssh-deploy-key
+    description: SSH deploy key for GitHub repos

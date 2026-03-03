@@ -1,8 +1,44 @@
 #!/usr/bin/env bash
 # bootstrap.sh — Idempotent colony provisioning
 #
-# Assumes the repo is already cloned to /home/ubuntu/.openclaw/workspace.
-# Run as root:  sudo bash infra/host/bootstrap.sh [--git-crypt-key /path/to/key]
+# QUICK START (new machine):
+#
+#   1. Install AWS CLI and configure:
+#        sudo apt-get update && sudo apt-get install -y awscli
+#        aws configure   # paste Access Key ID + Secret from KelvinAdmin
+#
+#   2. Clone the repo:
+#        GH_TOKEN=$(aws ssm get-parameter --region us-east-1 \
+#          --name /colony/github-token --with-decryption \
+#          --query Parameter.Value --output text)
+#        git clone https://${GH_TOKEN}@github.com/krandder/colony.git \
+#          ~/.openclaw/workspace
+#        cd ~/.openclaw/workspace
+#        git remote set-url origin https://github.com/krandder/colony.git
+#
+#   3. Run bootstrap with SSM (pulls git-crypt key + tunnel token):
+#        sudo bash infra/host/bootstrap.sh --ssm
+#
+#   4. Manual steps (printed at end):
+#        - sudo tailscale up --auth-key=tskey-...
+#        - Syncthing pairing
+#        - SSH authorized_keys
+#        - DNS records (if migrating)
+#        - Start services
+#
+#   5. Validate:
+#        bash infra/host/validate-colony.sh
+#
+# SSM parameters (us-east-1, AWS account 613543813123):
+#   /colony/git-crypt-key           — repo secret decryption key (base64)
+#   /colony/cloudflare-tunnel-token — Cloudflare tunnel for ops.futarchy.ai
+#   /colony/github-token            — GitHub PAT for cloning private repo
+#   /colony/ssh-deploy-key          — SSH deploy key for GitHub
+#
+# Flags:
+#   --ssm                Pull secrets from AWS SSM Parameter Store
+#   --ssm-region REGION  SSM region (default: us-east-1)
+#   --git-crypt-key PATH Use a local key file instead of SSM
 #
 # Each phase is idempotent — safe to re-run after partial failures.
 
