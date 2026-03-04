@@ -28,12 +28,9 @@ LAST_RUN="${STATE_DIR}/last-run.json"
 
 # Services that can be restarted without user impact
 SAFE_TO_RESTART=(
-    dashboard-watchdog.timer
     gateway-degradation-watchdog.timer
     housekeeping-instance.timer
-    snapshot-link-signer-dashboard.service
     task-dashboard.service
-    cloudflared-tunnel.service
 )
 
 # Services where restart = downtime. Queue these.
@@ -137,32 +134,21 @@ BEFORE=$(git rev-parse HEAD)
 
 # 2. Pull.
 #    If local changes exist, stash them first (tracked + untracked), then pop after pull.
-WORKTREE_STASHED=false
-if [ -n "$(git status --porcelain)" ]; then
-    STASH_NAME="self-update-$(date -u +%Y%m%dT%H%M%SZ)"
-    if git stash push -u -m "$STASH_NAME" >/tmp/self-update-stash.log 2>&1; then
-        WORKTREE_STASHED=true
-        log "Local changes stashed as '$STASH_NAME' before pull."
-    else
-        log "WARN: git stash failed before pull; continuing may fail if working tree is dirty."
+# 2. Pull with rebase --autostash (handles dirty tracked files gracefully).
+#    Only stash *tracked* changes — untracked/ignored files don't block ff-only pulls.
+#    If the tree has dirty tracked files, git pull --rebase --autostash handles it.
+#    If pull fails, abort cleanly without leaving stale stashes.
+if ! git pull --ff-only --autostash origin main 2>/tmp/self-update-pull.log; then
+    PULL_ERR=$(cat /tmp/self-update-pull.log 2>/dev/null || echo "(no output)")
+    log "SKIP: git pull failed — ${PULL_ERR}"
+    # Only report once per hour to avoid spam
+    THROTTLE_FILE="${STATE_DIR}/pull-fail-throttle"
+    if [ ! -f "$THROTTLE_FILE" ] || [ "$(find "$THROTTLE_FILE" -mmin +60 2>/dev/null)" ]; then
         type report_incident &>/dev/null && report_incident warning deploy-failure \
-            "git stash failed before self-update pull"
+            "Self-update pull failed: ${PULL_ERR}"
+        touch "$THROTTLE_FILE"
     fi
-fi
-
-if ! git pull --ff-only origin main 2>/dev/null; then
-    log "FAIL: git pull --ff-only failed. Manual intervention needed."
-    type report_incident &>/dev/null && report_incident error deploy-failure \
-        "git pull --ff-only failed — manual intervention needed"
-    exit 1
-fi
-
-if [ "$WORKTREE_STASHED" = true ]; then
-    if ! git stash pop >/tmp/self-update-stash-pop.log 2>&1; then
-        log "WARN: git stash pop failed after successful pull. Local changes remain stashed."
-        type report_incident &>/dev/null && report_incident warning deploy-failure \
-            "Self-update pulled successfully, but stash pop failed and changes were not re-applied"
-    fi
+    exit 0
 fi
 
 AFTER=$(git rev-parse HEAD)
