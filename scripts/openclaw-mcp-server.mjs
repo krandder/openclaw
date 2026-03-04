@@ -8,13 +8,15 @@
  * Protocol: MCP over stdio (JSON-RPC 2.0, one JSON object per line)
  */
 
-import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { createInterface } from "node:readline";
+import * as http from "node:http";
 import { appendIncident } from "./incident.mjs";
 
 // --- Config ---
 const WORKSPACE = process.env.OPENCLAW_STATE_DIR || `${process.env.HOME}/.openclaw/workspace`;
-const TASKS_FILE = `${WORKSPACE}/.taskmaster/tasks/tasks.json`;
+const TASKCORE_PORT = parseInt(process.env.ORCHESTRATOR_PORT || "18800", 10);
+const TASKCORE_BASE = `http://127.0.0.1:${TASKCORE_PORT}`;
 const REGISTRY_FILE = `${WORKSPACE}/agents/registry.json`;
 
 // --- Agent Registry (single source of truth) ---
@@ -174,6 +176,12 @@ const TOOLS = [
           description:
             "Optional notification targets to inform on review/blocked/done transitions. Omit for fire-and-forget. Format: telegram:<chatId>, telegram:<accountId>:<chatId>, or session. Use none/off to disable.",
         },
+        dependsOn: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Optional task IDs that this task depends on. The new task will start in 'waiting' condition until all dependencies complete.",
+        },
       },
       required: ["title", "task"],
     },
@@ -224,79 +232,74 @@ const TOOLS = [
   },
 ];
 
-// --- Task Helpers ---
-function loadTasks() {
-  try {
-    if (!existsSync(TASKS_FILE)) {
-      // Initialize tasks file
-      const dir = TASKS_FILE.replace(/\/[^/]+$/, "");
-      mkdirSync(dir, { recursive: true });
-      const initial = { master: { tasks: [] } };
-      writeFileSync(TASKS_FILE, JSON.stringify(initial, null, 2) + "\n");
-      return { data: initial, tasks: [] };
-    }
-    const raw = readFileSync(TASKS_FILE, "utf-8");
-    const data = JSON.parse(raw);
-    if (Array.isArray(data)) {
-      return { data, tasks: data };
-    }
-    const tasks = data.master?.tasks || [];
-    return { data, tasks };
-  } catch (err) {
-    return { data: { master: { tasks: [] } }, tasks: [] };
-  }
-}
+// --- Taskcore HTTP client ---
+function taskcoreRequest(method, path, body) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(path, TASKCORE_BASE);
+    const data = body ? JSON.stringify(body) : undefined;
 
-function saveTasksAtomic(data) {
-  const tmp = TASKS_FILE + ".tmp";
-  writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n");
-  renameSync(tmp, TASKS_FILE);
+    const req = http.request(
+      {
+        hostname: url.hostname,
+        port: url.port,
+        path: url.pathname + url.search,
+        method,
+        headers: data
+          ? { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(data) }
+          : {},
+      },
+      (res) => {
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          const raw = Buffer.concat(chunks).toString("utf-8");
+          try {
+            resolve({ status: res.statusCode ?? 500, body: JSON.parse(raw) });
+          } catch {
+            resolve({ status: res.statusCode ?? 500, body: raw });
+          }
+        });
+      },
+    );
+    req.on("error", reject);
+    if (data) req.write(data);
+    req.end();
+  });
 }
 
 // --- Tool Execution ---
-function executeDelegateTool(args) {
-  const { data, tasks } = loadTasks();
-  const maxId = tasks.reduce((max, t) => Math.max(max, t.id || 0), 0);
-  const now = new Date().toISOString();
-
-  const newTask = {
-    id: maxId + 1,
+async function executeDelegateTool(args) {
+  const body = {
     title: args.title,
     description: args.task || "",
-    status: "pending",
-    priority: args.priority || "medium",
     assignee: args.assignee || null,
     reviewer: args.reviewer || null,
     consulted: args.consulted || null,
+    priority: args.priority || "medium",
     informed: normalizeInformed(args.informed),
-    dependencies: [],
-    subtasks: [],
-    metadata: {
-      createdAt: now,
-      createdBy: "delegate",
-      label: `T${maxId + 1}`,
-    },
   };
 
-  tasks.push(newTask);
-
-  if (Array.isArray(data)) {
-    // flat list — already mutated
-  } else {
-    data.master.tasks = tasks;
+  // Forward dependsOn if provided
+  if (args.dependsOn) {
+    body.dependsOn = Array.isArray(args.dependsOn) ? args.dependsOn : [args.dependsOn];
   }
 
-  saveTasksAtomic(data);
+  const res = await taskcoreRequest("POST", "/tasks", body);
 
+  if (res.status >= 400) {
+    const errMsg = res.body?.message || res.body?.error || JSON.stringify(res.body);
+    throw new Error(`Taskcore API error (${res.status}): ${errMsg}`);
+  }
+
+  const result = res.body;
   return {
-    taskId: newTask.id,
-    status: "pending",
-    assignee: newTask.assignee,
-    priority: newTask.priority,
-    informed: newTask.informed,
-    message: newTask.assignee
-      ? `Task T${newTask.id} created. The executor will dispatch ${newTask.assignee} automatically.`
-      : `Task T${newTask.id} created (unassigned). Assign an agent to dispatch.`,
+    taskId: result.taskId,
+    status: "created",
+    assignee: result.assignee,
+    priority: result.priority,
+    dependsOn: result.dependsOn || undefined,
+    condition: result.condition || "ready",
+    message: result.message,
   };
 }
 
@@ -362,7 +365,7 @@ function executeReportIncidentTool(args) {
   return { status: "deduped", message: "Duplicate incident within 5min window — skipped." };
 }
 
-function handleToolCall(request) {
+async function handleToolCall(request) {
   const { params, id } = request;
   const toolName = params?.name;
   const toolArgs = params?.arguments || {};
@@ -390,7 +393,7 @@ function handleToolCall(request) {
       throw new Error('Both "title" and "task" are required.');
     }
 
-    const result = executeDelegateTool(toolArgs);
+    const result = await executeDelegateTool(toolArgs);
     return {
       jsonrpc: "2.0",
       id,
@@ -436,8 +439,18 @@ rl.on("line", (line) => {
   }
 
   if (request.method === "tools/call") {
-    const response = handleToolCall(request);
-    process.stdout.write(JSON.stringify(response) + "\n");
+    handleToolCall(request).then((response) => {
+      process.stdout.write(JSON.stringify(response) + "\n");
+    }).catch((err) => {
+      process.stdout.write(JSON.stringify({
+        jsonrpc: "2.0",
+        id: request.id,
+        result: {
+          content: [{ type: "text", text: JSON.stringify({ error: String(err) }) }],
+          isError: true,
+        },
+      }) + "\n");
+    });
   } else {
     const response = handleRequest(request);
     if (response && response !== "async") {
@@ -450,4 +463,4 @@ rl.on("close", () => {
   process.exit(0);
 });
 
-process.stderr.write("[mcp-server] OpenClaw MCP server started (v5 — informed opt-in + report_incident)\n");
+process.stderr.write("[mcp-server] OpenClaw MCP server started (v6 — taskcore API + dependsOn)\n");

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """CLI equivalent of the MCP `delegate` tool.
 
-Creates a tracked task in tasks.json with the same schema and validation
-as openclaw-mcp-server.mjs executeDelegateTool(). Works via exec for
-agents without MCP support.
+Creates a tracked task via the taskcore HTTP API (POST /tasks).
+Works via exec for agents without MCP support.
 
 Usage:
     python3 delegate.py --title "Review T500" --task "Review the changes..." \
@@ -12,22 +11,24 @@ Usage:
     python3 delegate.py --title "Research pricing" --task "..." \
         --assignee analyst --priority high --consulted hermes
 
-    python3 delegate.py --title "Long-running task" --task "..." \
-        --assignee overseer --informed session
+    python3 delegate.py --title "Depends on T100" --task "..." \
+        --assignee coder --depends-on 100
 """
 
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
 import os
 import sys
+import urllib.request
+import urllib.error
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[1]
-TASKS_JSON = WORKSPACE / ".taskmaster" / "tasks" / "tasks.json"
 REGISTRY_JSON = WORKSPACE / "agents" / "registry.json"
+TASKCORE_PORT = int(os.getenv("ORCHESTRATOR_PORT", "18800"))
+TASKCORE_BASE = f"http://127.0.0.1:{TASKCORE_PORT}"
 
 PRIORITIES = ("backlog", "low", "medium", "high", "critical")
 EXPLICIT_EMPTY_INFORMED_MARKERS = {"none", "off", "false", "0", "-", "null"}
@@ -49,24 +50,26 @@ def _agent_choices(field: str) -> tuple[str, ...]:
     return tuple(agents + extras)
 
 
-def load_tasks() -> tuple[dict | list, list]:
-    """Load tasks, supporting both flat list and nested master format."""
-    if not TASKS_JSON.exists():
-        TASKS_JSON.parent.mkdir(parents=True, exist_ok=True)
-        initial = {"master": {"tasks": []}}
-        _save_atomic(initial)
-        return initial, []
-    data = json.loads(TASKS_JSON.read_text(encoding="utf-8"))
-    if isinstance(data, list):
-        return data, data
-    tasks = data.get("master", {}).get("tasks", [])
-    return data, tasks
-
-
-def _save_atomic(data: dict | list) -> None:
-    tmp = TASKS_JSON.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.rename(TASKS_JSON)
+def _taskcore_post(path: str, body: dict) -> dict:
+    """POST JSON to taskcore HTTP API and return parsed response."""
+    url = f"{TASKCORE_BASE}{path}"
+    data = json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=data, headers={"Content-Type": "application/json"}, method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        try:
+            err_json = json.loads(err_body)
+            msg = err_json.get("message", err_body)
+        except json.JSONDecodeError:
+            msg = err_body
+        raise SystemExit(f"Taskcore API error ({exc.code}): {msg}") from exc
+    except urllib.error.URLError as exc:
+        raise SystemExit(f"Cannot reach taskcore daemon at {url}: {exc.reason}") from exc
 
 
 def _current_session_key() -> str:
@@ -158,49 +161,33 @@ def delegate(
     reviewer: str | None = None,
     consulted: str | None = None,
     informed: list[str] | None = None,
+    depends_on: list[str] | None = None,
 ) -> dict:
-    data, tasks = load_tasks()
-    max_id = max((int(t.get("id", 0)) for t in tasks), default=0)
-    now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-    new_task = {
-        "id": max_id + 1,
+    body: dict = {
         "title": title,
         "description": task,
-        "status": "pending",
-        "priority": priority,
         "assignee": assignee,
         "reviewer": reviewer,
         "consulted": consulted,
+        "priority": priority,
         "informed": _normalize_informed(informed),
-        "dependencies": [],
-        "subtasks": [],
-        "metadata": {
-            "createdAt": now,
-            "createdBy": "delegate",
-            "label": f"T{max_id + 1}",
-        },
     }
 
-    tasks.append(new_task)
+    if depends_on:
+        body["dependsOn"] = depends_on
 
-    if not isinstance(data, list):
-        data["master"]["tasks"] = tasks
+    result = _taskcore_post("/tasks", body)
 
-    _save_atomic(data)
-
-    msg = (
-        f"Task T{new_task['id']} created. The executor will dispatch {assignee} automatically."
-        if assignee
-        else f"Task T{new_task['id']} created (unassigned). Assign an agent to dispatch."
-    )
+    task_id = result.get("taskId", "?")
+    msg = result.get("message", f"Task T{task_id} created: {title}")
 
     return {
-        "taskId": new_task["id"],
-        "status": "pending",
-        "assignee": assignee,
-        "priority": priority,
-        "informed": new_task["informed"],
+        "taskId": task_id,
+        "status": "created",
+        "assignee": result.get("assignee", assignee),
+        "priority": result.get("priority", priority),
+        "dependsOn": result.get("dependsOn"),
+        "condition": result.get("condition", "ready"),
         "message": msg,
     }
 
@@ -242,6 +229,16 @@ def main() -> int:
             "Use none for explicit fire-and-forget."
         ),
     )
+    ap.add_argument(
+        "--depends-on",
+        action="append",
+        default=None,
+        help=(
+            "Task ID(s) that this task depends on. "
+            "The new task will start in 'waiting' condition until dependencies complete. "
+            "Repeat for multiple deps: --depends-on 100 --depends-on 101"
+        ),
+    )
     args = ap.parse_args()
 
     result = delegate(
@@ -252,6 +249,7 @@ def main() -> int:
         reviewer=args.reviewer,
         consulted=args.consulted,
         informed=args.informed,
+        depends_on=args.depends_on,
     )
     print(json.dumps(result, indent=2))
     return 0
