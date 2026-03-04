@@ -47,16 +47,21 @@ sudo OPENCLAW_USER=ubuntu NODE_MAJOR=22 ENABLE_TAILSCALE=1 \
    ```
 2. Configure `~/.openclaw/openclaw.json` for channels, cron jobs, and model policy.
 3. Place secrets in environment files (for example `/etc/openclaw/openclaw.env`) and reference them from systemd units.
-4. Run validation checklist:
+4. Run setup to install systemd units, crontab, and validate:
+   ```bash
+   cd /home/ubuntu/.openclaw/workspace
+   bash infra/host/setup.sh
+   ```
+5. Run validation checklist:
    ```bash
    sudo OPENCLAW_USER=ubuntu bash /home/ubuntu/.openclaw/workspace/scripts/bootstrap_validate.sh
    ```
-5. Validate runtime:
+6. Validate runtime:
    ```bash
    openclaw status
    openclaw gateway status
    ```
-6. If using Tailscale:
+7. If using Tailscale:
    ```bash
    sudo tailscale up
    ```
@@ -65,4 +70,5 @@ sudo OPENCLAW_USER=ubuntu NODE_MAJOR=22 ENABLE_TAILSCALE=1 \
 
 - Keep config in versioned files where possible; avoid ad-hoc manual drift.
 - Never embed API tokens in scripts or committed unit files.
-- Extend this script incrementally for systemd user unit install once unit templates are finalized.
+- Systemd units live in `infra/host/systemd/`, system crontab in `infra/host/crontab` — both installed by `setup.sh`.
+- Never edit crontab directly on the host (`crontab -e`). A drift detector runs daily and reports mismatches.
