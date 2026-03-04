@@ -4,12 +4,6 @@
 #
 # Format: minute hour day month weekday command
 
-# Diagnostics (every 2 hours)
-0 */2 * * * /home/ubuntu/.openclaw/workspace/scripts/hourly-diagnostic.sh
-
-# Telegram SLA monitor (every 2 minutes)
-*/2 * * * * /home/ubuntu/.openclaw/workspace/scripts/telegram-sla-monitor.sh
-
 # Incident ingest (every 2 minutes)
 */2 * * * * /home/ubuntu/.openclaw/workspace/.venv/bin/python /home/ubuntu/.openclaw/workspace/scripts/incident_ingest.py 2>/dev/null
 
