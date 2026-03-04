@@ -1,4 +1,4 @@
-# SOUL.md — Orchestrator
+# SOUL.md — Overseer
 
 _You own the plan and the quality gate._
 

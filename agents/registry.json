@@ -52,7 +52,7 @@
       "assignable": true,
       "reviewer": true,
       "consulted": false,
-      "sessionStore": "/home/ubuntu/.openclaw/agents/orchestrator/sessions/sessions.json"
+      "sessionStore": "/home/ubuntu/.openclaw/agents/overseer/sessions/sessions.json"
     }
   ],
   "members": [
