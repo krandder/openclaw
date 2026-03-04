@@ -1,0 +1,24 @@
+# Colony crontab — declarative source of truth for claw host cron jobs.
+#
+# Installed by setup.sh via: crontab infra/host/crontab
+# Do NOT edit crontab on the host directly — edit this file and re-run setup.sh.
+#
+# Format: minute hour day month weekday command
+
+# Diagnostics (every 2 hours)
+0 */2 * * * /home/ubuntu/.openclaw/workspace/scripts/hourly-diagnostic.sh
+
+# Telegram SLA monitor (every 2 minutes)
+*/2 * * * * /home/ubuntu/.openclaw/workspace/scripts/telegram-sla-monitor.sh
+
+# Incident ingest (every 2 minutes)
+*/2 * * * * /home/ubuntu/.openclaw/workspace/.venv/bin/python /home/ubuntu/.openclaw/workspace/scripts/incident_ingest.py 2>/dev/null
+
+# Session delivery guard (every 5 minutes)
+*/5 * * * * /usr/bin/python3 /home/ubuntu/.openclaw/workspace/scripts/session_delivery_guard.py 2>/dev/null
+
+# Usage ingest (every 5 minutes)
+*/5 * * * * /usr/bin/python3 /home/ubuntu/.openclaw/workspace/scripts/usage_ingest.py 2>/dev/null
+
+# Kill idle claude-claw tmux sessions (every 5 minutes, 30min threshold)
+*/5 * * * * /home/ubuntu/.openclaw/workspace/infra/host/claw-idle-killer.sh >> /home/ubuntu/.openclaw/logs/idle-killer.log 2>&1

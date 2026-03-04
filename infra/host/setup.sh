@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # setup.sh — Idempotent server provisioning for claw host
-# Installs systemd user units, timers, and validates secrets are in place.
+# Installs systemd user units, timers, crontab, and validates secrets are in place.
 #
 # Usage:
 #   cd /home/ubuntu/.openclaw/workspace
@@ -10,13 +10,15 @@
 #   1. Copy systemd unit files to ~/.config/systemd/user/
 #   2. Reload the systemd user daemon
 #   3. Enable all services and timers
-#   4. Validate that required secrets/configs exist
-#   5. Print a summary of what's ready and what's missing
+#   4. Install crontab from infra/host/crontab
+#   5. Validate that required secrets/configs exist
+#   6. Print a summary of what's ready and what's missing
 
 set -euo pipefail
 
 SYSTEMD_DIR="${HOME}/.config/systemd/user"
 UNIT_SRC="$(cd "$(dirname "$0")" && pwd)/systemd"
+CRONTAB_SRC="$(cd "$(dirname "$0")" && pwd)/crontab"
 WORKSPACE="$(cd "$(dirname "$0")/../.." && pwd)"
 
 GREEN='\033[0;32m'
@@ -82,7 +84,17 @@ for tmr in "${TIMERS[@]}"; do
 done
 echo ""
 
-# 4. Validate required files
+# 4. Install crontab
+echo "--- Installing crontab ---"
+if [ -f "$CRONTAB_SRC" ]; then
+    crontab "$CRONTAB_SRC"
+    ok "Installed crontab ($(grep -c '^[^#]' "$CRONTAB_SRC") entries)"
+else
+    warn "No crontab file at ${CRONTAB_SRC}"
+fi
+echo ""
+
+# 5. Validate required files
 echo "--- Checking required files ---"
 MISSING=0
 
@@ -104,7 +116,7 @@ check_file "${WORKSPACE}/cron/jobs.json" "Cron job definitions"
 check_file "${WORKSPACE}/data/whatsapp/auth" "WhatsApp auth state"
 echo ""
 
-# 5. Summary
+# 6. Summary
 echo "=== Summary ==="
 if [ $MISSING -eq 0 ]; then
     ok "All checks passed. Run 'systemctl --user start openclaw-gateway.service' to start."
