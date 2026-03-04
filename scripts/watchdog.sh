@@ -19,6 +19,7 @@ KAS_DM_TARGET="1129753305"
 STATUS_UPDATES_TARGET="-5270769777"
 HEALTH_URL="http://127.0.0.1:18789"
 EXECUTOR_SERVICE="${OPENCLAW_EXECUTOR_SERVICE:-taskcore-daemon.service}"
+EXECUTOR_SYSTEM_LEVEL="${OPENCLAW_EXECUTOR_SYSTEM_LEVEL:-true}"  # true = system-level service (sudo systemctl)
 DASHBOARD_SERVICE="${OPENCLAW_DASHBOARD_SERVICE:-task-dashboard.service}"
 STUCK_THRESHOLD_MIN=15  # tasks in-progress longer than this are stuck
 HUMAN_REVIEW_SLO_SEC=$((4 * 60 * 60))
@@ -46,6 +47,15 @@ for arg in "$@"; do
 done
 
 # --- Helpers ---
+
+# executor_systemctl <args...> — route to sudo systemctl or systemctl --user
+executor_systemctl() {
+  if [[ "$EXECUTOR_SYSTEM_LEVEL" == "true" ]]; then
+    sudo systemctl "$@"
+  else
+    systemctl --user "$@"
+  fi
+}
 
 log() {
   local ts
@@ -377,11 +387,11 @@ fi
 
 # 2. Executor process
 log "Checking executor service..."
-executor_state=$(systemctl --user is-active "$EXECUTOR_SERVICE" 2>/dev/null || true)
+executor_state=$(executor_systemctl is-active "$EXECUTOR_SERVICE" 2>/dev/null || true)
 if [[ "$executor_state" == "active" ]]; then
-  log "  Executor: active ($EXECUTOR_SERVICE)"
+  log "  Executor: active ($EXECUTOR_SERVICE, system_level=$EXECUTOR_SYSTEM_LEVEL)"
 else
-  log "  Executor: NOT ACTIVE ($EXECUTOR_SERVICE state=$executor_state)"
+  log "  Executor: NOT ACTIVE ($EXECUTOR_SERVICE state=$executor_state, system_level=$EXECUTOR_SYSTEM_LEVEL)"
   issues=$((issues + 1))
 
   if ! $DRY_RUN; then
@@ -393,10 +403,10 @@ else
         "watchdog auto-restart executor service" \
         "guard allow reason=${RECOVERY_GUARD_LAST_REASON}; executor service not active" \
         "warning"; then
-        log "  Restarting executor via systemd..."
-        systemctl --user restart "$EXECUTOR_SERVICE" 2>/dev/null || true
+        log "  Restarting executor via systemd (system_level=$EXECUTOR_SYSTEM_LEVEL)..."
+        executor_systemctl restart "$EXECUTOR_SERVICE" 2>/dev/null || true
         sleep 2
-        executor_state=$(systemctl --user is-active "$EXECUTOR_SERVICE" 2>/dev/null || true)
+        executor_state=$(executor_systemctl is-active "$EXECUTOR_SERVICE" 2>/dev/null || true)
         if [[ "$executor_state" == "active" ]]; then
           log "  Executor recovered via systemd"
           recovery_guard_record "executor-restart" "executor-health" "success" "executor recovered via systemd" || true
@@ -914,7 +924,52 @@ fi
   fi
 fi
 
-# 6. Summary
+# 6. Gateway degradation detection
+#    Tail gateway log, count errors in the last 15 minutes, file incident if threshold breached.
+GATEWAY_LOG_DIR="/tmp/openclaw"
+GATEWAY_LOG="$GATEWAY_LOG_DIR/openclaw-$(date -u +%Y-%m-%d).log"
+GW_DEGRAD_WINDOW_MIN=15
+GW_DEGRAD_ERROR_THRESHOLD=8
+GW_DEGRAD_TIMEOUT_THRESHOLD=4
+
+log "Checking gateway degradation..."
+if [[ -f "$GATEWAY_LOG" ]]; then
+  cutoff=$(date -u -d "$GW_DEGRAD_WINDOW_MIN minutes ago" +%Y-%m-%dT%H:%M 2>/dev/null || date -u +%Y-%m-%dT%H:%M)
+  # Count ERROR-level entries in the window
+  gw_errors=$(awk -v cutoff="$cutoff" '
+    /"logLevelName":"ERROR"/ {
+      match($0, /"date":"([^"]+)"/, m)
+      if (m[1] >= cutoff) n++
+    }
+    END { print n+0 }
+  ' "$GATEWAY_LOG" 2>/dev/null || echo 0)
+  # Count timeout-related errors
+  gw_timeouts=$(awk -v cutoff="$cutoff" '
+    /timeout|ETIMEDOUT|ECONNRESET|EHOSTUNREACH/ && /"logLevelName":"ERROR"/ {
+      match($0, /"date":"([^"]+)"/, m)
+      if (m[1] >= cutoff) n++
+    }
+    END { print n+0 }
+  ' "$GATEWAY_LOG" 2>/dev/null || echo 0)
+
+  log "  Gateway errors (last ${GW_DEGRAD_WINDOW_MIN}m): total=$gw_errors timeouts=$gw_timeouts (thresholds: $GW_DEGRAD_ERROR_THRESHOLD / $GW_DEGRAD_TIMEOUT_THRESHOLD)"
+
+  if [[ "$gw_errors" -ge "$GW_DEGRAD_ERROR_THRESHOLD" ]]; then
+    issues=$((issues + 1))
+    log "  Gateway degradation detected: $gw_errors errors in ${GW_DEGRAD_WINDOW_MIN}m"
+    type report_incident &>/dev/null && report_incident warning connectivity "Gateway degradation: $gw_errors errors in ${GW_DEGRAD_WINDOW_MIN}m (timeouts=$gw_timeouts)"
+  elif [[ "$gw_timeouts" -ge "$GW_DEGRAD_TIMEOUT_THRESHOLD" ]]; then
+    issues=$((issues + 1))
+    log "  Gateway timeout degradation: $gw_timeouts timeouts in ${GW_DEGRAD_WINDOW_MIN}m"
+    type report_incident &>/dev/null && report_incident warning connectivity "Gateway timeout degradation: $gw_timeouts timeouts in ${GW_DEGRAD_WINDOW_MIN}m"
+  else
+    log "  Gateway: healthy"
+  fi
+else
+  log "  Gateway log not found ($GATEWAY_LOG) — skipping degradation check"
+fi
+
+# 7. Summary
 log "Watchdog complete: issues=$issues fixes=$fixes"
 if [[ $issues -eq 0 ]]; then
   log "  All systems nominal"

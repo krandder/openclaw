@@ -49,8 +49,8 @@ systemd_user_services:
   expected: dead
   note: Script deleted (dashboard_watchdog.py no longer exists), unit files removed
 - name: gateway-degradation-watchdog.service
-  expected: static
-  repo_unit: infra/host/systemd/gateway-degradation-watchdog.service
+  expected: dead
+  note: Script deleted; gateway degradation detection folded into colony-watchdog
 - name: housekeeping-instance.service
   expected: static
   repo_unit: infra/host/systemd/housekeeping-instance.service
@@ -86,8 +86,8 @@ systemd_user_timers:
   expected: dead
   note: Script deleted, unit files removed
 - name: gateway-degradation-watchdog.timer
-  expected: enabled
-  repo_unit: infra/host/systemd/gateway-degradation-watchdog.timer
+  expected: dead
+  note: Folded into colony-watchdog
 - name: housekeeping-instance.timer
   expected: enabled
   repo_unit: infra/host/systemd/housekeeping-instance.timer
@@ -129,6 +129,10 @@ cron_user:
   command_contains: session_delivery_guard.py
 - schedule: '*/5 * * * *'
   command_contains: usage_ingest.py
+- schedule: '*/5 * * * *'
+  command_contains: claw-idle-killer.sh
+- schedule: 0 6 * * *
+  command_contains: crontab-drift-check.sh
 cron_root:
   expected_empty: true
   note: All cron jobs should be in user crontab, not root
