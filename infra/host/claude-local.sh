@@ -63,7 +63,15 @@ if [[ -n "$SLOT" ]]; then
 fi
 
 # --- Build and exec claude ---
-CMD=(claude --dangerously-skip-permissions)
+mapped_name=""
+if [[ -n "$SLOT" ]]; then
+    mapped_name=$(slot_name "$SLOT")
+fi
+
+CMD=(env)
+[[ -n "$SLOT" ]] && CMD+=("CLAW_SLOT=$SLOT")
+[[ -n "$mapped_name" ]] && CMD+=("CLAW_NAME=$mapped_name")
+CMD+=(claude --dangerously-skip-permissions)
 CMD+=("${EXTRA_FLAGS[@]}")
 if [[ -n "$PROMPT" ]]; then
     CMD+=("$PROMPT")
@@ -72,7 +80,6 @@ fi
 # Set terminal tab title
 if [[ -n "$SLOT" ]]; then
     tab_name="local:$SLOT"
-    mapped_name=$(slot_name "$SLOT")
     [[ -n "$mapped_name" ]] && tab_name="$SLOT:$mapped_name"
     printf '\033]0;%s\007' "$tab_name"
 fi

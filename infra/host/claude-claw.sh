@@ -155,7 +155,8 @@ done
 TMUX_TITLE_SETUP="tmux set -s set-titles on 2>/dev/null; tmux set -s set-titles-string '#{session_name}: #{pane_title}' 2>/dev/null; tmux set -s status-interval 3600 2>/dev/null"
 
 # Build the claude command to run inside the remote tmux session
-CLAUDE_CMD="cd $WORKDIR && claude --dangerously-skip-permissions"
+mapped_name=$(slot_name "$SLOT")
+CLAUDE_CMD="cd $WORKDIR && CLAW_SLOT=$(printf '%q' "$SLOT") CLAW_NAME=$(printf '%q' "${mapped_name:-slot-${SLOT}}") claude --dangerously-skip-permissions"
 for flag in "${EXTRA_FLAGS[@]}"; do
     CLAUDE_CMD+=" $(printf '%q' "$flag")"
 done
@@ -175,9 +176,21 @@ fi
 # Update slot map
 update_slot_map_from_flags
 
+# --- Auto-rename: send /rename to Claude if the session doesn't already have the right name ---
+# Only when starting a new Claude process (not reattaching to existing tmux).
+NEEDS_RENAME=false
+if [[ -n "$mapped_name" && ( ${#EXTRA_FLAGS[@]} -gt 0 || -n "$PROMPT" ) ]]; then
+    # New session being launched — check if pane title already matches
+    current_title=$(ssh "${SSH_OPTS[@]}" "$HOST" \
+        "tmux display-message -t $TMUX_SESSION -p '#{pane_title}' 2>/dev/null" \
+    ) || true
+    if [[ "$current_title" != "$mapped_name" ]]; then
+        NEEDS_RENAME=true
+    fi
+fi
+
 # --- reconnect loop ---
 tab_name="$SESSION"
-mapped_name=$(slot_name "$SLOT")
 [[ -n "$mapped_name" ]] && tab_name="$SLOT:$mapped_name"
 printf '\033]0;%s\007' "$tab_name"
 
@@ -186,10 +199,25 @@ while true; do
     attempt=$((attempt + 1))
     echo "[$SESSION] Connecting to $HOST... (attempt $attempt)"
 
+    # Send /rename after Claude loads (only on first attempt, only if needed)
+    if [[ "$attempt" -eq 1 && "$NEEDS_RENAME" == true ]]; then
+        (
+            sleep 5
+            ssh "${SSH_OPTS[@]}" "$HOST" \
+                "tmux send-keys -t $(printf '%q' "$SESSION") '/rename $(printf '%q' "$mapped_name")' Enter" \
+                2>/dev/null
+        ) &
+        RENAME_PID=$!
+    fi
+
     set +e
     ssh -t "${SSH_OPTS[@]}" "$HOST" "$REMOTE_CMD"
     rc=$?
     set -e
+
+    # Clean up background rename if still running
+    [[ -n "${RENAME_PID:-}" ]] && kill "$RENAME_PID" 2>/dev/null || true
+    unset RENAME_PID
 
     # Clean exit — user detached or claude quit normally
     if [[ $rc -eq 0 ]]; then
