@@ -9,6 +9,7 @@
 #   claude-claw restore 2                    # resume saved slot 2
 #   claude-claw create 14                    # new session in slot 14
 #   claude-claw kill 3                       # kill running slot 3
+#   claude-claw rename 14 telegram           # rename slot 14
 #   claude-claw list                         # show all slots (no attach)
 #   claude-claw "fix the tests"              # start with a prompt
 #   claude-claw --resume 504212e5            # partial session ID works
@@ -69,6 +70,9 @@ if [[ -n "$SUBCMD" ]]; then
                 echo "Usage: claude-claw create <slot>" >&2
                 exit 1
             fi
+            if [[ -z "$(slot_name "$SLOT")" ]]; then
+                slot_map_set "$SLOT" "-" "slot-${SLOT}"
+            fi
             SESSION="claw-${SLOT}"
             ;;
         kill)
@@ -79,6 +83,16 @@ if [[ -n "$SUBCMD" ]]; then
             echo "Killing slot $SLOT..."
             ssh "${SSH_OPTS[@]}" "$HOST" "tmux kill-session -t claw-${SLOT} 2>/dev/null" || true
             echo "Slot $SLOT killed."
+            exit 0
+            ;;
+        rename)
+            if [[ -z "$SLOT" || -z "$RENAME_ARG" ]]; then
+                echo "Usage: claude-claw rename <slot> <name>" >&2
+                exit 1
+            fi
+            existing_sid=$(slot_session_id "$SLOT")
+            slot_map_set "$SLOT" "${existing_sid:--}" "$RENAME_ARG"
+            echo "Slot $SLOT renamed to '$RENAME_ARG'."
             exit 0
             ;;
     esac

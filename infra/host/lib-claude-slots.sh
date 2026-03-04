@@ -16,6 +16,7 @@ EXTRA_FLAGS=()
 PROMPT=""
 SLOT=""
 SUBCMD=""
+RENAME_ARG=""
 
 # --- Slot map helpers ---
 
@@ -28,7 +29,10 @@ slot_name() {
 slot_session_id() {
     local s="$1"
     [[ -f "$SLOT_MAP" ]] || return 0
-    awk -v slot="$s" '$1 == slot && !/^#/ { print $2 }' "$SLOT_MAP" | tail -1
+    local sid
+    sid=$(awk -v slot="$s" '$1 == slot && !/^#/ { print $2 }' "$SLOT_MAP" | tail -1)
+    [[ "$sid" != "-" ]] && echo "$sid"
+    return 0
 }
 
 slot_map_set() {
@@ -55,6 +59,15 @@ parse_slot_args() {
                     SLOT="$2"; shift
                 fi
                 shift ;;
+            rename)
+                SUBCMD="$1"; shift
+                if [[ $# -gt 0 && "$1" =~ ^[0-9]+$ ]]; then
+                    SLOT="$1"; shift
+                fi
+                if [[ $# -gt 0 && ! "$1" == --* ]]; then
+                    RENAME_ARG="$1"; shift
+                fi
+                ;;
             --slot) SLOT="$2"; shift 2 ;;
             --*) EXTRA_FLAGS+=("$1")
                  if [[ $# -gt 1 && ! "$2" == --* ]]; then
@@ -113,6 +126,10 @@ show_slot_picker() {
         if [[ "$choice" =~ ^[Nn] ]]; then
             read -rp "Slot number: " SLOT
             SLOT="${SLOT:-1}"
+            if [[ -z "$(slot_name "$SLOT")" ]]; then
+                read -rp "Slot name (default slot-${SLOT}): " new_name
+                slot_map_set "$SLOT" "-" "${new_name:-slot-${SLOT}}"
+            fi
         elif [[ "$choice" =~ ^[0-9]+$ ]]; then
             SLOT="$choice"
             # If not currently running, auto-resume from the map
