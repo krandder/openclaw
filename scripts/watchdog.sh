@@ -13,7 +13,7 @@
 set -euo pipefail
 
 WORKSPACE="${OPENCLAW_STATE_DIR:-$HOME/.openclaw/workspace}"
-TASKS_FILE="$WORKSPACE/.taskmaster/tasks/tasks.json"
+TASKS_FILE="$WORKSPACE/data/task-dashboard/state.json"
 LOG_FILE="$WORKSPACE/logs/watchdog.log"
 KAS_DM_TARGET="1129753305"
 STATUS_UPDATES_TARGET="-5270769777"
@@ -602,6 +602,11 @@ with open('$TASKS_FILE') as f:
 tasks = data.get('master', {}).get('tasks', data if isinstance(data, list) else [])
 stuck = []
 for t in tasks:
+    # Skip terminal tasks (failed, blocked, done, canceled)
+    if t.get('terminal'): continue
+    # Skip exhausted tasks (ran out of budget, awaiting human intervention)
+    if t.get('condition') == 'exhausted': continue
+    # Only check actively dispatched tasks (in-progress in dashboard terms)
     if t.get('status') != 'in-progress': continue
     dispatched = t.get('metadata', {}).get('lastDispatchedAt', '')
     if not dispatched: continue
@@ -678,8 +683,6 @@ resp = {
     "sloFailedKeys": [],
     "sloFailedLongKeys": [],
     "sloFailedTransientKeys": [],
-    "allocationDecision": None,
-    "fallbackActive": False,
     "humanReviewOverdue": 0,
     "humanReviewMaxAgeSec": 0,
 }
@@ -729,18 +732,6 @@ if slo and isinstance(slo, dict):
         resp["sloFailedKeys"] = [f"slo_fail_{i+1}" for i in range(resp["sloFailCount"])]
         resp["sloFailedTransientKeys"] = list(resp["sloFailedKeys"])
 
-if models and isinstance(models, dict):
-    alloc = models.get("allocation")
-    if isinstance(alloc, dict):
-        health = alloc.get("health")
-        if isinstance(health, dict):
-            decision = health.get("decision")
-            if decision:
-                resp["allocationDecision"] = str(decision)
-        fb = alloc.get("fallback")
-        if isinstance(fb, dict):
-            resp["fallbackActive"] = bool(fb.get("active"))
-
 if state and isinstance(state, dict):
     hm = state.get("humanReview")
     if isinstance(hm, dict):
@@ -771,16 +762,6 @@ import json, sys
 print(int(json.loads(sys.argv[1]).get("sloFailCount") or 0))
 PY
 )
-  alloc_decision=$(python3 - "$dashboard_check_json" <<'PY'
-import json, sys
-print((json.loads(sys.argv[1]).get("allocationDecision") or "unknown"))
-PY
-)
-  fallback_active=$(python3 - "$dashboard_check_json" <<'PY'
-import json, sys
-print("1" if bool(json.loads(sys.argv[1]).get("fallbackActive")) else "0")
-PY
-)
   human_overdue=$(python3 - "$dashboard_check_json" <<'PY'
 import json, sys
 print(int(json.loads(sys.argv[1]).get("humanReviewOverdue") or 0))
@@ -807,13 +788,9 @@ print(",".join(json.loads(sys.argv[1]).get("sloFailedTransientKeys") or []))
 PY
 )
 
-  log "  Dashboard checks: alloc=${alloc_decision} slo_fail=${slo_fail_count} fallback_active=${fallback_active} human_overdue=${human_overdue}"
+  log "  Dashboard checks: slo_fail=${slo_fail_count} human_overdue=${human_overdue}"
 
-  if [[ "$alloc_decision" != "allow" ]]; then
-    issues=$((issues + 1))
-    notify_status_updates "⚠️ Watchdog: allocation health decision is ${alloc_decision} (dispatch gate not fully open)"
-    type report_incident &>/dev/null && report_incident warning health-check-fail "Allocation health decision=${alloc_decision}"
-  fi
+  # NOTE: allocation/dispatch gating not yet implemented (see T755)
   if [[ "$slo_fail_count" -gt 0 ]]; then
     ((issues+=slo_fail_count))
   fi
@@ -919,10 +896,6 @@ fi
 if [[ "$slo_resolved_count" -gt 0 ]]; then
   type report_incident &>/dev/null && report_incident info health-check-fail "SLO recovery observed" "resolved_count=${slo_resolved_count}"
 fi
-  if [[ "$fallback_active" == "1" ]]; then
-    issues=$((issues + 1))
-    type report_incident &>/dev/null && report_incident info health-check-fail "Model health is running in local fallback mode (centralized source unavailable)"
-  fi
   if [[ "$human_overdue" -gt 0 ]]; then
     ((issues+=human_overdue))
     notify_status_updates "⚠️ Watchdog: ${human_overdue} human-review tasks exceed 4h (max age ${human_max_age}s)"
@@ -975,8 +948,44 @@ else
   log "  Gateway log not found ($GATEWAY_LOG) — skipping degradation check"
 fi
 
-# 7. Summary
-log "Watchdog complete: issues=$issues fixes=$fixes"
+# 7. Orphaned agent/MCP process sweep
+#    Find processes whose parent is PID 1 (orphaned) matching openclaw patterns.
+#    These linger after gateway/taskcore restarts when cgroup kill misses them.
+log "Checking for orphaned agent processes..."
+orphan_pids=""
+
+# Orphaned MCP servers (parent died, reparented to init)
+mcp_orphans=$(pgrep -P 1 -f "openclaw-mcp-server" 2>/dev/null || true)
+if [[ -n "$mcp_orphans" ]]; then
+  orphan_pids="$mcp_orphans"
+fi
+
+# Orphaned openclaw agent processes
+agent_orphans=$(pgrep -P 1 -f "openclaw agent" 2>/dev/null || true)
+if [[ -n "$agent_orphans" ]]; then
+  orphan_pids="${orphan_pids:+$orphan_pids$'\n'}$agent_orphans"
+fi
+
+if [[ -n "$orphan_pids" ]]; then
+  orphan_count=$(echo "$orphan_pids" | wc -l)
+  log "  Found $orphan_count orphaned process(es), killing: $(echo $orphan_pids | tr '\n' ' ')"
+  issues=$((issues + orphan_count))
+  if ! $DRY_RUN; then
+    echo "$orphan_pids" | xargs -r kill 2>/dev/null || true
+    # Give processes a moment, then force-kill any survivors
+    sleep 2
+    echo "$orphan_pids" | xargs -r kill -9 2>/dev/null || true
+    fixes=$((fixes + orphan_count))
+    type report_incident &>/dev/null && report_incident warning resource-exhaustion \
+      "Watchdog killed $orphan_count orphaned agent/MCP process(es)" \
+      "pids=$(echo $orphan_pids | tr '\n' ',')"
+  fi
+else
+  log "  No orphaned agent processes"
+fi
+
+# 8. Summary
+log "Watchdog complete: issues=$issues fixes=$fixes (incl. orphan sweep)"
 if [[ $issues -eq 0 ]]; then
   log "  All systems nominal"
 fi
