@@ -132,6 +132,7 @@
     "list": [
       {
         "id": "hermes",
+        "default": true,
         "model": {
           "primary": "claude-cli/sonnet",
           "fallbacks": [
@@ -171,16 +172,6 @@
         }
       },
       {
-        "id": "researcher",
-        "model": {
-          "primary": "cerebras/llama-3.3-70b",
-          "fallbacks": [
-            "openai-codex/gpt-5.3-codex",
-            "cerebras/qwen-3-32b"
-          ]
-        }
-      },
-      {
         "id": "coder-lite",
         "model": {
           "primary": "cerebras/qwen-3-32b",
@@ -191,18 +182,7 @@
         }
       },
       {
-        "id": "ops",
-        "model": {
-          "primary": "cerebras/qwen-3-32b",
-          "fallbacks": [
-            "cerebras/llama-3.3-70b",
-            "openai-codex/gpt-5.3-codex-spark"
-          ]
-        }
-      },
-      {
-        "id": "orchestrator",
-        "default": true,
+        "id": "overseer",
         "model": {
           "primary": "openai-codex/gpt-5.3-codex-spark",
           "fallbacks": [
@@ -212,26 +192,9 @@
         },
         "subagents": {
           "allowAgents": [
-            "researcher",
+            "analyst",
             "coder",
-            "ops"
-          ]
-        }
-      },
-      {
-        "id": "main",
-        "model": {
-          "primary": "openai-codex/gpt-5.3-codex-spark",
-          "fallbacks": [
-            "openai-codex/gpt-5.3-codex",
-            "cerebras/llama-3.3-70b"
-          ]
-        },
-        "subagents": {
-          "allowAgents": [
-            "researcher",
-            "coder",
-            "ops"
+            "coder-lite"
           ]
         }
       }

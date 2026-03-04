@@ -37,12 +37,10 @@ workspace-main/
 workspace-coder/
 core/
 
-# OpenClaw config (track source files, ignore backups and generated output)
+# OpenClaw config (ignore backups and local git state)
 openclaw-config/.git/
 openclaw-config/.git-local/
 openclaw-config/*.bak*
-openclaw-config/openclaw.json5
-openclaw-config/env/
 
 # OpenClaw runtime state
 .openclaw/

@@ -16,7 +16,7 @@
       "assignable": true,
       "reviewer": false,
       "consulted": true,
-      "sessionStore": "/home/ubuntu/.openclaw/agents/researcher/sessions/sessions.json"
+      "sessionStore": "/home/ubuntu/.openclaw/agents/analyst/sessions/sessions.json"
     },
     {
       "id": "coder-lite",
