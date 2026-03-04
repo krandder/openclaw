@@ -66,29 +66,10 @@
         ]
       },
       "models": {
-        "codex": {
-          "alias": "openai-codex/gpt-5.3-codex"
-        },
-        "codex-cheap": {
-          "alias": "openai-codex/gpt-5.1-codex-mini"
-        },
-        "codex-reasoning": {
-          "alias": "openai-codex/gpt-5.3-codex"
-        },
-        "codex-spark": {
-          "alias": "openai-codex/gpt-5.3-codex-spark"
-        },
-        "claude": {
-          "alias": "claude-cli/sonnet"
-        },
-        "claude-cheap": {
-          "alias": "claude-cli/haiku"
-        },
-        "openai-codex/gpt-5.3-codex": {},
-        "openai-codex/gpt-5.3-codex-spark": {},
-        "cerebras/llama-3.3-70b": {},
-        "cerebras/qwen-3-32b": {},
-        "cerebras/zai-glm-4.7": {}
+        "claude": { "alias": "claude-cli/sonnet" },
+        "claude-cheap": { "alias": "claude-cli/haiku" },
+        "codex": { "alias": "openai-codex/gpt-5.3-codex" },
+        "codex-cheap": { "alias": "openai-codex/gpt-5.1-codex-mini" }
       },
       "workspace": "/home/ubuntu/.openclaw/workspace",
       "memorySearch": {
