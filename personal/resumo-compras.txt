@@ -1,0 +1,225 @@
+RESUMO: Lista de Compras do Supermercado
+=========================================
+Data: 2026-03-04
+Casa: Rua Sousa Reis 121, Ap. 52-B, Vila Indiana - SP
+
+MORADORES:
+- Kelvin (vegetariano, nao vegano)
+- Adriana (peruana, come de tudo)
+- Vladimir (vegano, irmao da Adriana)
+- Mae da Adriana (vegana)
+- Margo (Spitz alema, 6kg, adulta)
+
+=========================================
+PREFERENCIAS POR PESSOA
+=========================================
+
+KELVIN:
+- Vegetariano, toma leite integral (bastante)
+- Cafe da manha: pao integral, queijo, granola Mae Terra, iogurte, frutas, overnight oats
+- Frutas favoritas: banana, mamao, kiwi, lichia, amora, blueberry, caju natural, ameixa
+- Gosta: tofu, homus, babaganoush, tahine, maca peruana, acai puro, cogumelos, chocolate amargo 70%+, cranberry (tudo), matcha, sucos verdes
+- Shake: whey + banana + aveia + pasta de amendoim + leite vegetal
+- Nao toma cafe
+
+ADRIANA:
+- Peruana, come de tudo
+- Saudades de comida peruana: aji amarillo, choclo, cancha, chicha morada, mazamorra morada, emoliente, lucuma, canihua, picarones, tres leches
+- Gosta: cogumelos portobello, manteiga de chocolate, quinoa, carnes veganas (Amazonia), cranberry, mochi, Fanta
+- Nao gosta: tofu, homus, maca peruana
+- Gostava de tomar Huel (nao tem no Brasil) -> alternativa: Foodz (foodz.store)
+- Gosta de comida feita no wok
+- Presente planejado: shampoo + mascara Wella 1L
+
+VLADIMIR:
+- Vegano (recente)
+- Gosta de cozinhar pra ele
+- Favoritos: biscoito Oreo, Jasmine, almondegas veganas, macarrao
+- Bebidas: isotonicos (Jungle = opcao vegana), Vida Veg
+
+MAE:
+- Vegana
+- Gosta de comida peruana
+- Presente: Paneton D'Onofrio
+
+=========================================
+LISTA DE COMPRAS - DIVIDIDA EM 3 PEDIDOS
+=========================================
+
+--------------------------------------------
+PEDIDO 1: MERCADO (Pao de Acucar / Carrefour)
+Estimativa: R$500-700
+--------------------------------------------
+
+URGENTE (acabando):
+- Leite vegetal de soja
+- Leite vegetal (aveia, amendoas, coco - repor)
+- Ades de pessego
+- Chocolate Hershey's Special Dark 60% Cranberry (< R$11 -- Carrefour tem a R$10,09)
+
+FRUTAS FRESCAS:
+- Banana, uva verde, mamao, kiwi, morango/frutas vermelhas, limao, abacate, lichia, ameixa
+
+FRUTAS CONGELADAS:
+- Blueberry, frutas vermelhas mix, frutas para suco, polpa de acai pura (sem acucar), edamame
+
+VERDURAS E LEGUMES:
+- Alface roxa organica, tomate italiano, cebola, cebola roxa, alho
+- Cogumelos: portobello, shimeji, shiitake, eryngui
+- Couve (suco verde), pepino, gengibre, curcuma fresca
+- Temperos frescos: salsinha, coentro, manjericao, capim-limao
+
+LATICINIOS E OVOS:
+- Leite integral (bastante - Kelvin), queijo mussarela, iogurte natural
+- Ovos caipiras, manteiga, creme de leite, halloumi
+
+VEGANOS:
+- Iogurte vegano de coco (Vidaveg)
+- Leite vegetal: aveia, amendoas, soja, coco, castanha
+- Leite de pistache (experimentar!)
+- Bebida vegetal de chocolate, Vida Veg (Vladimir)
+- Leite condensado vegano Vida Veg
+
+PROTEINAS VEGANAS:
+- Carnes veganas Amazonia (variar), almondegas veganas (Vladimir)
+- Tofu (Kelvin), pizzas veganas
+
+PADARIA:
+- Pao de forma integral
+
+GRAOS E MASSAS:
+- Arroz, macarrao (espaguete + penne), quinoa grao + flocos
+- Aveia em flocos grandes, granola Mae Terra cacau, corn flakes sem acucar
+- Polenta instantanea, macarrao de arroz (thai), chia, lentilha
+
+TEMPEROS E CONDIMENTOS:
+- Azeite de oliva, oleo de coco, sal rosa do Himalaia (verificar autenticidade)
+- Canela em po, cominho, oregano, pimenta do reino, shoyu
+- Pasta de curry verde/vermelha/amarela, sriracha, molho teriyaki
+- Tahine (Kelvin), pasta de gergelim preto (experimentar)
+- Manteiga de castanha de caju (overnight oats), acucar de coco
+- Molho de tomate, extrato, leite de coco em lata
+- Azeitonas, huacatay
+
+CAFE DA MANHA:
+- Pasta de amendoim, manteiga de chocolate (Adriana), mel
+- Coco ralado, nibs de cacau, sementes de girassol e abobora
+- Potes de vidro (overnight oats e chia pudding)
+
+BEBIDAS:
+- Agua de coco natural (sem frutose, sem INS223)
+- Suco verde NoBrand, suco de tangerina, suco de cranberry
+- Ades de pessego, Fanta 0.5L (Adriana), kombucha
+- Cha de camomila (manzanilla), matcha em po (Kelvin)
+- Isotonico Jungle vegano (Vladimir)
+- Foodz meal replacement (Adriana experimentar)
+
+LIMPEZA:
+- Detergente, detergente de roupas, esponja de aco e louça
+- Desinfetante, agua sanitaria, sabao liquido roupas, amaciante
+- Limpador multiuso, saco de lixo 50L+100L
+- Papel toalha (bastante), guardanapos (bastante), sacos ziplock
+
+HIGIENE:
+- Papel higienico (12, folha dupla), sabonete, pasta de dente, desodorante
+- Bucha comprida de banho (Kelvin), sistema de barbear tipo Harry's (Kelvin)
+
+PET - MARGO:
+- Racao Premier Racas Especificas Spitz adulta
+- Saches de carne, ossinhos/petiscos cao pequeno
+- Tapete higienico Petlike Ultrapads Premium Lavanda
+
+CASA:
+- Toalha grande de banho (Kelvin)
+
+--------------------------------------------
+PEDIDO 2: AMAZON
+Estimativa: R$400-600
+--------------------------------------------
+
+SNACKS E BARRAS:
+- Biscoitos integrais chocolate Jasmine
+- Biscoito Oreo (Vladimir)
+- Chocolate amargo 70%+
+- Barras biO2 Protein Bar (cacau, maca peruana, pasta de amendoim)
+- Barras de proteina frutas vermelhas, chocolate, tamara+cranberry
+- Crispy de quinoa com chocolate meio amargo
+- Castanhas mix, pistache, tamaras
+- Cranberry: seca, suco, barra, mix (TUDO de cranberry)
+- Mochi (experimentar), chifles, chips de batata-doce
+- Homus pronto (Kelvin)
+
+CEREAIS:
+- Cereal Powerball (Australia) -- URGENTE, quase acabou
+
+PROTEINA EM PO:
+- Whey: Growth Supplements 1kg (~R$140) ou Dux 900g (~R$220) -- Kelvin
+- Vegetal: True Vegan 1.81kg (~R$504) ou Nutrify VeganPro 550g (~R$150) -- Vladimir/Mae
+
+CURRY/THAI:
+- Amendoim torrado, levedura nutricional (nutritional yeast)
+- Molho de amendoim
+
+OUTROS:
+- Manteiga ghee (Kelvin), pilha Powerone P675/PR44 (aparelho Adriana)
+- Flavacol (tempero pipoca cinema), milho de pipoca grao
+- Wok aco carbono fundo plano 32cm (~R$50-100) -- presente Adriana!
+- Canetas BIC, filtro aparelho Compaq
+- Toalha grande de banho
+
+--------------------------------------------
+PEDIDO 3: LOJAS ESPECIALIZADAS (Peruanas/Asiaticas)
+--------------------------------------------
+
+Onde comprar:
+- produtosperuanos.com.br (WhatsApp 11-98723-8555)
+- Qosqo (WhatsApp 11-98547-2650)
+- Feira Kantuta (domingos, Praca Kantuta)
+- Zona Cerealista (Centro)
+- Liberdade (produtos asiaticos)
+
+PRODUTOS PERUANOS:
+- Lucuma em po, canihua (grao andino)
+- Aji amarillo (pasta), aji panca (pasta)
+- Milho roxo (chicha morada + mazamorra morada)
+- Choclo, cancha (milho torrado)
+- Algarrobina (pisco sour), queijo para freir, rocoto
+- Cerveja Cusquena, Inca Kola
+- Paneton D'Onofrio (presente mae)
+- Cevada em grao (emoliente), molho huancaina
+- Maca peruana em po (Kelvin), huacatay
+
+ASIATICOS:
+- Matcha em po (qualidade boa), mochi (variedade de sabores)
+
+=========================================
+RECEITAS RAPIDAS PRA FAZER EM CASA
+=========================================
+
+OVERNIGHT OATS: aveia + leite vegetal + chia + banana + canela -> geladeira -> manha: granola, frutas, mel
+
+CHIA PUDDING: 3 col chia + 200ml leite vegetal + mel -> geladeira 6h -> frutas vermelhas, coco, nibs de cacau
+
+SMOOTHIE VERDE: couve + banana congelada + gengibre + limao + leite vegetal
+
+SMOOTHIE FRUTAS VERMELHAS: frutas congeladas + blueberry + banana + proteina + leite vegetal
+
+ACAI BOWL: polpa acai + banana congelada + granola Mae Terra + frutas frescas
+
+SHAKE PROTEICO: proteina + banana + aveia + pasta de amendoim + leite vegetal
+
+PIPOCA DE CINEMA: oleo de coco + milho grao + flavacol -> sal
+
+CURRY THAI RAPIDO (20min): pasta curry + leite de coco + cogumelos/tofu + macarrao de arroz
+
+SALADA DE FRUTAS (prep domingo, dura 3-4 dias): mamao + kiwi + morango + banana + uva verde -> potes de vidro
+
+=========================================
+MARMITAS (pesquisar):
+- Vegefood (iFood Butanta) - vegetariana fresca
+- Ambrosio Cozinha Afetiva - vegana, R$28-31/un
+- Sweet Co Vegan - a partir de R$16,90
+- Beleaf - vegana premium, planos 3-12 pratos
+
+TOTAL ESTIMADO: R$900-1300 (pedidos 1+2)
+=========================================
