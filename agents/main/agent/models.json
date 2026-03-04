@@ -19,7 +19,8 @@
             "cacheWrite": 0
           },
           "contextWindow": 200000,
-          "maxTokens": 8192
+          "maxTokens": 8192,
+          "api": "openai-completions"
         },
         {
           "id": "qwen-3-32b",
@@ -35,7 +36,8 @@
             "cacheWrite": 0
           },
           "contextWindow": 200000,
-          "maxTokens": 8192
+          "maxTokens": 8192,
+          "api": "openai-completions"
         },
         {
           "id": "zai-glm-4.7",
@@ -51,7 +53,8 @@
             "cacheWrite": 0
           },
           "contextWindow": 200000,
-          "maxTokens": 8192
+          "maxTokens": 8192,
+          "api": "openai-completions"
         }
       ]
     },

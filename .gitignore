@@ -35,6 +35,7 @@ devices/
 # Nested git repos (separate concerns)
 workspace-main/
 workspace-coder/
+core/
 
 # OpenClaw config (track source files, ignore backups and generated output)
 openclaw-config/.git/
@@ -86,6 +87,8 @@ data/incidents/.ingest_bookmarks.json
 .archive/agents/
 outputs/
 workspace-analyst/
+.pw-browsers/
+personal/screenshots/
 
 # Runtime incident/state artifacts
 # (keep docs/monitoring expectations in git; ignore generated state)
@@ -103,3 +106,15 @@ data/task-dashboard/exporter-heartbeat.json
 data/task-dashboard/startup_health.json
 data/task-dashboard/state.json
 data/task-dashboard/state.lastgood.json
+data/task-dashboard/executor_runtime.json
+data/task-dashboard/task_run_lifecycle.jsonl
+data/dashboard-prefs/
+data/recovery/
+data/taskcore/
+data/taskcore.lock
+data/usage/
+data/incidents/incidents.db-shm
+data/incidents/incidents.db-wal
+
+# Secrets (not encrypted by git-crypt)
+infra/secrets/env/taskcore.env
