@@ -1,7 +1,6 @@
-# Colony crontab — declarative source of truth for claw host cron jobs.
-#
-# Installed by setup.sh via: crontab infra/host/crontab
-# Do NOT edit crontab on the host directly — edit this file and re-run setup.sh.
+# !! MANAGED BY COLONY — do NOT edit with crontab -e !!
+# Source of truth: infra/host/crontab in the colony repo.
+# To change: edit that file, commit, push, then run setup.sh (or wait for self-update).
 #
 # Format: minute hour day month weekday command
 
@@ -22,3 +21,6 @@
 
 # Kill idle claude-claw tmux sessions (every 5 minutes, 30min threshold)
 */5 * * * * /home/ubuntu/.openclaw/workspace/infra/host/claw-idle-killer.sh >> /home/ubuntu/.openclaw/logs/idle-killer.log 2>&1
+
+# Crontab drift detector (daily at 06:00 UTC — alerts if someone used crontab -e)
+0 6 * * * /home/ubuntu/.openclaw/workspace/infra/host/crontab-drift-check.sh
