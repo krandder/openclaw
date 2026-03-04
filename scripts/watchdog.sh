@@ -29,6 +29,12 @@ RECOVERY_AUDIT_SINK_SCRIPT="$WORKSPACE/scripts/recovery_audit_sink.py"
 RECOVERY_AUDIT_TASK_ID="${RECOVERY_AUDIT_TASK_ID:-636}"
 RECOVERY_AUDIT_TASK_LOG="${RECOVERY_AUDIT_TASK_LOG:-$WORKSPACE/logs/task-log.md}"
 
+TELEGRAM_SLA_STATE_FILE="${TELEGRAM_SLA_STATE_FILE:-$WORKSPACE/data/watchdog-telegram-sla-state.json}"
+TELEGRAM_SLA_WARN_MS="${TELEGRAM_SLA_WARN_MS:-5000}"
+TELEGRAM_SLA_TIMEOUT_SEC="${TELEGRAM_SLA_TIMEOUT_SEC:-6}"
+TELEGRAM_STALE_SOCKET_WINDOW_SEC="${TELEGRAM_STALE_SOCKET_WINDOW_SEC:-900}"
+TELEGRAM_STALE_SOCKET_BREACH_COUNT="${TELEGRAM_STALE_SOCKET_BREACH_COUNT:-1}"
+
 DRY_RUN=false
 VERBOSE=false
 
@@ -383,6 +389,283 @@ else
       notify_urgent_restart "⚠️ Watchdog: gateway auto-restart blocked by guard (${RECOVERY_GUARD_LAST_REASON})."
     fi
   fi
+fi
+
+# 1b. Telegram SLA responsiveness + stale polling monitor
+log "Checking Telegram SLA responsiveness..."
+telegram_sla_json=$(python3 - "$TELEGRAM_SLA_STATE_FILE" "$TELEGRAM_SLA_WARN_MS" "$TELEGRAM_SLA_TIMEOUT_SEC" "$TELEGRAM_STALE_SOCKET_WINDOW_SEC" "$TELEGRAM_STALE_SOCKET_BREACH_COUNT" <<'PY'
+import json
+import os
+import re
+import sys
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from time import perf_counter
+
+state_path = sys.argv[1]
+warn_ms = int(float(sys.argv[2]))
+timeout_sec = float(sys.argv[3])
+stale_window_sec = int(float(sys.argv[4]))
+stale_breach_count = int(float(sys.argv[5]))
+
+now = datetime.now(timezone.utc)
+now_epoch = int(now.timestamp())
+
+accounts = []
+default_token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
+if default_token:
+    accounts.append(("default", default_token))
+ceo_token = (os.environ.get("CEO_TELEGRAM_BOT_TOKEN") or "").strip()
+if ceo_token:
+    accounts.append(("ceo", ceo_token))
+
+probe_results = []
+for account_id, token in accounts:
+    started = perf_counter()
+    status = "ok"
+    err = ""
+    latency_ms = None
+    bot_username = None
+    try:
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{token}/getMe",
+            headers={"User-Agent": "watchdog/telegram-sla"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout_sec) as r:
+            payload = json.loads(r.read().decode("utf-8", errors="replace"))
+        latency_ms = int((perf_counter() - started) * 1000)
+        if not payload.get("ok"):
+            status = "down"
+            err = "getMe_not_ok"
+        else:
+            result = payload.get("result") or {}
+            bot_username = result.get("username")
+            if latency_ms > warn_ms:
+                status = "slow"
+    except Exception as e:
+        latency_ms = int((perf_counter() - started) * 1000)
+        status = "down"
+        err = str(e)
+
+    probe_results.append(
+        {
+            "account": account_id,
+            "status": status,
+            "latencyMs": latency_ms,
+            "bot": bot_username,
+            "error": err,
+        }
+    )
+
+if not probe_results:
+    probe_status = "unknown"
+    worst_latency = None
+    probe_error = "missing TELEGRAM_BOT_TOKEN/CEO_TELEGRAM_BOT_TOKEN"
+else:
+    # precedence: down > slow > ok
+    statuses = [r["status"] for r in probe_results]
+    if "down" in statuses:
+        probe_status = "down"
+    elif "slow" in statuses:
+        probe_status = "slow"
+    else:
+        probe_status = "ok"
+    lats = [r["latencyMs"] for r in probe_results if isinstance(r.get("latencyMs"), int)]
+    worst_latency = max(lats) if lats else None
+    probe_error = "; ".join([r["error"] for r in probe_results if r.get("error")])
+
+stale_pattern = re.compile(r"health-monitor: restarting \(reason: stale-socket\)")
+telegram_pattern = re.compile(r"\[telegram:[^\]]+\]")
+time_pattern = re.compile(r'"time":"([^"]+)"')
+
+recent_stale = 0
+latest_stale_age_sec = None
+
+log_paths = []
+for day_offset in (0, 1):
+    d = (now - timedelta(days=day_offset)).strftime("%Y-%m-%d")
+    p = f"/tmp/openclaw/openclaw-{d}.log"
+    if os.path.exists(p):
+        log_paths.append(p)
+
+for path in log_paths:
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                if not stale_pattern.search(line):
+                    continue
+                if not telegram_pattern.search(line):
+                    continue
+                m = time_pattern.search(line)
+                if not m:
+                    continue
+                ts_raw = m.group(1)
+                try:
+                    ts = datetime.fromisoformat(ts_raw.replace("Z", "+00:00"))
+                    if ts.tzinfo is None:
+                        ts = ts.replace(tzinfo=timezone.utc)
+                except Exception:
+                    continue
+                age_sec = int((now - ts).total_seconds())
+                if age_sec < 0:
+                    continue
+                if age_sec <= stale_window_sec:
+                    recent_stale += 1
+                if latest_stale_age_sec is None or age_sec < latest_stale_age_sec:
+                    latest_stale_age_sec = age_sec
+    except Exception:
+        pass
+
+latency_breach = probe_status in ("slow", "down")
+stale_breach = recent_stale >= stale_breach_count
+
+prev = {}
+if os.path.exists(state_path):
+    try:
+        with open(state_path, "r", encoding="utf-8") as f:
+            prev = json.load(f)
+    except Exception:
+        prev = {}
+
+prev_latency_breach = bool(prev.get("latencyBreach", False))
+prev_stale_breach = bool(prev.get("staleSocketBreach", False))
+
+latency_alert = latency_breach and not prev_latency_breach
+latency_recovery = (not latency_breach) and prev_latency_breach
+stale_alert = stale_breach and not prev_stale_breach
+stale_recovery = (not stale_breach) and prev_stale_breach
+
+new_state = {
+    "lastCheckedAt": now.isoformat().replace("+00:00", "Z"),
+    "lastCheckedEpoch": now_epoch,
+    "probeStatus": probe_status,
+    "probeWorstLatencyMs": worst_latency,
+    "probeResults": probe_results,
+    "probeError": probe_error,
+    "latencyBreach": latency_breach,
+    "recentStaleSocketCount": recent_stale,
+    "latestStaleSocketAgeSec": latest_stale_age_sec,
+    "staleSocketBreach": stale_breach,
+}
+
+os.makedirs(os.path.dirname(state_path), exist_ok=True)
+with open(state_path, "w", encoding="utf-8") as f:
+    json.dump(new_state, f, indent=2)
+    f.write("\n")
+
+out = dict(new_state)
+out.update(
+    {
+        "latencyAlert": latency_alert,
+        "latencyRecovery": latency_recovery,
+        "staleSocketAlert": stale_alert,
+        "staleSocketRecovery": stale_recovery,
+    }
+)
+print(json.dumps(out))
+PY
+)
+
+telegram_probe_status=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print(obj.get("probeStatus") or "unknown")
+PY
+)
+
+telegram_probe_latency=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+val = obj.get("probeWorstLatencyMs")
+print("" if val is None else str(val))
+PY
+)
+
+telegram_probe_error=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print(obj.get("probeError") or "")
+PY
+)
+
+telegram_recent_stale=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print(int(obj.get("recentStaleSocketCount") or 0))
+PY
+)
+
+telegram_latency_breach=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print("1" if obj.get("latencyBreach") else "0")
+PY
+)
+
+telegram_latency_alert=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print("1" if obj.get("latencyAlert") else "0")
+PY
+)
+
+telegram_latency_recovery=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print("1" if obj.get("latencyRecovery") else "0")
+PY
+)
+
+telegram_stale_breach=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print("1" if obj.get("staleSocketBreach") else "0")
+PY
+)
+
+telegram_stale_alert=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print("1" if obj.get("staleSocketAlert") else "0")
+PY
+)
+
+telegram_stale_recovery=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print("1" if obj.get("staleSocketRecovery") else "0")
+PY
+)
+
+if [[ "$telegram_probe_status" == "unknown" ]]; then
+  log "  Telegram probe: skipped (${telegram_probe_error})"
+else
+  log "  Telegram probe: ${telegram_probe_status} (${telegram_probe_latency}ms, warn>${TELEGRAM_SLA_WARN_MS}ms)"
+fi
+
+if [[ "$telegram_latency_breach" == "1" ]]; then
+  issues=$((issues + 1))
+  if [[ "$telegram_probe_status" == "down" ]]; then
+    type report_incident &>/dev/null && report_incident error connectivity "Telegram SLA probe failed" "status=down latency_ms=${telegram_probe_latency:-na} error=${telegram_probe_error}"
+  else
+    type report_incident &>/dev/null && report_incident warning performance "Telegram SLA degraded" "status=${telegram_probe_status} latency_ms=${telegram_probe_latency:-na} warn_ms=${TELEGRAM_SLA_WARN_MS}"
+  fi
+
+  if [[ "$telegram_latency_alert" == "1" ]]; then
+    notify_status_updates "⚠️ Watchdog: Telegram SLA breach (${telegram_probe_status}, ${telegram_probe_latency:-na}ms; threshold ${TELEGRAM_SLA_WARN_MS}ms)."
+  fi
+elif [[ "$telegram_latency_recovery" == "1" ]]; then
+  notify_status_updates "✅ Watchdog: Telegram SLA recovered (${telegram_probe_latency:-na}ms)."
+fi
+
+if [[ "$telegram_stale_breach" == "1" ]]; then
+  issues=$((issues + 1))
+  type report_incident &>/dev/null && report_incident warning unexpected-behavior "Telegram polling stale-socket detected" "count=${telegram_recent_stale} window_sec=${TELEGRAM_STALE_SOCKET_WINDOW_SEC} threshold=${TELEGRAM_STALE_SOCKET_BREACH_COUNT}"
+  if [[ "$telegram_stale_alert" == "1" ]]; then
+    notify_status_updates "⚠️ Watchdog: Telegram polling stale-socket restarts detected (${telegram_recent_stale} in last $((TELEGRAM_STALE_SOCKET_WINDOW_SEC/60))m)."
+  fi
+elif [[ "$telegram_stale_recovery" == "1" ]]; then
+  notify_status_updates "✅ Watchdog: Telegram polling stale-socket condition recovered."
 fi
 
 # 2. Executor process
