@@ -181,6 +181,10 @@
       }
     ]
   },
+  "bindings": [
+    { "agentId": "ceo", "match": { "channel": "telegram", "accountId": "ceo" } },
+    { "agentId": "hermes", "match": { "channel": "telegram", "accountId": "default" } }
+  ],
   "tools": {
     "subagents": {
       "tools": {
@@ -197,7 +201,10 @@
     }
   },
   "messages": {
-    "ackReactionScope": "group-mentions"
+    "ackReactionScope": "group-mentions",
+    "queue": {
+      "mode": "steer-backlog"
+    }
   },
   "commands": {
     "native": "auto",
@@ -241,18 +248,25 @@
       ],
       "dmPolicy": "pairing",
       "botToken": "${TELEGRAM_BOT_TOKEN}",
+      "accounts": {
+        "default": { "enabled": true },
+        "ceo": { "enabled": true, "botToken": "${CEO_TELEGRAM_BOT_TOKEN}" }
+      },
       "groups": {
         "-1003747485194": {
-          "requireMention": false
+          "requireMention": false,
+          "systemPrompt": "You are observing a group conversation. Do NOT respond to every message. Only respond when: (1) you are directly mentioned or addressed, (2) someone asks a question you can genuinely help with, or (3) the conversation is clearly relevant to your responsibilities and you have something substantive to add. When in doubt, stay silent \u2014 return NO_REPLY."
         },
         "-5270769777": {
-          "requireMention": false
+          "requireMention": false,
+          "systemPrompt": "You are observing a group conversation. Do NOT respond to every message. Only respond when: (1) you are directly mentioned or addressed, (2) someone asks a question you can genuinely help with, or (3) the conversation is clearly relevant to your responsibilities and you have something substantive to add. When in doubt, stay silent \u2014 return NO_REPLY."
         },
-        "-5262551228": {
-          "requireMention": false
+        "-1003601122086": {
+          "requireMention": false,
+          "systemPrompt": "You are observing a group conversation. Do NOT respond to every message. Only respond when: (1) you are directly mentioned or addressed, (2) someone asks a question you can genuinely help with, or (3) the conversation is clearly relevant to your responsibilities and you have something substantive to add. When in doubt, stay silent \u2014 return NO_REPLY."
         }
       },
-      "groupPolicy": "open",
+      "groupPolicy": "allowlist",
       "streamMode": "partial",
       "mediaMaxMb": 100
     }
