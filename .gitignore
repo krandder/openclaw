@@ -114,5 +114,8 @@ data/usage/
 data/incidents/incidents.db-shm
 data/incidents/incidents.db-wal
 
+# Machine-generated task log (append-only, written by watchdog)
+team/TASK_LOG.md
+
 # Secrets (not encrypted by git-crypt)
 infra/secrets/env/taskcore.env

@@ -31,10 +31,7 @@ def _now() -> str:
 
 
 def _task_log_default() -> Path:
-    team = WORKSPACE / "team" / "TASK_LOG.md"
-    if team.exists():
-        return team
-    return WORKSPACE / "TASK_LOG.md"
+    return WORKSPACE / "logs" / "task-log.md"
 
 
 def _run(cmd: list[str], env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
