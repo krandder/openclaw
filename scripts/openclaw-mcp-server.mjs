@@ -24,22 +24,29 @@ function loadRegistry() {
       return JSON.parse(readFileSync(REGISTRY_FILE, "utf-8"));
     }
   } catch (_) {}
-  return { agents: [], specialRoles: { reviewer: ["human"], consulted: [] } };
+  return { agents: [], members: [], specialRoles: { reviewer: [], consulted: [] } };
 }
 
 function registryChoices(field) {
   const reg = loadRegistry();
   const agents = (reg.agents || []).filter(a => a[field]).map(a => a.id);
+  const members = (reg.members || []).filter(m => m[field]).map(m => m.id);
   const extras = (reg.specialRoles || {})[field] || [];
-  return [...agents, ...extras];
+  return [...agents, ...members, ...extras];
 }
 
 function buildAssigneeDescription() {
   const reg = loadRegistry();
-  const parts = (reg.agents || [])
+  const agentParts = (reg.agents || [])
     .filter(a => a.assignable)
     .map(a => `"${a.id}" for ${a.role.toLowerCase()}`);
-  return `Agent to assign: ${parts.join(", ")}. When set, the executor daemon dispatches automatically.`;
+  const memberParts = (reg.members || [])
+    .filter(m => m.assignable)
+    .map(m => `"${m.id}" (${m.name || m.id})`);
+  const humanNote = memberParts.length > 0
+    ? ` Human members: ${memberParts.join(", ")} (tasks assigned to humans are not auto-dispatched).`
+    : "";
+  return `Agent to assign: ${agentParts.join(", ")}.${humanNote} When set, the executor daemon dispatches automatically.`;
 }
 
 const EXPLICIT_EMPTY_INFORMED_MARKERS = new Set(["none", "off", "false", "0", "-", "null"]);

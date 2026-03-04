@@ -7,13 +7,13 @@ agents without MCP support.
 
 Usage:
     python3 delegate.py --title "Review T500" --task "Review the changes..." \
-        --assignee coder --reviewer hermes
+        --assignee coder --reviewer overseer
 
     python3 delegate.py --title "Research pricing" --task "..." \
         --assignee analyst --priority high --consulted hermes
 
     python3 delegate.py --title "Long-running task" --task "..." \
-        --assignee orchestrator --informed session
+        --assignee overseer --informed session
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ def _load_registry() -> dict:
     """Load agent registry from agents/registry.json."""
     if REGISTRY_JSON.exists():
         return json.loads(REGISTRY_JSON.read_text(encoding="utf-8"))
-    return {"agents": [], "specialRoles": {"reviewer": ["human"], "consulted": []}}
+    return {"agents": [], "members": [], "specialRoles": {"reviewer": [], "consulted": []}}
 
 
 def _agent_choices(field: str) -> tuple[str, ...]:
