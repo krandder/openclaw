@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# self-update.sh — Pull latest from origin/main and apply changes safely.
+# self-update.sh — Hard-reset to origin/main and apply changes safely.
 #
 # Safe restart strategy:
-#   1. git pull is safe (fast-forward only) and uses temporary autostash for local changes.
+#   1. git reset --hard origin/main (branch protection ensures only reviewed code lands)
 #   2. systemd unit installs + daemon-reload are always safe (no restart)
 #   3. Non-critical services (watchdogs, timers, dashboard) restart immediately
 #   4. Critical services (gateway, chromium) get a restart QUEUED — a flag file
@@ -28,18 +28,15 @@ LAST_RUN="${STATE_DIR}/last-run.json"
 
 # Services that can be restarted without user impact
 SAFE_TO_RESTART=(
-    gateway-degradation-watchdog.timer
+    colony-watchdog.timer
     housekeeping-instance.timer
     task-dashboard.service
+    dashboard-api.service
 )
 
 # Services where restart = downtime. Queue these.
 CRITICAL_SERVICES=(
     openclaw-gateway.service
-    openclaw-chromium.service
-    codex-telegram-bot.service
-    claude-telegram-bot.service
-    whatsapp-personal-listener.service
 )
 
 # System-level services (managed via sudo, separate from user-level)
@@ -132,20 +129,18 @@ fi
 log "Updates found. Pulling..."
 BEFORE=$(git rev-parse HEAD)
 
-# 2. Pull.
-#    If local changes exist, stash them first (tracked + untracked), then pop after pull.
-# 2. Pull with rebase --autostash (handles dirty tracked files gracefully).
-#    Only stash *tracked* changes — untracked/ignored files don't block ff-only pulls.
-#    If the tree has dirty tracked files, git pull --rebase --autostash handles it.
-#    If pull fails, abort cleanly without leaving stale stashes.
-if ! git pull --ff-only --autostash origin main 2>/tmp/self-update-pull.log; then
+# 2. Hard-reset to origin/main.
+#    Branch protection on main ensures only reviewed PRs land here, so
+#    force-resetting the working tree is safe and avoids all stash/merge issues
+#    that previously caused the CD pipeline to break (54 untracked files, etc.).
+if ! git reset --hard origin/main 2>/tmp/self-update-pull.log; then
     PULL_ERR=$(cat /tmp/self-update-pull.log 2>/dev/null || echo "(no output)")
-    log "SKIP: git pull failed — ${PULL_ERR}"
+    log "SKIP: git reset failed — ${PULL_ERR}"
     # Only report once per hour to avoid spam
     THROTTLE_FILE="${STATE_DIR}/pull-fail-throttle"
     if [ ! -f "$THROTTLE_FILE" ] || [ "$(find "$THROTTLE_FILE" -mmin +60 2>/dev/null)" ]; then
         type report_incident &>/dev/null && report_incident warning deploy-failure \
-            "Self-update pull failed: ${PULL_ERR}"
+            "Self-update reset failed: ${PULL_ERR}"
         touch "$THROTTLE_FILE"
     fi
     exit 0

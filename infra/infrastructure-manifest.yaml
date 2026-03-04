@@ -80,8 +80,8 @@ systemd_user_timers:
   expected: enabled
   repo_unit: infra/host/systemd/colony-watchdog.timer
 - name: colony-self-update.timer
-  expected: dead
-  note: Disabled until dirty-tree root cause is resolved (git stash fails on 54 untracked files)
+  expected: enabled
+  repo_unit: infra/host/systemd/colony-self-update.timer
 - name: dashboard-watchdog.timer
   expected: dead
   note: Script deleted, unit files removed
