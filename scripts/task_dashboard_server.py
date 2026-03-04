@@ -1664,6 +1664,12 @@ def _inject_state_meta(data: bytes, meta: dict[str, Any]) -> bytes:
     try:
         obj = json.loads(data.decode("utf-8"))
         if isinstance(obj, dict):
+            # Flatten master.tasks → tasks at top level for JS compatibility.
+            if "tasks" not in obj:
+                master = obj.get("master")
+                if isinstance(master, dict) and isinstance(master.get("tasks"), list):
+                    obj["tasks"] = master["tasks"]
+
             _taskmaster_metadata_for_state(obj)
             # Keep structured metadata under _meta while also exposing the
             # three degraded-schema compatibility fields at top level.
@@ -1672,6 +1678,17 @@ def _inject_state_meta(data: bytes, meta: dict[str, Any]) -> bytes:
                 obj[k] = meta.get(k)
             obj["pauseNewTasks"] = _pause_new_tasks_enabled()
             obj["allowedStatuses"] = ALLOWED_STATUS_LIST
+
+            # Build counts from tasks for status count cards.
+            tasks = obj.get("tasks")
+            if isinstance(tasks, list) and "counts" not in obj:
+                counts: dict[str, int] = {}
+                for t in tasks:
+                    st = t.get("status", "pending") if isinstance(t, dict) else "pending"
+                    counts[st] = counts.get(st, 0) + 1
+                obj["counts"] = counts
+                obj["taskCount"] = len(tasks)
+
             return (json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8")
     except Exception:
         pass

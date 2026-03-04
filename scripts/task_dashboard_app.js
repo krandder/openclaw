@@ -1744,7 +1744,12 @@ async function load() {
     if (!wantQ && wantStatus && status !== wantStatus) continue;
     if (wantPrio && prio !== wantPrio) continue;
     if (wantQ) {
-      const hay = `${id} ${title} ${status} ${prio}`.toLowerCase();
+      const assignee = (t.assignee || t.activeAgent || '').toString();
+      const reviewer = (t.reviewer || '').toString();
+      const phase = (t.phase || '').toString();
+      const condition = (t.condition || '').toString();
+      const terminal = (t.terminal || '').toString();
+      const hay = `T${id} ${id} ${title} ${status} ${prio} ${assignee} ${reviewer} ${phase} ${condition} ${terminal}`.toLowerCase();
       if (!hay.includes(wantQ)) continue;
     }
     tasks.push(t);
