@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "run:pao": "PLAYWRIGHT_BROWSERS_PATH=/home/ubuntu/.openclaw/workspace/.pw-browsers node pao-de-acucar-prices.js"
+    "run:pao": "PLAYWRIGHT_BROWSERS_PATH=/home/ubuntu/.openclaw/workspace/.pw-browsers node pao-de-acucar-prices.js",
+    "run:multi": "PLAYWRIGHT_BROWSERS_PATH=/home/ubuntu/.openclaw/workspace/.pw-browsers node scraper.js",
+    "report": "node compare.js"
   },
   "keywords": [],
   "author": "",

@@ -1,0 +1,167 @@
+[
+  {
+    "query": "leite integral",
+    "results": [
+      {
+        "store": "Pão de Açúcar",
+        "product": "Leite Integral JUSSARA Garrafa 1 Litro",
+        "price": "R$ 4,39",
+        "available": true,
+        "url": "https://www.paodeacucar.com/busca?terms=leite%20integral",
+        "note": "ok"
+      },
+      {
+        "store": "Carrefour",
+        "product": "Leite Condensado Integral Carrefour Classic 395g",
+        "price": "R$ 5,89",
+        "available": true,
+        "url": "https://mercado.carrefour.com.br/busca/leite%20integral",
+        "note": "ok"
+      },
+      {
+        "store": "Amazon",
+        "product": "Betânia Leite UHT Integral 1L",
+        "price": "R$ 7,49",
+        "available": true,
+        "url": "https://www.amazon.com.br/s?k=leite%20integral",
+        "note": "ok"
+      }
+    ],
+    "bestPrice": {
+      "store": "Pão de Açúcar",
+      "price": 4.39
+    }
+  },
+  {
+    "query": "banana",
+    "results": [
+      {
+        "store": "Pão de Açúcar",
+        "product": "Banana Prata 700G",
+        "price": "R$ 11,89",
+        "available": true,
+        "url": "https://www.paodeacucar.com/busca?terms=banana",
+        "note": "ok"
+      },
+      {
+        "store": "Carrefour",
+        "product": "Banana Prata Carrefour Aprox. 120g (estimado de cada banana)",
+        "price": "R$ 4,99",
+        "available": true,
+        "url": "https://mercado.carrefour.com.br/busca/banana",
+        "note": "ok"
+      },
+      {
+        "store": "Amazon",
+        "product": "Pó Finalizador Banana - Face Beautiful - FB119",
+        "price": "R$ 19,00",
+        "available": true,
+        "url": "https://www.amazon.com.br/s?k=banana",
+        "note": "ok"
+      }
+    ],
+    "bestPrice": {
+      "store": "Carrefour",
+      "price": 4.99
+    }
+  },
+  {
+    "query": "granola mae terra cacau",
+    "results": [
+      {
+        "store": "Pão de Açúcar",
+        "product": "Granola Mãe Terra Cacau 800g",
+        "price": "R$ 44,99",
+        "available": true,
+        "url": "https://www.paodeacucar.com/busca?terms=granola%20mae%20terra%20cacau",
+        "note": "ok"
+      },
+      {
+        "store": "Carrefour",
+        "product": "Granola Mãe Terra Cacau Nibs 250g",
+        "price": "R$ 14,89",
+        "available": true,
+        "url": "https://mercado.carrefour.com.br/busca/granola%20mae%20terra%20cacau",
+        "note": "ok"
+      },
+      {
+        "store": "Amazon",
+        "product": "Mãe Terra Granola Cacau 800G",
+        "price": "R$ 38,14",
+        "available": true,
+        "url": "https://www.amazon.com.br/s?k=granola%20mae%20terra%20cacau",
+        "note": "ok"
+      }
+    ],
+    "bestPrice": {
+      "store": "Carrefour",
+      "price": 14.89
+    }
+  },
+  {
+    "query": "hersheys special dark cranberry",
+    "results": [
+      {
+        "store": "Pão de Açúcar",
+        "product": null,
+        "price": null,
+        "available": false,
+        "url": "https://www.paodeacucar.com/busca?terms=hersheys%20special%20dark%20cranberry",
+        "note": "price-not-found"
+      },
+      {
+        "store": "Carrefour",
+        "product": "Barra de Chocolate Hershey's Special Dark Cranberry 60% Com 85g",
+        "price": "R$ 10,09",
+        "available": true,
+        "url": "https://mercado.carrefour.com.br/busca/hersheys%20special%20dark%20cranberry",
+        "note": "ok"
+      },
+      {
+        "store": "Amazon",
+        "product": "HERSHEYS SPECIAL DARK CRANBERRY 85G",
+        "price": "R$ 14,99",
+        "available": true,
+        "url": "https://www.amazon.com.br/s?k=hersheys%20special%20dark%20cranberry",
+        "note": "ok"
+      }
+    ],
+    "bestPrice": {
+      "store": "Carrefour",
+      "price": 10.09
+    }
+  },
+  {
+    "query": "frutas congeladas mix",
+    "results": [
+      {
+        "store": "Pão de Açúcar",
+        "product": "Frutas Cristalizadas Qualitá Bandeja 150g",
+        "price": "R$ 12,99",
+        "available": true,
+        "url": "https://www.paodeacucar.com/busca?terms=frutas%20congeladas%20mix",
+        "note": "ok"
+      },
+      {
+        "store": "Carrefour",
+        "product": "Mix Frutas Vermelhas Congelado Carrefour Viver 1.02kg",
+        "price": "R$ 32,99",
+        "available": true,
+        "url": "https://mercado.carrefour.com.br/busca/frutas%20congeladas%20mix",
+        "note": "ok"
+      },
+      {
+        "store": "Amazon",
+        "product": "Brasil Frutt Mix Fruta Seca pacote 200g",
+        "price": "R$ 25,15",
+        "available": true,
+        "url": "https://www.amazon.com.br/s?k=frutas%20congeladas%20mix",
+        "note": "ok"
+      }
+    ],
+    "bestPrice": {
+      "store": "Pão de Açúcar",
+      "price": 12.99
+    }
+  }
+]

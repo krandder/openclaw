@@ -1,20 +1,29 @@
-# Busca de preços no Pão de Açúcar (Playwright)
+# Scraper de preços de mercado (multi-loja)
 
-Script headless para buscar produtos em `paodeacucar.com` e extrair:
-- nome do produto encontrado,
-- preço,
-- disponibilidade (heurística),
-- URL da busca.
+Protótipo Playwright em modo headless para comparar preços entre:
+- Pão de Açúcar (`paodeacucar.com`)
+- Carrefour (`mercado.carrefour.com.br`)
+- Amazon Brasil (`amazon.com.br`)
 
-## Arquivos
+## Estrutura
 
-- Script: `scripts/grocery/pao-de-acucar-prices.js`
-- Saída JSON: `personal/precos-pao-de-acucar.json`
+```text
+scripts/grocery/
+  scraper.js
+  compare.js
+  stores/
+    pao-de-acucar.js
+    carrefour.js
+    amazon.js
+```
+
+## Saídas
+
+- JSON completo: `personal/precos-mercado-completo.json`
+- Relatório comparativo: `personal/comparativo-precos.md`
 - Screenshots: `personal/screenshots/*.png`
 
 ## Pré-requisitos
-
-No diretório `scripts/grocery`, instalar dependências:
 
 ```bash
 cd /home/ubuntu/.openclaw/workspace/scripts/grocery
@@ -22,31 +31,46 @@ npm install
 PLAYWRIGHT_BROWSERS_PATH=/home/ubuntu/.openclaw/workspace/.pw-browsers npx playwright install chromium
 ```
 
-## Rodar
+## Rodar comparação multi-mercado
 
 ```bash
 cd /home/ubuntu/.openclaw/workspace/scripts/grocery
-PLAYWRIGHT_BROWSERS_PATH=/home/ubuntu/.openclaw/workspace/.pw-browsers node pao-de-acucar-prices.js
+npm run run:multi
 ```
 
-## Estrutura de saída
+## Compatibilidade com comando antigo (T737)
+
+O arquivo `pao-de-acucar-prices.js` foi mantido como wrapper e executa o fluxo multi-mercado.
+
+```bash
+npm run run:pao
+```
+
+## Formato JSON
 
 ```json
 [
   {
-    "query": "leite integral",
-    "productName": "Leite Integral JUSSARA Garrafa 1 Litro",
-    "price": "R$ 4,39",
-    "available": true,
-    "url": "https://www.paodeacucar.com/busca?terms=leite%20integral",
-    "note": "ok"
+    "query": "granola mae terra cacau",
+    "results": [
+      {
+        "store": "Carrefour",
+        "product": "...",
+        "price": "R$ 12,99",
+        "available": true,
+        "url": "https://..."
+      }
+    ],
+    "bestPrice": {
+      "store": "Carrefour",
+      "price": 12.99
+    }
   }
 ]
 ```
 
-## Notas técnicas
+## Notas
 
-- Usa Chromium em modo headless via Playwright.
-- Aplica user-agent realista e pequenos delays para reduzir bloqueio anti-bot.
-- A extração é baseada em texto renderizado da página (mais resiliente a mudanças de DOM).
-- Se houver bloqueio/captcha, o item é marcado com `note` indicando falha (`blocked`/`price-not-found`/`error`).
+- User-agent realista e delays curtos para reduzir bloqueios anti-bot.
+- Se uma loja bloquear (captcha/challenge), o resultado da loja é marcado em `note`.
+- O relatório markdown soma os melhores preços por item para gerar total estimado.
