@@ -643,7 +643,7 @@ candidates = []
 raw = (os.environ.get("OPENCLAW_DASHBOARD_URL") or "").strip()
 if raw:
     candidates.extend([x.strip() for x in raw.split(",") if x.strip()])
-candidates.extend(["http://127.0.0.1:3000", "http://100.71.71.17:3000"])
+candidates.extend(["http://100.71.71.17:3000", "http://127.0.0.1:3000"])
 
 def fetch(base, path):
     with urllib.request.urlopen(base.rstrip("/") + path, timeout=5) as r:
@@ -657,15 +657,21 @@ err = None
 for base in candidates:
     try:
         state = fetch(base, "/api/state.json")
-        models = fetch(base, "/api/models")
-        slo = fetch(base, "/api/slo")
+        try:
+            models = fetch(base, "/api/models")
+        except Exception:
+            models = None  # optional
+        try:
+            slo = fetch(base, "/api/slo")
+        except Exception:
+            slo = None  # optional — not yet implemented
         used = base
         break
     except Exception as e:
         err = str(e)
 
 resp = {
-    "ok": bool(state and models and slo),
+    "ok": bool(state),  # state.json is the only required endpoint
     "base": used,
     "error": err,
     "sloFailCount": 0,
