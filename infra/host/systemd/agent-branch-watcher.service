@@ -1,0 +1,13 @@
+[Unit]
+Description=Auto-commit agent changes to persistent branch
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/.openclaw/workspace/infra/host/agent-branch-watcher.sh hermes
+Restart=always
+RestartSec=5
+Environment=HOME=%h
+
+[Install]
+WantedBy=default.target

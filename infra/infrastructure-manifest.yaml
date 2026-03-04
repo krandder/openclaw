@@ -39,6 +39,10 @@ systemd_user_services:
   expected: dead
   note: Script wa_personal.mjs deleted; crash-looping 4k+ times
   repo_unit: infra/host/systemd/whatsapp-personal-listener.service
+- name: agent-branch-watcher.service
+  expected: enabled
+  repo_unit: infra/host/systemd/agent-branch-watcher.service
+  note: Watches config/secrets for changes and auto-commits to agent/hermes branch
 - name: colony-watchdog.service
   expected: static
   repo_unit: infra/host/systemd/colony-watchdog.service
