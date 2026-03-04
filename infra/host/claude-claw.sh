@@ -23,7 +23,7 @@ HOST="claw"
 WORKDIR="/home/ubuntu/.openclaw/workspace"
 SESSIONS_DIR="/home/ubuntu/.claude/projects/-home-ubuntu--openclaw-workspace"
 SESSIONS_ROOT="/home/ubuntu/.claude/projects"
-SSH_OPTS=(-o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ConnectTimeout=15)
+SSH_OPTS=(-o ServerAliveInterval=5 -o ServerAliveCountMax=2 -o ConnectTimeout=10)
 RECONNECT_DELAY=3
 MAX_RETRIES=100
 
