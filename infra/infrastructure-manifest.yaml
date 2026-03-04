@@ -52,8 +52,8 @@ systemd_user_services:
   expected: dead
   note: Script deleted; gateway degradation detection folded into colony-watchdog
 - name: housekeeping-instance.service
-  expected: static
-  repo_unit: infra/host/systemd/housekeeping-instance.service
+  expected: dead
+  note: Script archived; disk usage healthy (27%), not urgent to restore
 - name: task-executor.service
   expected: dead
   note: Replaced by taskcore-daemon
@@ -89,8 +89,8 @@ systemd_user_timers:
   expected: dead
   note: Folded into colony-watchdog
 - name: housekeeping-instance.timer
-  expected: enabled
-  repo_unit: infra/host/systemd/housekeeping-instance.timer
+  expected: dead
+  note: Script archived; paired with housekeeping-instance.service
 - name: infra-drift-reconciler.timer
   expected: enabled
   repo_unit: infra/host/systemd/infra-drift-reconciler.timer
@@ -119,10 +119,6 @@ systemd_system_services:
   expected: dead
   note: Dashboard runs as user-level task-dashboard.service
 cron_user:
-- schedule: 0 */2 * * *
-  command_contains: hourly-diagnostic.sh
-- schedule: '*/2 * * * *'
-  command_contains: telegram-sla-monitor.sh
 - schedule: '*/2 * * * *'
   command_contains: incident_ingest.py
 - schedule: '*/5 * * * *'
