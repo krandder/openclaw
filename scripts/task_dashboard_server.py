@@ -4971,18 +4971,18 @@ def validate_startup_or_exit(host: str, port: int) -> None:
     remediation: list[str] = []
     ok = True
 
-    # Bind address must be a concrete IPv4 address (not wildcard/loopback).
+    # Bind address must be a valid IPv4 address (not wildcard).
     try:
         ip = ipaddress.ip_address(host)
-        good = isinstance(ip, ipaddress.IPv4Address) and not ip.is_loopback and not ip.is_unspecified
+        good = isinstance(ip, ipaddress.IPv4Address) and not ip.is_unspecified
         checks.append({"name": "bind_ipv4", "ok": good, "detail": host})
         if not good:
             ok = False
-            remediation.append("Set DASH_BIND to a concrete Tailscale IPv4 (not 0.0.0.0/127.0.0.1).")
+            remediation.append("Set DASH_BIND to a concrete IPv4 (not 0.0.0.0).")
     except Exception:
         ok = False
         checks.append({"name": "bind_ipv4", "ok": False, "detail": host})
-        remediation.append("Set DASH_BIND to a valid IPv4 address, e.g. your tailscale ip -4 value.")
+        remediation.append("Set DASH_BIND to a valid IPv4 address.")
 
     # Port must be usable and in range.
     port_ok = isinstance(port, int) and 1 <= port <= 65535
@@ -4990,14 +4990,6 @@ def validate_startup_or_exit(host: str, port: int) -> None:
     if not port_ok:
         ok = False
         remediation.append("Set DASH_PORT to an integer between 1 and 65535.")
-
-    # If tailscale is available, bind must match a local tailscale address.
-    ts_ips = _tailscale_ipv4s()
-    ts_check_ok = (not ts_ips) or (host in ts_ips)
-    checks.append({"name": "tailscale_bind_match", "ok": ts_check_ok, "detail": {"bind": host, "tailscaleIps": ts_ips}})
-    if not ts_check_ok:
-        ok = False
-        remediation.append("DASH_BIND is not present on tailscale0. Run 'tailscale ip -4' and update DASH_BIND.")
 
     # Ensure socket bindability before serving.
     sock_ok = False
@@ -5050,7 +5042,7 @@ def _periodic_export_loop():
             pass
 
 def main() -> None:
-    host = os.environ.get("DASH_BIND", "100.71.71.17")
+    host = os.environ.get("DASH_BIND", "127.0.0.1")
     try:
         port = int(os.environ.get("DASH_PORT", "3000"))
     except Exception:

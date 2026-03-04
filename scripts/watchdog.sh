@@ -1004,7 +1004,7 @@ candidates = []
 raw = (os.environ.get("OPENCLAW_DASHBOARD_URL") or "").strip()
 if raw:
     candidates.extend([x.strip() for x in raw.split(",") if x.strip()])
-candidates.extend(["http://100.71.71.17:3000", "http://127.0.0.1:3000"])
+candidates.extend(["http://127.0.0.1:3000", "http://127.0.0.1:3000"])
 
 def fetch(base, path):
     with urllib.request.urlopen(base.rstrip("/") + path, timeout=5) as r:

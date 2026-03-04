@@ -11,7 +11,7 @@ credentials-file: /home/ubuntu/.cloudflared/colony-ops.json
 ingress:
   # Primary dashboard
   - hostname: ops.futarchy.ai
-    service: http://100.71.71.17:3000
+    service: http://127.0.0.1:3000
     originRequest:
       noTLSVerify: true
 
