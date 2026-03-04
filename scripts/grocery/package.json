@@ -6,7 +6,10 @@
   "scripts": {
     "run:pao": "PLAYWRIGHT_BROWSERS_PATH=/home/ubuntu/.openclaw/workspace/.pw-browsers node pao-de-acucar-prices.js",
     "run:multi": "PLAYWRIGHT_BROWSERS_PATH=/home/ubuntu/.openclaw/workspace/.pw-browsers node scraper.js",
-    "report": "node compare.js"
+    "report": "node compare.js",
+    "recommend": "node recommend.js",
+    "purchase:pda": "PLAYWRIGHT_BROWSERS_PATH=/home/ubuntu/.openclaw/workspace/.pw-browsers node purchase/pao-de-acucar.js",
+    "pipeline": "npm run run:multi && npm run report && npm run recommend"
   },
   "keywords": [],
   "author": "",
