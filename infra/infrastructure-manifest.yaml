@@ -29,7 +29,8 @@ systemd_user_services:
 - name: syncthing.service
   expected: enabled
 - name: pnk-arb-bot.service
-  expected: enabled
+  expected: dead
+  note: Disabled — auto-starting an arb bot after a crash is risky
   repo_unit: infra/host/systemd/pnk-arb-bot.service
 - name: claude-proxy.service
   expected: enabled
@@ -45,8 +46,8 @@ systemd_user_services:
   expected: static
   repo_unit: infra/host/systemd/colony-self-update.service
 - name: dashboard-watchdog.service
-  expected: static
-  repo_unit: infra/host/systemd/dashboard-watchdog.service
+  expected: dead
+  note: Script deleted (dashboard_watchdog.py no longer exists), unit files removed
 - name: gateway-degradation-watchdog.service
   expected: static
   repo_unit: infra/host/systemd/gateway-degradation-watchdog.service
@@ -79,11 +80,11 @@ systemd_user_timers:
   expected: enabled
   repo_unit: infra/host/systemd/colony-watchdog.timer
 - name: colony-self-update.timer
-  expected: enabled
-  repo_unit: infra/host/systemd/colony-self-update.timer
+  expected: dead
+  note: Disabled until dirty-tree root cause is resolved (git stash fails on 54 untracked files)
 - name: dashboard-watchdog.timer
-  expected: enabled
-  repo_unit: infra/host/systemd/dashboard-watchdog.timer
+  expected: dead
+  note: Script deleted, unit files removed
 - name: gateway-degradation-watchdog.timer
   expected: enabled
   repo_unit: infra/host/systemd/gateway-degradation-watchdog.timer
@@ -126,6 +127,8 @@ cron_user:
   command_contains: incident_ingest.py
 - schedule: '*/5 * * * *'
   command_contains: session_delivery_guard.py
+- schedule: '*/5 * * * *'
+  command_contains: usage_ingest.py
 cron_root:
   expected_empty: true
   note: All cron jobs should be in user crontab, not root
