@@ -34,6 +34,8 @@ TELEGRAM_SLA_WARN_MS="${TELEGRAM_SLA_WARN_MS:-5000}"
 TELEGRAM_SLA_TIMEOUT_SEC="${TELEGRAM_SLA_TIMEOUT_SEC:-6}"
 TELEGRAM_STALE_SOCKET_WINDOW_SEC="${TELEGRAM_STALE_SOCKET_WINDOW_SEC:-900}"
 TELEGRAM_STALE_SOCKET_BREACH_COUNT="${TELEGRAM_STALE_SOCKET_BREACH_COUNT:-1}"
+TELEGRAM_POLL_ACTIVITY_IDLE_SEC="${TELEGRAM_POLL_ACTIVITY_IDLE_SEC:-900}"
+TELEGRAM_POLL_ACTIVITY_BREACH_COUNT="${TELEGRAM_POLL_ACTIVITY_BREACH_COUNT:-2}"
 
 DRY_RUN=false
 VERBOSE=false
@@ -393,7 +395,7 @@ fi
 
 # 1b. Telegram SLA responsiveness + stale polling monitor
 log "Checking Telegram SLA responsiveness..."
-telegram_sla_json=$(python3 - "$TELEGRAM_SLA_STATE_FILE" "$TELEGRAM_SLA_WARN_MS" "$TELEGRAM_SLA_TIMEOUT_SEC" "$TELEGRAM_STALE_SOCKET_WINDOW_SEC" "$TELEGRAM_STALE_SOCKET_BREACH_COUNT" <<'PY'
+telegram_sla_json=$(python3 - "$TELEGRAM_SLA_STATE_FILE" "$TELEGRAM_SLA_WARN_MS" "$TELEGRAM_SLA_TIMEOUT_SEC" "$TELEGRAM_STALE_SOCKET_WINDOW_SEC" "$TELEGRAM_STALE_SOCKET_BREACH_COUNT" "$TELEGRAM_POLL_ACTIVITY_IDLE_SEC" "$TELEGRAM_POLL_ACTIVITY_BREACH_COUNT" <<'PY'
 import json
 import os
 import re
@@ -407,6 +409,8 @@ warn_ms = int(float(sys.argv[2]))
 timeout_sec = float(sys.argv[3])
 stale_window_sec = int(float(sys.argv[4]))
 stale_breach_count = int(float(sys.argv[5]))
+poll_idle_sec = int(float(sys.argv[6]))
+poll_idle_breach_count = int(float(sys.argv[7]))
 
 now = datetime.now(timezone.utc)
 now_epoch = int(now.timestamp())
@@ -476,10 +480,12 @@ else:
 
 stale_pattern = re.compile(r"health-monitor: restarting \(reason: stale-socket\)")
 telegram_pattern = re.compile(r"\[telegram:[^\]]+\]")
+telegram_activity_pattern = re.compile(r'telegram/network|gateway/channels/telegram|\[telegram:[^\]]+\]')
 time_pattern = re.compile(r'"time":"([^"]+)"')
 
 recent_stale = 0
 latest_stale_age_sec = None
+latest_poll_activity_age_sec = None
 
 log_paths = []
 for day_offset in (0, 1):
@@ -492,10 +498,6 @@ for path in log_paths:
     try:
         with open(path, "r", encoding="utf-8", errors="ignore") as f:
             for line in f:
-                if not stale_pattern.search(line):
-                    continue
-                if not telegram_pattern.search(line):
-                    continue
                 m = time_pattern.search(line)
                 if not m:
                     continue
@@ -509,15 +511,28 @@ for path in log_paths:
                 age_sec = int((now - ts).total_seconds())
                 if age_sec < 0:
                     continue
-                if age_sec <= stale_window_sec:
-                    recent_stale += 1
-                if latest_stale_age_sec is None or age_sec < latest_stale_age_sec:
-                    latest_stale_age_sec = age_sec
+
+                if telegram_activity_pattern.search(line):
+                    if latest_poll_activity_age_sec is None or age_sec < latest_poll_activity_age_sec:
+                        latest_poll_activity_age_sec = age_sec
+
+                if stale_pattern.search(line) and telegram_pattern.search(line):
+                    if age_sec <= stale_window_sec:
+                        recent_stale += 1
+                    if latest_stale_age_sec is None or age_sec < latest_stale_age_sec:
+                        latest_stale_age_sec = age_sec
     except Exception:
         pass
 
 latency_breach = probe_status in ("slow", "down")
 stale_breach = recent_stale >= stale_breach_count
+poll_idle_breach = (
+    bool(probe_results)
+    and (
+        latest_poll_activity_age_sec is None
+        or latest_poll_activity_age_sec > poll_idle_sec
+    )
+)
 
 prev = {}
 if os.path.exists(state_path):
@@ -529,11 +544,18 @@ if os.path.exists(state_path):
 
 prev_latency_breach = bool(prev.get("latencyBreach", False))
 prev_stale_breach = bool(prev.get("staleSocketBreach", False))
+prev_poll_idle_breach = bool(prev.get("pollIdleBreach", False))
+prev_poll_idle_streak = int(prev.get("pollIdleBreachStreak", 0) or 0)
+
+poll_idle_streak = (prev_poll_idle_streak + 1) if poll_idle_breach else 0
+poll_idle_effective_breach = poll_idle_streak >= max(1, poll_idle_breach_count)
 
 latency_alert = latency_breach and not prev_latency_breach
 latency_recovery = (not latency_breach) and prev_latency_breach
 stale_alert = stale_breach and not prev_stale_breach
 stale_recovery = (not stale_breach) and prev_stale_breach
+poll_idle_alert = poll_idle_effective_breach and not prev_poll_idle_breach
+poll_idle_recovery = (not poll_idle_effective_breach) and prev_poll_idle_breach
 
 new_state = {
     "lastCheckedAt": now.isoformat().replace("+00:00", "Z"),
@@ -546,6 +568,10 @@ new_state = {
     "recentStaleSocketCount": recent_stale,
     "latestStaleSocketAgeSec": latest_stale_age_sec,
     "staleSocketBreach": stale_breach,
+    "latestPollActivityAgeSec": latest_poll_activity_age_sec,
+    "pollActivityIdleSec": poll_idle_sec,
+    "pollIdleBreachStreak": poll_idle_streak,
+    "pollIdleBreach": poll_idle_effective_breach,
 }
 
 os.makedirs(os.path.dirname(state_path), exist_ok=True)
@@ -560,6 +586,8 @@ out.update(
         "latencyRecovery": latency_recovery,
         "staleSocketAlert": stale_alert,
         "staleSocketRecovery": stale_recovery,
+        "pollIdleAlert": poll_idle_alert,
+        "pollIdleRecovery": poll_idle_recovery,
     }
 )
 print(json.dumps(out))
@@ -637,10 +665,45 @@ print("1" if obj.get("staleSocketRecovery") else "0")
 PY
 )
 
+telegram_poll_idle_breach=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print("1" if obj.get("pollIdleBreach") else "0")
+PY
+)
+
+telegram_poll_idle_alert=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print("1" if obj.get("pollIdleAlert") else "0")
+PY
+)
+
+telegram_poll_idle_recovery=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+print("1" if obj.get("pollIdleRecovery") else "0")
+PY
+)
+
+telegram_poll_activity_age=$(python3 - "$telegram_sla_json" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+val = obj.get("latestPollActivityAgeSec")
+print("" if val is None else str(int(val)))
+PY
+)
+
 if [[ "$telegram_probe_status" == "unknown" ]]; then
   log "  Telegram probe: skipped (${telegram_probe_error})"
 else
   log "  Telegram probe: ${telegram_probe_status} (${telegram_probe_latency}ms, warn>${TELEGRAM_SLA_WARN_MS}ms)"
+fi
+
+if [[ -n "$telegram_poll_activity_age" ]]; then
+  log "  Telegram poll activity: age=${telegram_poll_activity_age}s (idle>${TELEGRAM_POLL_ACTIVITY_IDLE_SEC}s)"
+else
+  log "  Telegram poll activity: no recent telegram log activity found"
 fi
 
 if [[ "$telegram_latency_breach" == "1" ]]; then
@@ -666,6 +729,16 @@ if [[ "$telegram_stale_breach" == "1" ]]; then
   fi
 elif [[ "$telegram_stale_recovery" == "1" ]]; then
   notify_status_updates "✅ Watchdog: Telegram polling stale-socket condition recovered."
+fi
+
+if [[ "$telegram_poll_idle_breach" == "1" ]]; then
+  issues=$((issues + 1))
+  type report_incident &>/dev/null && report_incident warning unexpected-behavior "Telegram polling appears idle" "latest_activity_age_sec=${telegram_poll_activity_age:-na} idle_threshold_sec=${TELEGRAM_POLL_ACTIVITY_IDLE_SEC} breach_count=${TELEGRAM_POLL_ACTIVITY_BREACH_COUNT}"
+  if [[ "$telegram_poll_idle_alert" == "1" ]]; then
+    notify_status_updates "⚠️ Watchdog: Telegram polling activity is stale (no telegram log activity for ${telegram_poll_activity_age:-unknown}s; threshold ${TELEGRAM_POLL_ACTIVITY_IDLE_SEC}s)."
+  fi
+elif [[ "$telegram_poll_idle_recovery" == "1" ]]; then
+  notify_status_updates "✅ Watchdog: Telegram polling activity recovered (${telegram_poll_activity_age:-na}s since last activity)."
 fi
 
 # 2. Executor process
