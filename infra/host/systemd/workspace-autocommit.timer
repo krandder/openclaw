@@ -1,0 +1,11 @@
+[Unit]
+Description=Auto-commit workspace changes every 60s
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=60s
+Unit=workspace-autocommit.service
+Persistent=true
+
+[Install]
+WantedBy=timers.target

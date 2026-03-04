@@ -1,0 +1,11 @@
+[Unit]
+Description=Merge origin/main into workspace every 5 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+Unit=workspace-merge-main.service
+Persistent=true
+
+[Install]
+WantedBy=timers.target
