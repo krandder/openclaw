@@ -43,6 +43,8 @@ def check_agent(agent_name: str) -> int:
 
     try:
         data = json.loads(sess_path.read_text())
+    except PermissionError:
+        return 0  # file owned by another user (e.g. taskcore); skip silently
     except Exception as e:
         log_incident(
             f"Cannot parse {agent_name} sessions.json",
