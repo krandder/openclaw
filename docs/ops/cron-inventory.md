@@ -1,8 +1,27 @@
-# Cron inventory (stabilization)
+# Cron inventory
 
 Generated: 2026-02-14 (UTC)
 
-Updated: 2026-02-15 (UTC)
+Updated: 2026-03-04 (UTC)
+
+## System crontab (OS-level)
+
+Source of truth: `infra/host/crontab` — installed by `setup.sh` via `crontab <file>`.
+Do NOT edit with `crontab -e` on the host. A daily drift detector alerts if they diverge.
+
+| Schedule | Script | Purpose |
+|----------|--------|---------|
+| `0 */2 * * *` | `scripts/hourly-diagnostic.sh` | Diagnostics snapshot |
+| `*/2 * * * *` | `scripts/telegram-sla-monitor.sh` | Telegram SLA monitor |
+| `*/2 * * * *` | `scripts/incident_ingest.py` | Incident ingest |
+| `*/5 * * * *` | `scripts/session_delivery_guard.py` | Session delivery guard |
+| `*/5 * * * *` | `scripts/usage_ingest.py` | Usage ingest |
+| `*/5 * * * *` | `infra/host/claw-idle-killer.sh` | Kill idle claude-claw tmux sessions (>30min) |
+| `0 6 * * *` | `infra/host/crontab-drift-check.sh` | Crontab drift detector |
+
+## OpenClaw internal crons (app-level)
+
+These are managed by the OpenClaw gateway runtime in `cron/jobs.json`, not the system crontab.
 
 ## Canonical routine progress reporter
 - **ef5d92b1 — Tasks progress ping** (enabled)

@@ -2,6 +2,14 @@
 
 This is the single-source runbook for the Hermes AWS instance stack.
 
+## 0) Instance specs
+
+- **Type:** t3.xlarge (4 vCPU, 16 GB RAM)
+- **Disk:** 200 GB gp3 EBS
+- **Swap:** 12 GB (`/swapfile`)
+- **Region:** sa-east-1
+- **OS:** Ubuntu 22.04
+
 ## 1) Core components (what runs here)
 
 - **OpenClaw Gateway** (`openclaw-gateway.service`)
@@ -65,6 +73,23 @@ Operator intent:
 - `openclaw-worker-kick.timer`
 - `openclaw-ops-heartbeat.timer` (installed, currently disabled)
 - `openclaw-progress-ping.timer` (installed, currently disabled)
+
+## 3b) System crontab
+
+Source of truth: `infra/host/crontab` — installed by `setup.sh`.
+Do NOT edit with `crontab -e`. A daily drift detector (`crontab-drift-check.sh`) alerts on mismatch.
+
+See `docs/ops/cron-inventory.md` for full list.
+
+## 3c) Claude Code sessions (claude-claw)
+
+Claude Code sessions run in tmux on the host (`claw-N`). Managed via:
+- `infra/host/claude-claw.sh` — SSH wrapper with slot management, reconnect loop
+- `infra/host/claude-local.sh` — local equivalent (no SSH/tmux)
+- `infra/host/lib-claude-slots.sh` — shared slot library
+- `infra/host/claw-idle-killer.sh` — kills idle sessions (>30min, cron)
+
+Slot maps stored locally at `~/.config/claude-claw/slots-{host}.tsv`.
 
 ## 4) Data/layout directories (operator map)
 

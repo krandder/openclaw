@@ -32,6 +32,14 @@ Root-level symlinks exist for backward compatibility: `IDENTITY.md`, `MEMORY.md`
 
 If `BOOTSTRAP.md` exists, that's your birth certificate. Follow it, figure out who you are, then delete it. You won't need it again.
 
+## Session Identity
+
+Your session has a name and slot number, available as environment variables:
+- `$CLAW_NAME` — your session name (e.g. "taskcore", "dashboard", "models")
+- `$CLAW_SLOT` — your slot number (e.g. "1", "4")
+
+Check these with `echo $CLAW_NAME` if you need to know which session you're in. Use `/rename <name>` to change it if your scope changes.
+
 ## Every Session
 
 Before doing anything else:
@@ -353,7 +361,7 @@ Also available via PATH: `delegate --title "..." --task "..." --assignee coder`
 | `task` | yes | any string | Detailed description: objective, file paths, expected output, success criteria |
 | `assignee` | no | See `agents/registry.json` | Agent to run the task. When set, executor dispatches automatically |
 | `priority` | no | `backlog`, `low`, `medium`, `high`, `critical` | Default: `medium`. Backlog tasks are tracked but not auto-dispatched |
-| `reviewer` | no | See `agents/registry.json` | Who reviews completed work |
+| `reviewer` | yes | See `agents/registry.json` | Who reviews completed work |
 | `consulted` | no | See `agents/registry.json` | Who to ask if you get stuck |
 
 ### When to delegate vs do it yourself
