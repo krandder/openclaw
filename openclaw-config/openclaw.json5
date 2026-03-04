@@ -79,10 +79,10 @@
           "alias": "openai-codex/gpt-5.3-codex-spark"
         },
         "claude": {
-          "alias": "cerebras/llama-3.3-70b"
+          "alias": "claude-cli/sonnet"
         },
         "claude-cheap": {
-          "alias": "cerebras/qwen-3-32b"
+          "alias": "claude-cli/haiku"
         },
         "openai-codex/gpt-5.3-codex": {},
         "openai-codex/gpt-5.3-codex-spark": {},
@@ -136,58 +136,58 @@
         "model": {
           "primary": "claude-cli/sonnet",
           "fallbacks": [
-            "openai-codex/gpt-5.3-codex-spark",
-            "cerebras/qwen-3-32b"
+            "claude-cli/haiku",
+            "openai-codex/gpt-5.3-codex-spark"
           ]
         }
       },
       {
         "id": "ceo",
         "model": {
-          "primary": "openai-codex/gpt-5.3-codex",
+          "primary": "claude-cli/opus",
           "fallbacks": [
-            "openai-codex/gpt-5.3-codex-spark",
-            "cerebras/llama-3.3-70b"
+            "openai-codex/gpt-5.3-codex",
+            "claude-cli/sonnet"
           ]
         }
       },
       {
         "id": "coder",
         "model": {
-          "primary": "cerebras/llama-3.3-70b",
+          "primary": "openai-codex/gpt-5.3-codex",
           "fallbacks": [
-            "openai-codex/gpt-5.3-codex",
-            "cerebras/qwen-3-32b"
+            "claude-cli/sonnet",
+            "openai-codex/gpt-5.1-codex-mini"
           ]
         }
       },
       {
         "id": "analyst",
         "model": {
-          "primary": "cerebras/llama-3.3-70b",
+          "primary": "claude-cli/sonnet",
           "fallbacks": [
-            "openai-codex/gpt-5.3-codex",
-            "cerebras/qwen-3-32b"
+            "claude-cli/haiku",
+            "openai-codex/gpt-5.3-codex"
           ]
         }
       },
       {
         "id": "coder-lite",
         "model": {
-          "primary": "cerebras/qwen-3-32b",
+          "primary": "openai-codex/gpt-5.1-codex-mini",
           "fallbacks": [
-            "cerebras/llama-3.3-70b",
-            "openai-codex/gpt-5.3-codex-spark"
+            "openai-codex/gpt-5.3-codex-spark",
+            "cerebras/qwen-3-32b"
           ]
         }
       },
       {
         "id": "overseer",
         "model": {
-          "primary": "openai-codex/gpt-5.3-codex-spark",
+          "primary": "claude-cli/opus",
           "fallbacks": [
-            "openai-codex/gpt-5.3-codex",
-            "cerebras/llama-3.3-70b"
+            "claude-cli/sonnet",
+            "openai-codex/gpt-5.3-codex"
           ]
         },
         "subagents": {
