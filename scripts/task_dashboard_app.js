@@ -360,6 +360,78 @@ function renderLatestKickPanel(kicks) {
   `;
 }
 
+function renderWorkflowsPanel(payload) {
+  const el = document.getElementById('workflowsPanel');
+  if (!el) return;
+
+  const d = (payload && typeof payload === 'object') ? payload : {};
+  const workflows = Array.isArray(d.workflows) ? d.workflows : [];
+
+  if (!workflows.length) {
+    el.innerHTML = '<div class="k">Active workflows (by root task)</div><div class="muted" style="margin-top:6px">No workflows found.</div>';
+    return;
+  }
+
+  // Status color map
+  const statusColors = {
+    'done': '#10b981', 'review': '#eab308', 'in-progress': '#3b82f6',
+    'blocked': '#ef4444', 'pending': '#9ca3af', 'stuck': '#f97316',
+    'changes-requested': '#ec4899', 'backlog': '#d4d4d4',
+  };
+
+  const rows = [];
+  for (const wf of workflows) {
+    const rootId = Number(wf.rootId);
+    const title = escapeHtml(String(wf.title || '').slice(0, 80));
+    const status = String(wf.status || 'pending');
+    const desc = Number(wf.descendants || 0);
+    const done = Number(wf.done || 0);
+    const prog = desc ? Math.round(done * 100 / desc) : 0;
+    const priority = escapeHtml(String(wf.priority || ''));
+    const assignee = escapeHtml(String(wf.assignee || ''));
+
+    // Mini progress bar
+    const sc = wf.statusCounts || {};
+    const segmentOrder = [
+      { key: 'done', color: '#10b981' },
+      { key: 'review', color: '#eab308' },
+      { key: 'in-progress', color: '#3b82f6' },
+      { key: 'blocked', color: '#ef4444' },
+      { key: 'stuck', color: '#f97316' },
+      { key: 'pending', color: '#9ca3af' },
+    ];
+    const barSegs = desc ? segmentOrder
+      .filter(s => (sc[s.key] || 0) > 0)
+      .map(s => `<div style="height:100%;width:${((sc[s.key]||0)/desc*100).toFixed(1)}%;background:${s.color}"></div>`)
+      .join('') : '';
+
+    const badgeCls = status === 'done' ? 'done' : (status === 'blocked' ? 'blocked' : (status === 'review' ? 'review' : (status === 'in-progress' ? 'inprogress' : 'pending')));
+    const backUrl = encodeURIComponent(window.location.pathname + window.location.search);
+
+    rows.push(
+      `<tr>`
+      + `<td style="font-weight:600"><a href="/tasks/${rootId}?tab=children&from=/" style="color:#2563eb;text-decoration:none">T${rootId}</a></td>`
+      + `<td><a href="/tasks/${rootId}?from=/" style="color:inherit;text-decoration:none">${title}</a></td>`
+      + `<td><span class="badge ${badgeCls}" style="font-size:10px">${escapeHtml(status)}</span></td>`
+      + `<td style="font-size:12px">${priority}</td>`
+      + `<td style="font-size:12px">${assignee || '<span class="muted">—</span>'}</td>`
+      + `<td style="text-align:right;font-size:12px">${done}/${desc}</td>`
+      + `<td style="width:100px">`
+      + `<div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:#e5e7eb">${barSegs}</div>`
+      + `<div class="muted" style="text-align:right;font-size:10px">${prog}%</div>`
+      + `</td>`
+      + `</tr>`
+    );
+  }
+
+  el.innerHTML = '<div class="k">Active workflows (by root task)</div>'
+    + '<table style="margin-top:8px;font-size:13px"><thead><tr>'
+    + '<th style="width:60px">Root</th><th>Title</th><th style="width:90px">Status</th>'
+    + '<th style="width:70px">Priority</th><th style="width:80px">Assignee</th>'
+    + '<th style="width:60px;text-align:right">Done</th><th style="width:100px">Progress</th>'
+    + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+}
+
 function renderWorkstreamsPanel(payload) {
   const summaryEl = document.getElementById('workstreamSummary');
   const progressEl = document.getElementById('workstreamProgress');
@@ -1289,8 +1361,8 @@ function renderStatusCountCards(countsMap) {
         const isActive = active === key;
         const border = isActive ? '2px solid #111827' : '1px solid #ddd';
         const bg = isActive ? '#f9fafb' : '#fff';
-        const href = `${location.pathname}?tab=tasks&status=${encodeURIComponent(key)}`;
-        return `<a class="card" href="${href}" style="text-decoration:none; color: inherit; cursor:pointer; text-align:left; min-width:130px; display:block; background:${bg}; border:${border};"><div class="k">${key}</div><div class="v">${value}</div></a>`;
+        const toggle = isActive ? '' : key;
+        return `<a class="card" href="#" onclick="event.preventDefault(); setTaskStatusFilter('${toggle}')" style="text-decoration:none; color: inherit; cursor:pointer; text-align:left; min-width:130px; display:block; background:${bg}; border:${border};"><div class="k">${key}</div><div class="v">${value}</div></a>`;
       }).join('')}
     </div>`;
 }
@@ -1392,7 +1464,7 @@ async function load() {
   if (Array.isArray(s.allowedStatuses) && s.allowedStatuses.length) {
     ALLOWED_STATUSES = s.allowedStatuses;
     // Populate any status dropdowns that are server-driven
-    for (const selId of ['owner_status']) {
+    for (const selId of ['owner_status', 'task_status']) {
       const sel = document.getElementById(selId);
       if (sel && sel.options.length <= 1) {
         for (const st of ALLOWED_STATUSES) {
@@ -1404,6 +1476,7 @@ async function load() {
       }
     }
   }
+  readTaskFiltersFromUrl();
 
   // If server says auth is required, show token box.
   if (s.authRequired) {
@@ -1433,6 +1506,14 @@ async function load() {
   } catch (e) {
     lastWorkstreams = null;
     renderWorkstreamsPanel(null);
+  }
+
+  try {
+    const wfr = await fetch('/api/workflows', {cache: 'no-store'});
+    const wfj = await wfr.json();
+    renderWorkflowsPanel(wfj);
+  } catch (e) {
+    renderWorkflowsPanel(null);
   }
 
   renderOpsContractPanel(s || {});
@@ -1964,7 +2045,18 @@ function _providerHealthBadge(providerName, providerHealth) {
   return '<span style="color:#9ca3af">⚪ unknown</span>';
 }
 
-function _healthDot(provider, providerHealth) {
+function _healthDot(provider, providerHealth, modelHealthMap, modelRef) {
+  // If we have runtime model health data, prefer it over auth-only status
+  if (modelHealthMap && modelRef) {
+    const key = modelRef.provider + '/' + modelRef.model;
+    const mh = modelHealthMap[key];
+    if (mh) {
+      if (mh.status === 'healthy') return '🟢';
+      if (mh.status === 'degraded') return '🟡';
+      if (mh.status === 'down') return '🔴';
+    }
+  }
+  // Fall back to auth status
   const h = providerHealth[provider];
   if (!h) return '⚪';
   if (h.status === 'ok') return '🟢';
@@ -1986,6 +2078,9 @@ async function renderModelsTab() {
     const archetypes = data.archetypes || [];
     const providers = data.providers || {};
     const modelsStatus = data.modelsStatus || {};
+    const modelHealth = data.modelHealth || {};
+    const modelHealthMap = (modelHealth.models || {});
+    const modelSkipList = (data.modelSkipList || {}).skipped || {};
     const aliases = data.aliases || {};
     const thinkingDefault = data.thinkingDefault || 'medium';
 
@@ -2022,14 +2117,20 @@ async function renderModelsTab() {
       html += `<div style="font-size:12px;">`;
       const primary = arch.primary || '?';
       const pRef = _parseModelRef(primary);
-      const pDot = _healthDot(pRef.provider, providerHealth);
-      html += `<div style="padding:3px 0;"><span style="font-weight:600;">①</span> ${pDot} <code style="background:#f3f4f6; padding:1px 4px; border-radius:3px;">${primary}</code> <span class="muted">(primary)</span></div>`;
+      const pDot = _healthDot(pRef.provider, providerHealth, modelHealthMap, pRef);
+      const pSkipped = modelSkipList[pRef.provider + '/' + pRef.model];
+      html += `<div style="padding:3px 0;"><span style="font-weight:600;">①</span> ${pDot} <code style="background:#f3f4f6; padding:1px 4px; border-radius:3px;">${primary}</code> <span class="muted">(primary)</span>`;
+      if (pSkipped) html += ` <span style="background:#fef2f2; color:#dc2626; font-size:10px; padding:1px 5px; border-radius:3px; font-weight:500;">SKIPPED</span>`;
+      html += `</div>`;
       (arch.fallbacks || []).forEach((fb, i) => {
         const fRef = _parseModelRef(fb);
-        const fDot = _healthDot(fRef.provider, providerHealth);
+        const fDot = _healthDot(fRef.provider, providerHealth, modelHealthMap, fRef);
         const nums = ['②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
         const num = nums[i] || '•';
-        html += `<div style="padding:3px 0;"><span style="font-weight:600;">${num}</span> ${fDot} <code style="background:#f3f4f6; padding:1px 4px; border-radius:3px;">${fb}</code></div>`;
+        const fSkipped = modelSkipList[fRef.provider + '/' + fRef.model];
+        html += `<div style="padding:3px 0;"><span style="font-weight:600;">${num}</span> ${fDot} <code style="background:#f3f4f6; padding:1px 4px; border-radius:3px;">${fb}</code>`;
+        if (fSkipped) html += ` <span style="background:#fef2f2; color:#dc2626; font-size:10px; padding:1px 5px; border-radius:3px; font-weight:500;">SKIPPED</span>`;
+        html += `</div>`;
       });
       html += `</div>`;
 
@@ -2047,6 +2148,67 @@ async function renderModelsTab() {
       html += `</div>`;
     }
     html += `</div>`;
+
+    // ── Section 1.5: Model Health (runtime) ──
+    const modelIds = Object.keys(modelHealthMap);
+    if (modelIds.length > 0) {
+      html += `<h3 style="margin-bottom:12px">Model Health <span class="muted" style="font-size:12px; font-weight:400;">(last ${modelHealth.windowMinutes || 60}min)</span></h3>`;
+      html += `<div class="row" style="margin-bottom:16px">`;
+
+      for (const mid of modelIds) {
+        const mh = modelHealthMap[mid];
+        const isSkipped = !!modelSkipList[mid];
+        const borderColor = mh.status === 'healthy' ? '#22c55e' : mh.status === 'degraded' ? '#f59e0b' : mh.status === 'down' ? '#ef4444' : '#9ca3af';
+        const statusEmoji = mh.status === 'healthy' ? '🟢' : mh.status === 'degraded' ? '🟡' : mh.status === 'down' ? '🔴' : '⚪';
+        const pct = Math.round((mh.successRate || 0) * 100);
+        const avgSec = mh.avgDurationMs ? (mh.avgDurationMs / 1000).toFixed(0) + 's' : '—';
+        const p95Sec = mh.p95DurationMs ? (mh.p95DurationMs / 1000).toFixed(0) + 's' : '—';
+
+        // Time ago for last success/failure
+        const now = Date.now();
+        let lastOk = '—';
+        if (mh.lastSuccess) {
+          const ago = Math.round((now - new Date(mh.lastSuccess).getTime()) / 60000);
+          lastOk = ago < 1 ? '<1m ago' : ago + 'm ago';
+        }
+        let lastFail = '—';
+        if (mh.lastFailure) {
+          const ago = Math.round((now - new Date(mh.lastFailure).getTime()) / 60000);
+          lastFail = ago < 1 ? '<1m ago' : ago + 'm ago';
+        }
+
+        html += `<div class="card" style="flex:1; min-width:240px; border-left:3px solid ${borderColor}; ${isSkipped ? 'opacity:0.6;' : ''}">`;
+        html += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">`;
+        html += `<span style="font-weight:600; font-size:14px;">${statusEmoji} ${mid}</span>`;
+        if (isSkipped) html += `<span style="background:#fef2f2; color:#dc2626; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:500;">SKIPPED</span>`;
+        html += `</div>`;
+
+        html += `<div style="font-size:13px; margin-bottom:4px;">${mh.totalRuns} runs · <span style="font-weight:500;">${pct}% success</span></div>`;
+        html += `<div style="font-size:12px; color:#6b7280;">Avg: ${avgSec} · P95: ${p95Sec}</div>`;
+
+        if (mh.lastSuccess) html += `<div style="font-size:12px; color:#6b7280;">Last OK: ${lastOk}</div>`;
+        if (mh.lastFailure) html += `<div style="font-size:12px; color:#ef4444;">Last fail: ${lastFail}${mh.lastErrorReason ? ' (' + mh.lastErrorReason + ')' : ''}</div>`;
+
+        // Skip toggle button
+        const skipLabel = isSkipped ? 'Unskip' : 'Skip';
+        const skipColor = isSkipped ? '#059669' : '#dc2626';
+        html += `<div style="margin-top:8px;">`;
+        html += `<button onclick="_toggleModelSkip('${mid}', ${!isSkipped})" style="font-size:11px; padding:3px 10px; border:1px solid ${skipColor}; color:${skipColor}; background:transparent; border-radius:4px; cursor:pointer;">${skipLabel}</button>`;
+        html += `</div>`;
+
+        html += `</div>`;
+      }
+
+      if (modelHealth.totalFallbacks > 0) {
+        html += `<div class="card" style="flex:0 0 auto; min-width:180px; border-left:3px solid #f59e0b;">`;
+        html += `<div style="font-weight:600; font-size:14px; margin-bottom:8px;">⚡ Fallbacks</div>`;
+        html += `<div style="font-size:24px; font-weight:700; color:#f59e0b;">${modelHealth.totalFallbacks}</div>`;
+        html += `<div style="font-size:12px; color:#6b7280;">in window</div>`;
+        html += `</div>`;
+      }
+
+      html += `</div>`;
+    }
 
     // ── Section 2: Provider Health ──
     html += `<h3 style="margin-bottom:12px">Provider Health</h3>`;
@@ -2113,6 +2275,23 @@ async function renderModelsTab() {
     container.innerHTML = html;
   } catch (err) {
     container.innerHTML = `<div class="card"><div class="k" style="color:#ef4444">Error loading models: ${err.message}</div></div>`;
+  }
+}
+
+async function _toggleModelSkip(modelId, skip) {
+  const reason = skip ? prompt('Reason for skipping ' + modelId + ':', 'API degraded') : '';
+  if (skip && reason === null) return; // user cancelled
+  try {
+    const r = await fetch('/api/models/skip', {
+      method: 'POST',
+      headers: headersWithAuth(),
+      body: JSON.stringify({ model: modelId, skip: skip, reason: reason || 'manual' }),
+    });
+    const j = await r.json().catch(() => ({ error: 'bad response' }));
+    if (!r.ok) { alert('Error: ' + (j.error || r.status)); return; }
+    renderModelsTab(); // refresh
+  } catch (e) {
+    alert('Error: ' + e.message);
   }
 }
 

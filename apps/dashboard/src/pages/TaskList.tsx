@@ -312,35 +312,40 @@ export default function TaskList() {
       const priority = normalizePriority(task.metadata.priority);
       const assignee = getAssignee(task);
 
-      if (statusParam === null) {
-        if (task.terminal === "done" || task.terminal === "canceled") {
-          return false;
-        }
-      } else if (!isStatusAll && selectedStatuses.length > 0) {
-        if (!matchesStatusFilter(status, selectedStatuses)) {
-          return false;
-        }
-      }
+      // When searching by ID, bypass all other filters so you always find the task.
+      const matchesById = searchFilterLower.length > 0 && task.id === searchFilterLower;
 
-      if (selectedPriorities.length > 0 && !selectedPriorities.includes(priority)) {
-        return false;
-      }
-
-      if (agentFilter && agentFilter !== "all" && assignee !== agentFilter) {
-        return false;
-      }
-
-      if (phaseFilter && phaseFilter !== "all") {
-        if (phaseFilter === "terminal") {
-          if (!task.terminal) {
+      if (!matchesById) {
+        if (statusParam === null) {
+          if (task.terminal === "done" || task.terminal === "canceled") {
             return false;
           }
-        } else if (task.phase !== phaseFilter) {
+        } else if (!isStatusAll && selectedStatuses.length > 0) {
+          if (!matchesStatusFilter(status, selectedStatuses)) {
+            return false;
+          }
+        }
+
+        if (selectedPriorities.length > 0 && !selectedPriorities.includes(priority)) {
           return false;
+        }
+
+        if (agentFilter && agentFilter !== "all" && assignee !== agentFilter) {
+          return false;
+        }
+
+        if (phaseFilter && phaseFilter !== "all") {
+          if (phaseFilter === "terminal") {
+            if (!task.terminal) {
+              return false;
+            }
+          } else if (task.phase !== phaseFilter) {
+            return false;
+          }
         }
       }
 
-      if (searchFilterLower.length > 0 && !task.title.toLowerCase().includes(searchFilterLower)) {
+      if (searchFilterLower.length > 0 && !task.id.includes(searchFilterLower) && !task.title.toLowerCase().includes(searchFilterLower)) {
         return false;
       }
 

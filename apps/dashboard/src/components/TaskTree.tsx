@@ -98,7 +98,7 @@ export default function TaskTree({ rootTask, taskMap, runtimeTaskIds }: TaskTree
         <div className="flex flex-wrap items-center gap-1 text-sm text-slate-600">
           {breadcrumbs.map((task) => (
             <span key={`bc-${task.id}`} className="inline-flex items-center gap-1">
-              <Link className="text-blue-600 hover:text-blue-800" to={`/tasks/${task.id}`}>
+              <Link className="text-blue-600 hover:text-blue-800" to={`/tasks/${task.id}?tab=children`}>
                 T{task.id}
               </Link>
               <span>{">"}</span>

@@ -200,7 +200,9 @@ export default function TaskDetail() {
 
   useEffect(() => {
     initialTaskFetchRef.current = true;
+    setTask(null);
     setTaskLoading(true);
+    setEvents([]);
   }, [id]);
 
   const refreshTask = useCallback(async () => {
@@ -264,11 +266,11 @@ export default function TaskDetail() {
     }
   }, [id]);
 
-  usePolling(refreshTask, 15_000, Boolean(id));
-  usePolling(refreshEvents, 30_000, Boolean(id));
+  usePolling(refreshTask, 15_000, Boolean(id), id);
+  usePolling(refreshEvents, 30_000, Boolean(id), id);
   usePolling(refreshAllTasks, 30_000, Boolean(id));
   usePolling(refreshRuntime, 15_000, Boolean(id));
-  usePolling(refreshSessions, 30_000, Boolean(id));
+  usePolling(refreshSessions, 30_000, Boolean(id), id);
 
   const sortedEvents = useMemo(() => [...events].sort((a, b) => b.ts - a.ts), [events]);
 
@@ -350,7 +352,7 @@ export default function TaskDetail() {
     return <p className="text-sm text-red-600">Task unavailable.</p>;
   }
 
-  const parentLink = task.parentId ? `/tasks/${task.parentId}` : null;
+  const parentLink = task.parentId ? `/tasks/${task.parentId}?tab=children` : null;
   const evidence = readMetaString(task, "evidence");
   const evidencePreview = evidence && !evidenceExpanded ? evidence.slice(0, 240) : evidence;
 

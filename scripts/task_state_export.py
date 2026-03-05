@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import glob as globmod
 import json
 import os
+import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1200,30 +1202,27 @@ def read_incidents() -> list[dict[str, Any]]:
 
 
 def _load_enriched_tasks() -> list[dict[str, Any]]:
-    """Load tasks via task_state_contract so dashboard gets derived timestamps.
+    """Load tasks from taskcore HTTP API, with legacy Taskmaster fallback."""
 
-    This keeps the web UI lightweight while still showing stable Added/Started/Updated
-    even when Taskmaster entries don't carry createdAtMs.
-    """
-
+    # Primary: taskcore HTTP API (has all tasks including those beyond legacy file)
     try:
-        p = subprocess.run(
-            ["python3", str(ROOT / "scripts" / "task_state_contract.py")],
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            timeout=15,
-        )
-        if p.returncode != 0:
-            raise RuntimeError(f"task_state_contract rc={p.returncode}")
-        data = json.loads(p.stdout or "{}")
-        items = (data.get("tasks") or {}).get("items")
-        return items if isinstance(items, list) else []
+        import urllib.request
+        req = urllib.request.Request("http://127.0.0.1:18800/tasks", method="GET")
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            items = data.get("tasks")
+            if isinstance(items, list) and items:
+                return items
     except Exception:
-        # Fallback: raw Taskmaster tasks.
+        pass
+
+    # Fallback: raw Taskmaster tasks.
+    try:
         obj = json.loads(TASKMASTER.read_text(encoding="utf-8"))
         tasks = obj.get("master", {}).get("tasks")
         return tasks if isinstance(tasks, list) else []
+    except Exception:
+        return []
 
 
 def read_model_mismatch(max_events: int = 20) -> dict[str, Any]:
@@ -1760,9 +1759,10 @@ def _compute_runtime_baseline(tasks: list[dict[str, Any]], sessions: dict[str, A
     worker_session_key = None
     if isinstance(sessions, dict):
         agents = sessions.get("agents") if isinstance(sessions.get("agents"), dict) else {}
-        orch = agents.get("orchestrator") if isinstance(agents, dict) else None
+        orch = agents.get("overseer") or agents.get("orchestrator")
+        orch = orch if isinstance(orch, dict) else None
         items = orch.get("items") if isinstance(orch, dict) and isinstance(orch.get("items"), list) else []
-        cands = [i for i in items if isinstance(i, dict) and str(i.get("label") or "").startswith("agent:orchestrator:cron:a79546d4-b303-4bf5-938b-b972a6b2ebeb")]
+        cands = [i for i in items if isinstance(i, dict) and str(i.get("label") or "").startswith("agent:overseer:cron:") or str(i.get("label") or "").startswith("agent:orchestrator:cron:")]
         if cands:
             cands.sort(key=lambda x: int(x.get("updatedAtMs") or 0), reverse=True)
             worker_session_key = cands[0].get("label")
@@ -1809,6 +1809,215 @@ def _compute_runtime_baseline(tasks: list[dict[str, Any]], sessions: dict[str, A
         },
         "lastMeaningfulDelta": last_delta,
     }
+
+
+GATEWAY_LOG_DIR = Path("/tmp/openclaw")
+MODEL_SKIP_LIST = ROOT / "data/model-skip-list.json"
+
+_RE_CLI_EXEC = re.compile(r"cli exec: provider=(\S+) model=(\S+)")
+
+
+def parse_model_health_from_gateway_log(window_minutes: int = 60) -> dict[str, Any]:
+    """Parse gateway logs and aggregate per-model health metrics.
+
+    Reads today's gateway log, correlates cli exec→stdout pairs, and computes
+    success rates, latency, and health status per composite model ID.
+    """
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    log_files = sorted(GATEWAY_LOG_DIR.glob(f"openclaw-{today}.log"))
+    if not log_files:
+        return {}
+
+    log_path = log_files[-1]
+    cutoff = datetime.now(timezone.utc).timestamp() - (window_minutes * 60)
+
+    # Collect exec and stdout entries
+    execs: list[dict[str, Any]] = []  # {provider, model, ts, line_no}
+    results: list[dict[str, Any]] = []  # {subtype, duration_ms, duration_api_ms, is_error, ts, line_no}
+    fallbacks: list[dict[str, Any]] = []  # {reason, ts}
+
+    try:
+        with open(log_path, "r", encoding="utf-8", errors="replace") as f:
+            for line_no, raw_line in enumerate(f, 1):
+                raw_line = raw_line.strip()
+                if not raw_line:
+                    continue
+
+                # Quick pre-filter to avoid JSON parsing every line
+                if "cli exec:" not in raw_line and "cli stdout:" not in raw_line and "Gateway agent failed" not in raw_line:
+                    continue
+
+                try:
+                    entry = json.loads(raw_line)
+                except (json.JSONDecodeError, ValueError):
+                    continue
+
+                ts_str = entry.get("time") or (entry.get("_meta", {}).get("date", ""))
+                if not ts_str:
+                    continue
+                try:
+                    ts = datetime.fromisoformat(ts_str.replace("+00:00", "+00:00")).timestamp()
+                except (ValueError, TypeError):
+                    continue
+                if ts < cutoff:
+                    continue
+
+                msg = entry.get("1", "")
+
+                if msg.startswith("cli exec:"):
+                    m = _RE_CLI_EXEC.search(msg)
+                    if m:
+                        execs.append({
+                            "provider": m.group(1),
+                            "model": m.group(2),
+                            "ts": ts,
+                            "line_no": line_no,
+                        })
+
+                elif msg.startswith("cli stdout:"):
+                    # Extract the JSON result from the stdout message
+                    json_start = msg.find("{")
+                    if json_start >= 0:
+                        try:
+                            result_data = json.loads(msg[json_start:])
+                            results.append({
+                                "subtype": result_data.get("subtype", "unknown"),
+                                "duration_ms": result_data.get("duration_ms", 0),
+                                "duration_api_ms": result_data.get("duration_api_ms", 0),
+                                "is_error": result_data.get("is_error", False),
+                                "ts": ts,
+                                "line_no": line_no,
+                            })
+                        except (json.JSONDecodeError, ValueError):
+                            pass
+
+                elif "Gateway agent failed" in msg:
+                    reason = "unknown"
+                    if "timeout" in msg.lower() or "timed out" in msg.lower():
+                        reason = "timeout"
+                    elif "service restart" in msg.lower():
+                        reason = "service_restart"
+                    elif "Unknown agent" in msg:
+                        reason = "unknown_agent"
+                    else:
+                        reason = "error"
+                    fallbacks.append({"reason": reason, "ts": ts})
+
+    except (OSError, IOError):
+        return {}
+
+    # Correlate exec→stdout pairs by sequential order
+    # Each exec is followed by its corresponding stdout (or a fallback)
+    pairs: list[dict[str, Any]] = []
+    result_idx = 0
+    for ex in execs:
+        # Find the next result after this exec
+        while result_idx < len(results) and results[result_idx]["line_no"] <= ex["line_no"]:
+            result_idx += 1
+        if result_idx < len(results):
+            res = results[result_idx]
+            pairs.append({
+                "provider": ex["provider"],
+                "model": ex["model"],
+                "ts": ex["ts"],
+                "subtype": res["subtype"],
+                "duration_ms": res["duration_ms"],
+                "duration_api_ms": res["duration_api_ms"],
+                "is_error": res["is_error"],
+                "success": res["subtype"] == "success" and not res["is_error"],
+            })
+            result_idx += 1
+        else:
+            # No result found — treat as pending/unknown (don't count)
+            pass
+
+    # Aggregate per composite model ID (provider/model)
+    models: dict[str, dict[str, Any]] = {}
+    for p in pairs:
+        key = f"{p['provider']}/{p['model']}"
+        if key not in models:
+            models[key] = {
+                "modelId": key,
+                "totalRuns": 0,
+                "successes": 0,
+                "failures": 0,
+                "lastSuccess": None,
+                "lastFailure": None,
+                "lastErrorReason": None,
+                "durations": [],
+                "apiDurations": [],
+            }
+        m = models[key]
+        m["totalRuns"] += 1
+        if p["success"]:
+            m["successes"] += 1
+            ts_iso = datetime.fromtimestamp(p["ts"], tz=timezone.utc).isoformat()
+            if not m["lastSuccess"] or ts_iso > m["lastSuccess"]:
+                m["lastSuccess"] = ts_iso
+            m["durations"].append(p["duration_ms"])
+            m["apiDurations"].append(p["duration_api_ms"])
+        else:
+            m["failures"] += 1
+            ts_iso = datetime.fromtimestamp(p["ts"], tz=timezone.utc).isoformat()
+            if not m["lastFailure"] or ts_iso > m["lastFailure"]:
+                m["lastFailure"] = ts_iso
+            m["lastErrorReason"] = p.get("subtype", "error")
+
+    # Add fallback events as context
+    total_fallbacks = len(fallbacks)
+
+    # Compute final metrics
+    result: dict[str, Any] = {}
+    for key, m in models.items():
+        total = m["totalRuns"]
+        success_rate = m["successes"] / total if total > 0 else 0
+        durations = sorted(m["durations"]) if m["durations"] else []
+        api_durations = m["apiDurations"]
+
+        avg_duration = int(sum(durations) / len(durations)) if durations else None
+        p95_duration = int(durations[int(len(durations) * 0.95)]) if len(durations) >= 2 else (durations[0] if durations else None)
+        avg_api_duration = int(sum(api_durations) / len(api_durations)) if api_durations else None
+
+        if total == 0:
+            status = "unknown"
+        elif success_rate > 0.8:
+            status = "healthy"
+        elif success_rate >= 0.2:
+            status = "degraded"
+        else:
+            status = "down"
+
+        result[key] = {
+            "modelId": key,
+            "totalRuns": total,
+            "successes": m["successes"],
+            "failures": m["failures"],
+            "successRate": round(success_rate, 3),
+            "lastSuccess": m["lastSuccess"],
+            "lastFailure": m["lastFailure"],
+            "lastErrorReason": m["lastErrorReason"],
+            "avgDurationMs": avg_duration,
+            "p95DurationMs": p95_duration,
+            "avgApiDurationMs": avg_api_duration,
+            "status": status,
+        }
+
+    return {
+        "models": result,
+        "windowMinutes": window_minutes,
+        "totalFallbacks": total_fallbacks,
+        "parsedAt": utcnow_iso(),
+    }
+
+
+def read_model_skip_list() -> dict[str, Any]:
+    """Read the model skip list state file."""
+    try:
+        if MODEL_SKIP_LIST.exists():
+            return json.loads(MODEL_SKIP_LIST.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return {"skipped": {}}
 
 
 def main() -> None:
@@ -1867,6 +2076,7 @@ def main() -> None:
         "authRequired": bool(os.environ.get("DASH_TOKEN", "").strip()),
         "counts": counts,
         "tasks": tasks,
+        "master": {"tasks": tasks},
         "taskLogTail": read_tail(TASK_LOG, 120),
         "activityTail": build_activity_feed(tasks=tasks, sessions=sessions, cron_health=cron_health, max_items=250),
         "hostHealth": read_json(HOST_HEALTH),
@@ -1894,6 +2104,8 @@ def main() -> None:
         "agentAssignments": agent_assignments,
         "incidents": read_incidents(),
         "faosaleSnapshot": read_json(FAOSALE_SNAPSHOT),
+        "modelHealth": parse_model_health_from_gateway_log(),
+        "modelSkipList": read_model_skip_list(),
     }
 
     atomic_write_dashboard_state(payload)

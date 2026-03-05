@@ -48,7 +48,7 @@ export default function TaskTreeNode({
           <span className="inline-block h-5 w-5" />
         )}
 
-        <Link to={`/tasks/${node.task.id}`} className="font-mono text-sm text-blue-600 hover:text-blue-800">
+        <Link to={`/tasks/${node.task.id}?tab=children`} className="font-mono text-sm text-blue-600 hover:text-blue-800">
           T{node.task.id}
         </Link>
         <span className="text-sm text-slate-800">{truncateTitle(node.task.title)}</span>

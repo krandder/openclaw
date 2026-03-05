@@ -2,7 +2,13 @@ import { useEffect, useRef } from "react";
 
 type PollCallback = () => void | Promise<void>;
 
-export function usePolling(callback: PollCallback, intervalMs: number, enabled = true): void {
+/**
+ * Polls a callback at a fixed interval with an immediate first call.
+ * Pass a `key` (e.g. the task id) to restart the polling cycle immediately
+ * when the key changes — without this, navigating between entities would
+ * wait for the next interval tick before fetching.
+ */
+export function usePolling(callback: PollCallback, intervalMs: number, enabled = true, key?: unknown): void {
   const callbackRef = useRef<PollCallback>(callback);
 
   useEffect(() => {
@@ -23,5 +29,6 @@ export function usePolling(callback: PollCallback, intervalMs: number, enabled =
     run();
     const intervalId = window.setInterval(run, intervalMs);
     return () => window.clearInterval(intervalId);
-  }, [enabled, intervalMs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, intervalMs, key]);
 }
