@@ -17,10 +17,11 @@ TASKS_FILE="$WORKSPACE/data/task-dashboard/state.json"
 LOG_FILE="$WORKSPACE/logs/watchdog.log"
 KAS_DM_TARGET="1129753305"
 STATUS_UPDATES_TARGET="-5270769777"
-HEALTH_URL="http://127.0.0.1:18789"
+HEALTH_URL="http://127.0.0.1:18789/__openclaw__/canvas/"
 EXECUTOR_SERVICE="${OPENCLAW_EXECUTOR_SERVICE:-taskcore-daemon.service}"
 EXECUTOR_SYSTEM_LEVEL="${OPENCLAW_EXECUTOR_SYSTEM_LEVEL:-true}"  # true = system-level service (sudo systemctl)
 DASHBOARD_SERVICE="${OPENCLAW_DASHBOARD_SERVICE:-task-dashboard.service}"
+GATEWAY_STARTUP_GRACE_SEC="${GATEWAY_STARTUP_GRACE_SEC:-30}"  # skip restart if gateway started < N sec ago
 STUCK_THRESHOLD_MIN=15  # tasks in-progress longer than this are stuck
 HUMAN_REVIEW_SLO_SEC=$((4 * 60 * 60))
 SLO_ALERT_STATE_FILE="$WORKSPACE/data/watchdog-slo-alert-state.json"
@@ -33,7 +34,7 @@ TELEGRAM_SLA_STATE_FILE="${TELEGRAM_SLA_STATE_FILE:-$WORKSPACE/data/watchdog-tel
 TELEGRAM_SLA_WARN_MS="${TELEGRAM_SLA_WARN_MS:-5000}"
 TELEGRAM_SLA_TIMEOUT_SEC="${TELEGRAM_SLA_TIMEOUT_SEC:-6}"
 TELEGRAM_STALE_SOCKET_WINDOW_SEC="${TELEGRAM_STALE_SOCKET_WINDOW_SEC:-900}"
-TELEGRAM_STALE_SOCKET_BREACH_COUNT="${TELEGRAM_STALE_SOCKET_BREACH_COUNT:-1}"
+TELEGRAM_STALE_SOCKET_BREACH_COUNT="${TELEGRAM_STALE_SOCKET_BREACH_COUNT:-3}"
 TELEGRAM_POLL_ACTIVITY_IDLE_SEC="${TELEGRAM_POLL_ACTIVITY_IDLE_SEC:-900}"
 TELEGRAM_POLL_ACTIVITY_BREACH_COUNT="${TELEGRAM_POLL_ACTIVITY_BREACH_COUNT:-2}"
 
@@ -325,10 +326,9 @@ notify_kas_dm() {
   notify_group "$KAS_DM_TARGET" "$1"
 }
 
-# Urgent alerts: notify both status-updates group and Kas DM.
+# Urgent alerts: notify status-updates group only.
 notify_urgent_restart() {
   notify_status_updates "$1"
-  notify_kas_dm "$1"
 }
 
 # --- Checks ---
@@ -345,6 +345,30 @@ else
   issues=$((issues + 1))
 
   if ! $DRY_RUN; then
+    # Startup grace: skip restart if gateway recently started (still booting)
+    gw_active_us=$(systemctl --user show -p ActiveEnterTimestampMonotonic openclaw-gateway.service --value 2>/dev/null || echo 0)
+    now_mono_us=$(awk '{printf "%.0f\n", $1 * 1000000}' /proc/uptime 2>/dev/null || echo 0)
+    gw_age_sec=$(( (now_mono_us - gw_active_us) / 1000000 ))
+
+    if (( gw_age_sec >= 0 && gw_age_sec < GATEWAY_STARTUP_GRACE_SEC )); then
+      log "  Gateway started ${gw_age_sec}s ago (grace=${GATEWAY_STARTUP_GRACE_SEC}s) — skipping restart"
+    else
+    # Exponential backoff: increase cooldown based on consecutive failures
+    gw_consecutive_failures=$(python3 -c "
+import json
+try:
+    s = json.load(open('${RECOVERY_GUARD_STATE_FILE}'))
+    a = s.get('actions', {}).get('gateway-restart', {})
+    fails, succs = a.get('failures', []), a.get('successes', [])
+    last_success = max(succs) if succs else 0
+    print(sum(1 for f in fails if f > last_success))
+except: print(0)
+" 2>/dev/null || echo 0)
+    backoff_exp=$((gw_consecutive_failures > 4 ? 4 : gw_consecutive_failures))
+    RECOVERY_GUARD_GATEWAY_COOLDOWN_SEC=$(( 120 * (1 << backoff_exp) ))
+    if (( RECOVERY_GUARD_GATEWAY_COOLDOWN_SEC > 1200 )); then RECOVERY_GUARD_GATEWAY_COOLDOWN_SEC=1200; fi
+    log "  Backoff: ${gw_consecutive_failures} consecutive failure(s), cooldown=${RECOVERY_GUARD_GATEWAY_COOLDOWN_SEC}s"
+
     if recovery_guard_decide "gateway-restart" "gateway-health" "gateway health probe failed"; then
       if recovery_audit_required \
         "gateway-restart" \
@@ -390,6 +414,7 @@ else
       fi
       notify_urgent_restart "⚠️ Watchdog: gateway auto-restart blocked by guard (${RECOVERY_GUARD_LAST_REASON})."
     fi
+    fi  # close startup grace else
   fi
 fi
 
@@ -527,11 +552,8 @@ for path in log_paths:
 latency_breach = probe_status in ("slow", "down")
 stale_breach = recent_stale >= stale_breach_count
 poll_idle_breach = (
-    bool(probe_results)
-    and (
-        latest_poll_activity_age_sec is None
-        or latest_poll_activity_age_sec > poll_idle_sec
-    )
+    latest_poll_activity_age_sec is None
+    or latest_poll_activity_age_sec > poll_idle_sec
 )
 
 prev = {}
@@ -721,25 +743,9 @@ elif [[ "$telegram_latency_recovery" == "1" ]]; then
   notify_status_updates "✅ Watchdog: Telegram SLA recovered (${telegram_probe_latency:-na}ms)."
 fi
 
-if [[ "$telegram_stale_breach" == "1" ]]; then
-  issues=$((issues + 1))
-  type report_incident &>/dev/null && report_incident warning unexpected-behavior "Telegram polling stale-socket detected" "count=${telegram_recent_stale} window_sec=${TELEGRAM_STALE_SOCKET_WINDOW_SEC} threshold=${TELEGRAM_STALE_SOCKET_BREACH_COUNT}"
-  if [[ "$telegram_stale_alert" == "1" ]]; then
-    notify_status_updates "⚠️ Watchdog: Telegram polling stale-socket restarts detected (${telegram_recent_stale} in last $((TELEGRAM_STALE_SOCKET_WINDOW_SEC/60))m)."
-  fi
-elif [[ "$telegram_stale_recovery" == "1" ]]; then
-  notify_status_updates "✅ Watchdog: Telegram polling stale-socket condition recovered."
-fi
+# Polling checks disabled — Telegram now uses webhooks (2026-03-05)
 
-if [[ "$telegram_poll_idle_breach" == "1" ]]; then
-  issues=$((issues + 1))
-  type report_incident &>/dev/null && report_incident warning unexpected-behavior "Telegram polling appears idle" "latest_activity_age_sec=${telegram_poll_activity_age:-na} idle_threshold_sec=${TELEGRAM_POLL_ACTIVITY_IDLE_SEC} breach_count=${TELEGRAM_POLL_ACTIVITY_BREACH_COUNT}"
-  if [[ "$telegram_poll_idle_alert" == "1" ]]; then
-    notify_status_updates "⚠️ Watchdog: Telegram polling activity is stale (no telegram log activity for ${telegram_poll_activity_age:-unknown}s; threshold ${TELEGRAM_POLL_ACTIVITY_IDLE_SEC}s)."
-  fi
-elif [[ "$telegram_poll_idle_recovery" == "1" ]]; then
-  notify_status_updates "✅ Watchdog: Telegram polling activity recovered (${telegram_poll_activity_age:-na}s since last activity)."
-fi
+# Polling checks disabled — Telegram now uses webhooks (2026-03-05)
 
 # 2. Executor process
 log "Checking executor service..."

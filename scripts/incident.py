@@ -38,11 +38,8 @@ DEDUP_WINDOW_SEC = 300  # 5 minutes
 DEDUP_TAIL_LINES = 20
 
 TELEGRAM_STATUS_SEVERITIES = {"warning", "error", "critical"}
-# Safety default: incident notifications go to DM only.
-# Set OPENCLAW_INCIDENT_NOTIFY_GROUP=1 to also send to ops group.
-TELEGRAM_OPS_TARGET = os.environ.get("OPENCLAW_TELEGRAM_OPS_TARGET", "-1003747485194")
-TELEGRAM_DM_TARGET = os.environ.get("OPENCLAW_TELEGRAM_DM_TARGET", "1129753305")
-INCIDENT_NOTIFY_GROUP = os.environ.get("OPENCLAW_INCIDENT_NOTIFY_GROUP", "0") == "1"
+# Incident notifications go to the Status Updates group only — never DM.
+TELEGRAM_OPS_TARGET = os.environ.get("OPENCLAW_TELEGRAM_OPS_TARGET", "-5270769777")
 
 
 def _rand5() -> str:
@@ -172,10 +169,8 @@ def append_incident(
 
     if os.environ.get("OPENCLAW_DISABLE_INCIDENT_TELEGRAM") != "1" and severity in TELEGRAM_STATUS_SEVERITIES:
         msg = _format_incident_telegram(record)
-        # Always DM Kas; never send to groups unless explicitly enabled.
-        _notify_telegram(TELEGRAM_DM_TARGET, msg)
-        if INCIDENT_NOTIFY_GROUP:
-            _notify_telegram(TELEGRAM_OPS_TARGET, msg)
+        # Send to status/ops group only — never DM.
+        _notify_telegram(TELEGRAM_OPS_TARGET, msg)
 
     return inc_id
 

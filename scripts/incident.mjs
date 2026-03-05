@@ -26,10 +26,8 @@ const DEDUP_WINDOW_MS = 300_000; // 5 minutes
 const DEDUP_TAIL_LINES = 20;
 
 const TELEGRAM_STATUS_SEVERITIES = new Set(["warning", "error", "critical"]);
-// Safety default: incident notifications go to DM only.
-// Set OPENCLAW_INCIDENT_NOTIFY_GROUP=1 to also send to ops group.
-const TELEGRAM_OPS_TARGET = process.env.OPENCLAW_TELEGRAM_OPS_TARGET || "-1003747485194";
-const TELEGRAM_DM_TARGET = process.env.OPENCLAW_TELEGRAM_DM_TARGET || "1129753305";
+// Incident notifications go to the Status Updates group only — never DM.
+const TELEGRAM_OPS_TARGET = process.env.OPENCLAW_TELEGRAM_OPS_TARGET || "-5270769777";
 const INCIDENT_NOTIFY_GROUP = process.env.OPENCLAW_INCIDENT_NOTIFY_GROUP === "1";
 
 function rand5() {
@@ -153,11 +151,8 @@ export function appendIncident({
 
   if (process.env.OPENCLAW_DISABLE_INCIDENT_TELEGRAM !== "1" && TELEGRAM_STATUS_SEVERITIES.has(severity)) {
     const msg = formatIncidentTelegram(record);
-    // Always DM Kas; never send to groups unless explicitly enabled.
-    notifyTelegram(TELEGRAM_DM_TARGET, msg);
-    if (INCIDENT_NOTIFY_GROUP) {
-      notifyTelegram(TELEGRAM_OPS_TARGET, msg);
-    }
+    // Send to status/ops group only — never DM.
+    notifyTelegram(TELEGRAM_OPS_TARGET, msg);
   }
 
   return incId;

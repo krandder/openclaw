@@ -38,6 +38,38 @@
       "username": "Iechul",
       "role": "GOLD Partner",
       "relation": "Kelvin's business partner"
+    },
+    "1108363915": {
+      "name": "Leni",
+      "fullName": "Dra. Leni",
+      "relation": "Kelvin's mom"
+    },
+    "154398355": {
+      "name": "Nicholas",
+      "role": "Partner at Futarchy"
+    },
+    "94742894": {
+      "name": "Arthur",
+      "fullName": "Arthur Lima",
+      "username": "ArthurLima16",
+      "role": "Employee — API/indexers/charts"
+    },
+    "727327728": {
+      "name": "Vinicius",
+      "fullName": "Vinicius Dalesandro",
+      "username": "vdalesandro",
+      "role": "Partner/investor"
+    },
+    "1209140566": {
+      "name": "José",
+      "fullName": "José Benfati",
+      "role": "Senior partner at GOLD, partner/investor"
+    },
+    "25220238": {
+      "name": "Fabien",
+      "fullName": "Fabien Snapshot",
+      "username": "bonustrack",
+      "role": "CEO of Snapshot Labs, business partner"
     }
   },
   "groups": {

@@ -15,6 +15,7 @@ Usage:
 from __future__ import annotations
 
 import fnmatch
+import re
 import os
 import subprocess
 import sys
@@ -103,15 +104,41 @@ def check_systemd_services(manifest: dict, key: str, user: bool) -> list[dict]:
             # (pgrep can't distinguish user vs system scope).
             if user:
                 svc_base = name.replace(".service", "")
-                pgrep_out, rc = run_cmd(["pgrep", "-c", "-f", svc_base])
+                pgrep_out, rc = run_cmd(["pgrep", "-a", "-f", svc_base])
                 if rc == 0 and state["active"] not in ("active", "activating"):
-                    findings.append({
-                        "check": key, "name": name,
-                        "expected": "no matching process",
-                        "actual": f"{pgrep_out} process(es) via pgrep",
-                        "severity": "warning",
-                        "detail": f"systemd says {state['active']} but pgrep -f '{svc_base}' found matches",
-                    })
+                    # Filter out log-viewing processes (false positives).
+                    # A process is considered a log viewer if its first command
+                    # is a known viewer, OR if svc_base only appears inside a
+                    # log file path (e.g. bash -c 'tail -f ...taskcore-daemon.log').
+                    _LOG_VIEWERS = {"tail", "less", "more", "cat", "grep", "vim", "nano", "view"}
+                    real_procs = []
+                    for pline in pgrep_out.splitlines():
+                        parts = pline.split(None, 1)
+                        if len(parts) < 2:
+                            continue
+                        cmdline = parts[1]
+                        cmd_name = cmdline.split()[0].rsplit("/", 1)[-1] if cmdline.split() else ""
+                        if cmd_name in _LOG_VIEWERS:
+                            continue
+                        # Check if svc_base only appears inside log-related paths
+                        # by testing each whitespace-delimited token containing svc_base
+                        all_log_refs = True
+                        for token in cmdline.split():
+                            if svc_base in token:
+                                if ".log" not in token and "/logs/" not in token and "/log/" not in token:
+                                    all_log_refs = False
+                                    break
+                        if all_log_refs:
+                            continue
+                        real_procs.append(pline)
+                    if real_procs:
+                        findings.append({
+                            "check": key, "name": name,
+                            "expected": "no matching process",
+                            "actual": f"{len(real_procs)} process(es) via pgrep",
+                            "severity": "warning",
+                            "detail": f"systemd says {state['active']} but pgrep -f '{svc_base}' found {len(real_procs)} real match(es)",
+                        })
 
         elif expected == "static":
             if state["enabled"] in ("not-found",):

@@ -22,9 +22,9 @@ OVERRIDE_LOG_FILE = WORKSPACE / "data" / "recovery" / "override-log.jsonl"
 COMMAND_COOLDOWN = 3600
 REASON_MIN_LEN = 20
 ALLOWED_ROLES: dict[str, set[str]] = {
-    "pauseAutomation": {"hermes", "orchestrator"},
-    "resumeAutomation": {"hermes", "orchestrator"},
-    "forceRecover": {"hermes", "orchestrator", "approved-override"},
+    "pauseAutomation": {"hermes", "overseer"},
+    "resumeAutomation": {"hermes", "overseer"},
+    "forceRecover": {"hermes", "overseer", "approved-override"},
 }
 
 

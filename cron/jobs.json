@@ -133,7 +133,7 @@
     },
     {
       "id": "4214bdeb-efe0-46bc-895f-3fdd8b760284",
-      "agentId": "orchestrator",
+      "agentId": "overseer",
       "name": "Progress update",
       "enabled": false,
       "createdAtMs": 1771010382533,
@@ -160,7 +160,7 @@
     },
     {
       "id": "ef5d92b1-031c-40de-b95e-697915c92c9e",
-      "agentId": "orchestrator",
+      "agentId": "overseer",
       "name": "Tasks progress ping",
       "enabled": false,
       "createdAtMs": 1771010471870,
@@ -194,7 +194,7 @@
     },
     {
       "id": "6c273c8a-ab32-465e-95c3-7e6c801a2d99",
-      "agentId": "orchestrator",
+      "agentId": "overseer",
       "name": "Tasks digest (disabled; canonical reporter=ef5d92b1)",
       "enabled": false,
       "createdAtMs": 1771010471991,
@@ -218,7 +218,7 @@
     },
     {
       "id": "e44dba86-6544-497e-9d39-45dd678e71da",
-      "agentId": "orchestrator",
+      "agentId": "overseer",
       "name": "T17 WhatsApp followups digest (daily 09:00 UTC)",
       "enabled": false,
       "createdAtMs": 1771026797493,
@@ -252,7 +252,7 @@
     },
     {
       "id": "90ecc733-774a-4030-ae73-74d84d2e48c3",
-      "agentId": "orchestrator",
+      "agentId": "overseer",
       "name": "Idle watchdog (auto-start next task when idle)",
       "enabled": false,
       "createdAtMs": 1771178029901,
@@ -286,7 +286,7 @@
     },
     {
       "id": "aefa4318-c522-49a9-a7c6-346a4fb77ed2",
-      "agentId": "orchestrator",
+      "agentId": "overseer",
       "name": "Dashboard SLO probe cadence",
       "enabled": false,
       "createdAtMs": 1771378314081,
@@ -317,7 +317,7 @@
     },
     {
       "id": "67d17231-fc53-4ac7-a845-2250b07b64c4",
-      "agentId": "orchestrator",
+      "agentId": "overseer",
       "name": "Lembrete cobrança Ingrid (acidente carro) - criar tarefa",
       "enabled": false,
       "createdAtMs": 1771438891155,

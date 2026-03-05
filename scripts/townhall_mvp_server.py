@@ -241,7 +241,7 @@ HTML = """<!doctype html>
       <h2>Create proposal</h2>
       <div class=\"grid\">
         <input id=\"title\" placeholder=\"Proposal title\" maxlength=\"140\" />
-        <input id=\"creator\" placeholder=\"Creator (human or agent)\" value=\"agent:orchestrator\" maxlength=\"64\" />
+        <input id=\"creator\" placeholder=\"Creator (human or agent)\" value=\"agent:overseer\" maxlength=\"64\" />
       </div>
       <div style=\"margin-top:10px\"><textarea id=\"body\" placeholder=\"Short description\" maxlength=\"2000\"></textarea></div>
       <div class=\"row\" style=\"margin-top:10px\">
@@ -258,7 +258,7 @@ HTML = """<!doctype html>
       </div>
       <div class="grid" style="margin-top:10px">
         <input id="bondAmount" placeholder="Amount (e.g. 10.5)" />
-        <input id="bondActor" placeholder="Actor" value="agent:orchestrator" maxlength="128" />
+        <input id="bondActor" placeholder="Actor" value="agent:overseer" maxlength="128" />
       </div>
       <div class="grid" style="margin-top:10px">
         <select id="bondSource"><option value="agent">agent</option><option value="human">human</option></select>
@@ -440,7 +440,7 @@ function actionDefaultPayload(action) {
         proposalId: Number.isFinite(pid) && pid > 0 ? pid : 1,
         side: 'for',
         amount: '1',
-        actor: 'agent:orchestrator',
+        actor: 'agent:overseer',
         source: 'agent',
         idempotencyKey: `agent-panel-${Date.now()}`,
       },
@@ -454,7 +454,7 @@ function actionDefaultPayload(action) {
       input: {
         proposalId: Number.isFinite(pid) && pid > 0 ? pid : 1,
         requesterRole: 'admin',
-        requester: 'agent:orchestrator',
+        requester: 'agent:overseer',
       },
     };
   }
@@ -462,7 +462,7 @@ function actionDefaultPayload(action) {
     input: {
       title: `Agent panel proposal ${new Date().toISOString()}`,
       body: 'Created from agent command panel',
-      creator: 'agent:orchestrator',
+      creator: 'agent:overseer',
       status: 'draft',
       marketMode: 'standard',
     },

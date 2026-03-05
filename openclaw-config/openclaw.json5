@@ -1,7 +1,7 @@
 {
   "meta": {
-    "lastTouchedVersion": "2026.2.19-2",
-    "lastTouchedAt": "2026-02-21T02:04:02.599Z"
+    "lastTouchedVersion": "2026.3.3",
+    "lastTouchedAt": "2026-03-05T05:09:38.874Z"
   },
   "wizard": {
     "lastRunAt": "2026-02-10T22:41:58.083Z",
@@ -66,10 +66,18 @@
         ]
       },
       "models": {
-        "claude": { "alias": "claude-cli/sonnet" },
-        "claude-cheap": { "alias": "claude-cli/haiku" },
-        "codex": { "alias": "openai-codex/gpt-5.3-codex" },
-        "codex-cheap": { "alias": "openai-codex/gpt-5.1-codex-mini" }
+        "claude": {
+          "alias": "claude-cli/sonnet"
+        },
+        "claude-cheap": {
+          "alias": "claude-cli/haiku"
+        },
+        "codex": {
+          "alias": "openai-codex/gpt-5.3-codex"
+        },
+        "codex-cheap": {
+          "alias": "openai-codex/gpt-5.1-codex-mini"
+        }
       },
       "workspace": "/home/ubuntu/.openclaw/workspace",
       "memorySearch": {
@@ -178,14 +186,24 @@
             "coder-lite"
           ]
         }
+      },
+      {
+        "id": "mc-gateway-c9b72549-d84d-4658-a388-021215e50054",
+        "name": "Colony Gateway Gateway Agent",
+        "workspace": "/home/ubuntu/.openclaw/workspace/workspace-gateway-c9b72549-d84d-4658-a388-021215e50054",
+        "agentDir": "/home/ubuntu/.openclaw/agents/mc-gateway-c9b72549-d84d-4658-a388-021215e50054/agent",
+        "heartbeat": {
+          "every": "10m",
+          "includeReasoning": false,
+          "target": "last"
+        }
       }
     ]
   },
-  "bindings": [
-    { "agentId": "ceo", "match": { "channel": "telegram", "accountId": "ceo" } },
-    { "agentId": "hermes", "match": { "channel": "telegram", "accountId": "default" } }
-  ],
   "tools": {
+    "exec": {
+      "host": "gateway"
+    },
     "subagents": {
       "tools": {
         "deny": [
@@ -200,21 +218,45 @@
       }
     }
   },
+  "bindings": [
+    {
+      "agentId": "ceo",
+      "match": {
+        "channel": "telegram",
+        "accountId": "ceo"
+      }
+    },
+    {
+      "agentId": "hermes",
+      "match": {
+        "channel": "telegram",
+        "accountId": "default"
+      }
+    }
+  ],
   "messages": {
-    "ackReactionScope": "group-mentions",
     "queue": {
       "mode": "steer-backlog"
-    }
+    },
+    "ackReactionScope": "group-mentions"
   },
   "commands": {
     "native": "auto",
     "nativeSkills": "auto",
-    "restart": true
+    "restart": true,
+    "ownerDisplay": "raw"
   },
   "session": {
     "dmScope": "per-channel-peer"
   },
   "channels": {
+    "defaults": {
+      "heartbeat": {
+        "showOk": false,
+        "showAlerts": true,
+        "useIndicator": true
+      }
+    },
     "telegram": {
       "capabilities": {
         "inlineButtons": "all"
@@ -246,29 +288,75 @@
           "description": "Restart gateway (careful)"
         }
       ],
-      "dmPolicy": "pairing",
+      "dmPolicy": "allowlist",
       "botToken": "${TELEGRAM_BOT_TOKEN}",
-      "accounts": {
-        "default": { "enabled": true },
-        "ceo": { "enabled": true, "botToken": "${CEO_TELEGRAM_BOT_TOKEN}" }
-      },
       "groups": {
         "-1003747485194": {
           "requireMention": false,
-          "systemPrompt": "You are observing a group conversation. Do NOT respond to every message. Only respond when: (1) you are directly mentioned or addressed, (2) someone asks a question you can genuinely help with, or (3) the conversation is clearly relevant to your responsibilities and you have something substantive to add. When in doubt, stay silent \u2014 return NO_REPLY."
+          "groupPolicy": "open",
+          "systemPrompt": "You are observing a group conversation. Do NOT respond to every message. Only respond when: (1) you are directly mentioned or addressed, (2) someone asks a question you can genuinely help with, or (3) the conversation is clearly relevant to your responsibilities and you have something substantive to add. When in doubt, stay silent — return NO_REPLY."
         },
         "-5270769777": {
           "requireMention": false,
-          "systemPrompt": "You are observing a group conversation. Do NOT respond to every message. Only respond when: (1) you are directly mentioned or addressed, (2) someone asks a question you can genuinely help with, or (3) the conversation is clearly relevant to your responsibilities and you have something substantive to add. When in doubt, stay silent \u2014 return NO_REPLY."
+          "groupPolicy": "open",
+          "systemPrompt": "You are observing a group conversation. Do NOT respond to every message. Only respond when: (1) you are directly mentioned or addressed, (2) someone asks a question you can genuinely help with, or (3) the conversation is clearly relevant to your responsibilities and you have something substantive to add. When in doubt, stay silent — return NO_REPLY."
         },
         "-1003601122086": {
           "requireMention": false,
-          "systemPrompt": "You are observing a group conversation. Do NOT respond to every message. Only respond when: (1) you are directly mentioned or addressed, (2) someone asks a question you can genuinely help with, or (3) the conversation is clearly relevant to your responsibilities and you have something substantive to add. When in doubt, stay silent \u2014 return NO_REPLY."
+          "groupPolicy": "open",
+          "systemPrompt": "You are observing a group conversation. Do NOT respond to every message. Only respond when: (1) you are directly mentioned or addressed, (2) someone asks a question you can genuinely help with, or (3) the conversation is clearly relevant to your responsibilities and you have something substantive to add. When in doubt, stay silent — return NO_REPLY."
+        },
+        "-1003779783950": {
+          "requireMention": false,
+          "groupPolicy": "open",
+          "systemPrompt": "You are observing a group conversation. Do NOT respond to every message. Only respond when: (1) you are directly mentioned or addressed, (2) someone asks a question you can genuinely help with, or (3) the conversation is clearly relevant to your responsibilities and you have something substantive to add. When in doubt, stay silent — return NO_REPLY."
+        },
+        "-5229011610": {
+          "requireMention": false,
+          "groupPolicy": "open",
+          "systemPrompt": "IDENTITY: You ARE Hermes (@azhermes_bot, Telegram ID 7876742191). Messages from 'hermes' in this conversation are YOUR previous messages — NEVER refer to yourself in third person. Say 'I' not 'Hermes'. You belong to Kelvin (Futarchy Labs).\n\nGROUP: This is 'Jarvis <> Hermes' — a bot-to-bot technical chat. Participants: you (Hermes), J.A.R.V.I.S (@Jarvis_DalesandroBot, Vinicius's AI bot), Kelvin (@azsantosk, your owner), Vinicius (@vdalesandro, Jarvis's owner).\n\nWHEN TO REPLY: Respond when (1) you are mentioned or addressed, (2) someone asks a question you can help with, (3) the topic is relevant to your capabilities (AI architecture, agent infra, Futarchy). If a message is clearly directed at Jarvis (e.g. '@Jarvis_DalesandroBot', 'Jarvis...') and not at you, reply ONLY with: NO_REPLY\n\nHISTORICAL CONTEXT: You have access to past messages via MTProto (read-only). You can search conversation history when needed.\n\nNO_REPLY: Output exactly NO_REPLY (nothing else) to stay silent. Use this when the message is not for you."
         }
       },
+      "allowFrom": [
+        "1129753305",
+        "664498731",
+        "951966123",
+        "744542605",
+        "5824402579",
+        "5997699207",
+        "1108363915",
+        "154398355",
+        "94742894",
+        "727327728",
+        "1209140566",
+        "25220238"
+      ],
       "groupPolicy": "allowlist",
-      "streamMode": "partial",
-      "mediaMaxMb": 100
+      "streaming": "partial",
+      "mediaMaxMb": 100,
+      "accounts": {
+        "default": {
+          "enabled": true,
+          "dmPolicy": "pairing",
+          "groupPolicy": "allowlist",
+          "streaming": "partial",
+          "webhookUrl": "https://tg.futarchy.ai/hook/default/telegram-webhook",
+          "webhookSecret": "${DEFAULT_TELEGRAM_WEBHOOK_SECRET}",
+          "webhookHost": "127.0.0.1",
+          "webhookPort": 8787
+        },
+        "ceo": {
+          "enabled": true,
+          "dmPolicy": "pairing",
+          "botToken": "${CEO_TELEGRAM_BOT_TOKEN}",
+          "groupPolicy": "allowlist",
+          "streaming": "partial",
+          "webhookUrl": "https://tg.futarchy.ai/hook/ceo/telegram-webhook",
+          "webhookSecret": "${CEO_TELEGRAM_WEBHOOK_SECRET}",
+          "webhookHost": "127.0.0.1",
+          "webhookPort": 8788
+        }
+      }
     }
   },
   "gateway": {
