@@ -143,12 +143,10 @@ Incident logged during audit:
 - **Dependencies:** Baileys auth dir `data/whatsapp/auth`
 - **Owner/creator:** configured script path missing in `scripts/`; copy exists at `.archive/scripts/wa_personal.mjs` (created by `krandder`, 2026-02-23)
 
-### 15) `colony-self-update.timer` -> `colony-self-update.service`
-- **How it runs:** systemd timer (enabled, active/waiting)
-- **Schedule/trigger:** `OnBootSec=2min`, `OnUnitActiveSec=5min`
-- **Purpose:** run `infra/host/self-update.sh`
-- **Dependencies:** git workspace cleanliness, network, safe apply logic
-- **Owner/creator:** script created by `krandder` (2026-02-23)
+### 15) `colony-self-update.timer` -> `colony-self-update.service` **(DEAD — superseded)**
+- **Status:** disabled/inactive. Replaced by `workspace-merge-main.timer` (2026-03-04).
+- **Old purpose:** ran `infra/host/self-update.sh` (`git reset --hard origin/main`) every 5 min.
+- **Replacement:** `workspace-merge-main.timer` merges `origin/main` into workspace branch without destroying local state.
 
 ### 16) `colony-watchdog.timer` -> `colony-watchdog.service`
 - **How it runs:** systemd timer (enabled, active/waiting)

@@ -128,6 +128,7 @@ Capture what matters. Decisions, context, things to remember. Skip the secrets u
 - Don't run destructive commands without asking.
 - `trash` > `rm` (recoverable beats gone forever)
 - When in doubt, ask.
+- **NEVER install OpenClaw skills via `clawhub install` or `npx clawhub install` without explicit human approval.** Some community skills are known to be malicious. The `clawhub` CLI is available for searching and listing skills, but installing requires Kelvin's sign-off.
 
 ## External vs Internal
 
