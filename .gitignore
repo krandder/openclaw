@@ -119,3 +119,5 @@ team/TASK_LOG.md
 
 # Secrets (not encrypted by git-crypt)
 infra/secrets/env/taskcore.env
+infra/secrets/env/secrets.env
+infra/secrets/env/secrets.env.*
