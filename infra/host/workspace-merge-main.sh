@@ -49,6 +49,43 @@ fi
 
 log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] [merge-main] $*"; }
 
+# --- Process restart queue ---
+process_restart_queue() {
+    if [ ! -f "$RESTART_QUEUE" ]; then return 0; fi
+
+    local queue
+    queue=$(cat "$RESTART_QUEUE")
+    if [ "$queue" = "[]" ] || [ -z "$queue" ]; then
+        rm -f "$RESTART_QUEUE"
+        return 0
+    fi
+
+    # Check if it's safe to restart critical services
+    local agents_running
+    agents_running=$(pgrep -fc "openclaw.*agent" 2>/dev/null || echo 0)
+
+    if [ "$agents_running" -gt 0 ]; then
+        log "SKIP: ${agents_running} agent session(s) active. Restart queued."
+        return 0
+    fi
+
+    log "Processing restart queue..."
+    for svc in $(echo "$queue" | python3 -c "import sys,json; [print(s) for s in json.load(sys.stdin)]" 2>/dev/null); do
+        log "Restarting: ${svc}"
+        if systemctl --user restart "${svc}" 2>/dev/null; then
+            log "OK: ${svc}"
+        else
+            log "FAIL: ${svc}"
+            type report_incident &>/dev/null && report_incident warning deploy-failure \
+                "Failed to restart queued service: ${svc}"
+        fi
+    done
+
+    rm -f "$RESTART_QUEUE"
+    log "Restart queue cleared."
+}
+
+
 # Use flock to prevent concurrent git operations with workspace-autocommit.sh
 exec 200>"${LOCKFILE}"
 if ! flock -n 200; then
@@ -204,41 +241,6 @@ if echo "$CHANGED" | grep -q "^infra/host/systemd/"; then
     done
 fi
 
-# --- Process restart queue ---
-process_restart_queue() {
-    if [ ! -f "$RESTART_QUEUE" ]; then return 0; fi
-
-    local queue
-    queue=$(cat "$RESTART_QUEUE")
-    if [ "$queue" = "[]" ] || [ -z "$queue" ]; then
-        rm -f "$RESTART_QUEUE"
-        return 0
-    fi
-
-    # Check if it's safe to restart critical services
-    local agents_running
-    agents_running=$(pgrep -fc "openclaw.*agent" 2>/dev/null || echo 0)
-
-    if [ "$agents_running" -gt 0 ]; then
-        log "SKIP: ${agents_running} agent session(s) active. Restart queued."
-        return 0
-    fi
-
-    log "Processing restart queue..."
-    for svc in $(echo "$queue" | python3 -c "import sys,json; [print(s) for s in json.load(sys.stdin)]" 2>/dev/null); do
-        log "Restarting: ${svc}"
-        if systemctl --user restart "${svc}" 2>/dev/null; then
-            log "OK: ${svc}"
-        else
-            log "FAIL: ${svc}"
-            type report_incident &>/dev/null && report_incident warning deploy-failure \
-                "Failed to restart queued service: ${svc}"
-        fi
-    done
-
-    rm -f "$RESTART_QUEUE"
-    log "Restart queue cleared."
-}
 
 process_restart_queue
 

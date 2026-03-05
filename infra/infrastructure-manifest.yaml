@@ -16,7 +16,7 @@ systemd_user_services:
   repo_unit: infra/host/systemd/openclaw-gateway.service
 - name: taskcore-daemon.service
   expected: dead
-  note: Migrated to system-level service (runs as taskcore user)
+  note: Migrated to system-level service (runs as ubuntu user)
 - name: task-dashboard.service
   expected: enabled
   repo_unit: infra/host/systemd/task-dashboard.service
@@ -40,15 +40,20 @@ systemd_user_services:
   note: Script wa_personal.mjs deleted; crash-looping 4k+ times
   repo_unit: infra/host/systemd/whatsapp-personal-listener.service
 - name: agent-branch-watcher.service
-  expected: enabled
-  repo_unit: infra/host/systemd/agent-branch-watcher.service
-  note: Watches config/secrets for changes and auto-commits to agent/hermes branch
+  expected: dead
+  note: Superseded and deleted. Replaced by workspace-autocommit.timer (2026-03-04)
+- name: workspace-autocommit.service
+  expected: static
+  repo_unit: infra/host/systemd/workspace-autocommit.service
+- name: workspace-merge-main.service
+  expected: static
+  repo_unit: infra/host/systemd/workspace-merge-main.service
 - name: colony-watchdog.service
   expected: static
   repo_unit: infra/host/systemd/colony-watchdog.service
 - name: colony-self-update.service
-  expected: static
-  repo_unit: infra/host/systemd/colony-self-update.service
+  expected: dead
+  note: Superseded and deleted. Replaced by workspace-merge-main (2026-03-04)
 - name: dashboard-watchdog.service
   expected: dead
   note: Script deleted (dashboard_watchdog.py no longer exists), unit files removed
@@ -84,8 +89,14 @@ systemd_user_timers:
   expected: enabled
   repo_unit: infra/host/systemd/colony-watchdog.timer
 - name: colony-self-update.timer
+  expected: dead
+  note: Superseded and deleted. Replaced by workspace-merge-main.timer (2026-03-04)
+- name: workspace-autocommit.timer
   expected: enabled
-  repo_unit: infra/host/systemd/colony-self-update.timer
+  repo_unit: infra/host/systemd/workspace-autocommit.timer
+- name: workspace-merge-main.timer
+  expected: enabled
+  repo_unit: infra/host/systemd/workspace-merge-main.timer
 - name: dashboard-watchdog.timer
   expected: dead
   note: Script deleted, unit files removed
@@ -102,7 +113,7 @@ systemd_system_services:
 - name: taskcore-daemon.service
   expected: enabled
   repo_unit: infra/host/systemd/taskcore-daemon.service
-  note: Runs as taskcore user; setup via infra/host/setup-taskcore-user.sh
+  note: Runs as ubuntu user (unified env model, 2026-03-04)
 - name: caddy.service
   expected: enabled
 - name: cloudflared-hermes.service
@@ -145,7 +156,7 @@ aws_ssm_parameters:
   - name: /colony/cloudflare-tunnel-token
     description: Cloudflare tunnel token for hermes tunnel
   - name: /colony/github-token
-    description: GitHub PAT for cloning krandder/colony
+    description: GitHub PAT for cloning futarchy-fi/colony
   - name: /colony/ssh-deploy-key
     description: SSH deploy key for GitHub repos
   - name: /colony/tailscale-auth-key

@@ -11,10 +11,10 @@
 #        GH_TOKEN=$(aws ssm get-parameter --region us-east-1 \
 #          --name /colony/github-token --with-decryption \
 #          --query Parameter.Value --output text)
-#        git clone https://${GH_TOKEN}@github.com/krandder/colony.git \
+#        git clone https://${GH_TOKEN}@github.com/futarchy-fi/colony.git \
 #          ~/.openclaw/workspace
 #        cd ~/.openclaw/workspace
-#        git remote set-url origin https://github.com/krandder/colony.git
+#        git remote set-url origin https://github.com/futarchy-fi/colony.git
 #
 #   3. Run bootstrap with SSM (pulls git-crypt key + tunnel token):
 #        sudo bash infra/host/bootstrap.sh --ssm
@@ -346,17 +346,34 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Phase 8: Taskcore user
+# Phase 8: Taskcore data + event log protection
 # ---------------------------------------------------------------------------
-phase 8 "Taskcore user"
+phase 8 "Taskcore data"
 
-TASKCORE_SETUP="${WORKSPACE}/infra/host/setup-taskcore-user.sh"
+# Ensure data directories exist with correct ownership
+TASKCORE_DATA="${WORKSPACE}/data/taskcore"
+mkdir -p "${TASKCORE_DATA}/snapshots"
+chown -R "${RUN_USER}:openclaw" "${TASKCORE_DATA}/"
 
-if [ -f "${TASKCORE_SETUP}" ]; then
-    bash "${TASKCORE_SETUP}"
-    ok "Taskcore user setup complete"
+# Protect event log with append-only flag (kernel-enforced)
+EVENTS_LOG="${TASKCORE_DATA}/events.jsonl"
+touch "${EVENTS_LOG}"
+chattr -a "${EVENTS_LOG}" 2>/dev/null || true
+chown "${RUN_USER}:openclaw" "${EVENTS_LOG}"
+chmod 600 "${EVENTS_LOG}"
+chattr +a "${EVENTS_LOG}"
+ok "Event log: ubuntu:openclaw, mode 600, append-only"
+
+# Install system-level taskcore-daemon.service
+UNIT_SRC="${WORKSPACE}/infra/host/systemd/taskcore-daemon.service"
+UNIT_DST="/etc/systemd/system/taskcore-daemon.service"
+if [ -f "${UNIT_SRC}" ]; then
+    cp "${UNIT_SRC}" "${UNIT_DST}"
+    systemctl daemon-reload
+    systemctl enable taskcore-daemon.service
+    ok "taskcore-daemon.service installed and enabled (runs as ubuntu)"
 else
-    fail "setup-taskcore-user.sh not found"
+    warn "taskcore-daemon.service unit not found"
 fi
 
 # ---------------------------------------------------------------------------
@@ -696,8 +713,8 @@ if [ "${DO_START}" = true ]; then
             ok "${svc} started" || warn "${svc} failed to start"
     done
 
-    # User timers
-    USER_TIMERS=(colony-watchdog colony-self-update dashboard-watchdog gateway-degradation-watchdog housekeeping-instance infra-drift-reconciler)
+    # User timers (workspace-* replace old colony-self-update + agent-branch-watcher)
+    USER_TIMERS=(colony-watchdog workspace-autocommit workspace-merge-main infra-drift-reconciler)
     for tmr in "${USER_TIMERS[@]}"; do
         su - "${RUN_USER}" -c "export XDG_RUNTIME_DIR=/run/user/${RUN_UID} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${RUN_UID}/bus && systemctl --user start ${tmr}.timer" 2>/dev/null && \
             ok "${tmr}.timer started" || warn "${tmr}.timer failed to start"

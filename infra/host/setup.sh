@@ -55,13 +55,9 @@ echo ""
 echo "--- Enabling always-on services ---"
 SERVICES=(
     openclaw-gateway.service
-    openclaw-chromium.service
     task-dashboard.service
-    codex-telegram-bot.service
-    claude-telegram-bot.service
-    whatsapp-personal-listener.service
-    snapshot-link-signer-dashboard.service
-    cloudflared-tunnel.service
+    dashboard-api.service
+    auth-gate.service
 )
 for svc in "${SERVICES[@]}"; do
     if [ -f "${SYSTEMD_DIR}/${svc}" ]; then
@@ -72,10 +68,10 @@ echo ""
 
 echo "--- Enabling timers ---"
 TIMERS=(
-    gateway-degradation-watchdog.timer
-    dashboard-watchdog.timer
-    housekeeping-instance.timer
-    colony-self-update.timer
+    colony-watchdog.timer
+    workspace-autocommit.timer
+    workspace-merge-main.timer
+    infra-drift-reconciler.timer
 )
 for tmr in "${TIMERS[@]}"; do
     if [ -f "${SYSTEMD_DIR}/${tmr}" ]; then
@@ -107,13 +103,11 @@ check_file() {
     fi
 }
 
-check_file "${HOME}/.openclaw/openclaw.json" "OpenClaw gateway config"
-check_file "${HOME}/.config/openclaw/task-dashboard.env" "Dashboard auth token (DASH_TOKEN)"
+check_file "${WORKSPACE}/openclaw-config/openclaw.json5" "OpenClaw gateway config"
+check_file "${WORKSPACE}/infra/secrets/env/secrets.env" "Secrets env file (git-crypt)"
 check_file "${WORKSPACE}/infra/secrets/identity" "Identity directory (git-crypt)"
 check_file "${WORKSPACE}/infra/secrets/devices" "Devices directory (git-crypt)"
-check_file "${WORKSPACE}/.taskmaster/tasks/tasks.json" "Taskmaster state"
-check_file "${WORKSPACE}/cron/jobs.json" "Cron job definitions"
-check_file "${WORKSPACE}/data/whatsapp/auth" "WhatsApp auth state"
+check_file "${WORKSPACE}/data/task-dashboard/state.json" "Taskcore state export"
 echo ""
 
 # 6. Summary

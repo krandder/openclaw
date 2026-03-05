@@ -1,6 +1,6 @@
 # !! MANAGED BY COLONY — do NOT edit with crontab -e !!
 # Source of truth: infra/host/crontab in the colony repo.
-# To change: edit that file, commit, push, then run setup.sh (or wait for self-update).
+# To change: edit that file, commit, push (changes merge into workspace via workspace-merge-main).
 #
 # Format: minute hour day month weekday command
 

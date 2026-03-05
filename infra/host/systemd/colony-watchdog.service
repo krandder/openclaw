@@ -5,6 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+EnvironmentFile=%h/.openclaw/workspace/infra/secrets/env/secrets.env
 ExecStart=/bin/bash %h/.openclaw/workspace/scripts/watchdog.sh
 StandardOutput=append:%h/.openclaw/workspace/logs/watchdog.log
 StandardError=append:%h/.openclaw/workspace/logs/watchdog.log
