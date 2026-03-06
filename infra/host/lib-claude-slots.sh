@@ -15,6 +15,7 @@ SLOT_MAP="${HOME}/.config/claude-claw/slots-${SLOT_HOST:-local}.tsv"
 EXTRA_FLAGS=()
 PROMPT=""
 SLOT=""
+SLOT_NAME=""
 SUBCMD=""
 RENAME_ARG=""
 
@@ -35,16 +36,67 @@ slot_session_id() {
     return 0
 }
 
+slot_created() {
+    local s="$1"
+    [[ -f "$SLOT_MAP" ]] || return 0
+    awk -v slot="$s" '$1 == slot && !/^#/ { print $4 }' "$SLOT_MAP" | tail -1
+}
+
+slot_last_connected() {
+    local s="$1"
+    [[ -f "$SLOT_MAP" ]] || return 0
+    awk -v slot="$s" '$1 == slot && !/^#/ { print $5 }' "$SLOT_MAP" | tail -1
+}
+
 slot_map_set() {
-    local s="$1" sid="$2" name="$3"
+    local s="$1" sid="$2" name="$3" created="${4:-}" last_conn="${5:-}"
     mkdir -p "$(dirname "$SLOT_MAP")"
+    # Preserve existing timestamps if not explicitly provided
+    if [[ -z "$created" ]]; then
+        created=$(slot_created "$s")
+        [[ -z "$created" ]] && created=$(date +%s)
+    fi
+    [[ -z "$last_conn" ]] && last_conn=$(slot_last_connected "$s")
     if [[ -f "$SLOT_MAP" ]]; then
         grep -v "^${s}	" "$SLOT_MAP" > "${SLOT_MAP}.tmp" 2>/dev/null || true
         mv "${SLOT_MAP}.tmp" "$SLOT_MAP"
     else
-        echo "# slot	session_id	name" > "$SLOT_MAP"
+        echo "# slot	session_id	name	created	last_connected" > "$SLOT_MAP"
     fi
-    echo "${s}	${sid}	${name}" >> "$SLOT_MAP"
+    echo "${s}	${sid}	${name}	${created}	${last_conn}" >> "$SLOT_MAP"
+}
+
+# Update last_connected timestamp for a slot
+slot_touch_connected() {
+    local s="$1"
+    local now
+    now=$(date +%s)
+    local sid name created
+    sid=$(slot_session_id "$s")
+    name=$(slot_name "$s")
+    created=$(slot_created "$s")
+    [[ -z "$name" ]] && return 0
+    slot_map_set "$s" "${sid:--}" "$name" "${created:-$now}" "$now"
+}
+
+# Format epoch timestamp as relative time (e.g. "2h ago", "3d ago")
+_fmt_relative_time() {
+    local epoch="$1"
+    [[ -z "$epoch" || "$epoch" == "-" ]] && return 0
+    local now diff
+    now=$(date +%s)
+    diff=$((now - epoch))
+    if [[ $diff -lt 60 ]]; then
+        echo "just now"
+    elif [[ $diff -lt 3600 ]]; then
+        echo "$((diff / 60))m ago"
+    elif [[ $diff -lt 86400 ]]; then
+        echo "$((diff / 3600))h ago"
+    elif [[ $diff -lt 604800 ]]; then
+        echo "$((diff / 86400))d ago"
+    else
+        echo "$((diff / 604800))w ago"
+    fi
 }
 
 # --- Argument parsing ---
@@ -53,12 +105,21 @@ slot_map_set() {
 parse_slot_args() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            restore|create|kill|list)
+            restore|kill|list)
                 SUBCMD="$1"
                 if [[ $# -gt 1 && "$2" =~ ^[0-9]+$ ]]; then
                     SLOT="$2"; shift
                 fi
                 shift ;;
+            create)
+                SUBCMD="$1"; shift
+                if [[ $# -gt 0 && "$1" =~ ^[0-9]+$ ]]; then
+                    SLOT="$1"; shift
+                fi
+                if [[ $# -gt 0 && ! "$1" == --* ]]; then
+                    SLOT_NAME="$1"; shift
+                fi
+                ;;
             rename)
                 SUBCMD="$1"; shift
                 if [[ $# -gt 0 && "$1" =~ ^[0-9]+$ ]]; then
@@ -69,6 +130,7 @@ parse_slot_args() {
                 fi
                 ;;
             --slot) SLOT="$2"; shift 2 ;;
+            --name) SLOT_NAME="$2"; shift 2 ;;
             --*) EXTRA_FLAGS+=("$1")
                  if [[ $# -gt 1 && ! "$2" == --* ]]; then
                      EXTRA_FLAGS+=("$2"); shift
@@ -77,6 +139,14 @@ parse_slot_args() {
             *)   PROMPT="$1"; shift ;;
         esac
     done
+}
+
+# --- Register a new slot ---
+# Call: register_new_slot <slot_number>
+# Uses SLOT_NAME if set, else defaults to "slot-N"
+register_new_slot() {
+    local s="$1"
+    slot_map_set "$s" "-" "${SLOT_NAME:-slot-${s}}"
 }
 
 # --- Slot picker UI ---
@@ -89,18 +159,25 @@ show_slot_picker() {
         echo "Slots (${SLOT_HOST}):"
         echo ""
         declare -a KNOWN_SLOTS=()
-        while IFS=$'\t' read -r mslot msid mname; do
+        while IFS=$'\t' read -r mslot msid mname mcreated mlastconn; do
             [[ "$mslot" == "#"* || -z "$mslot" ]] && continue
             KNOWN_SLOTS+=("$mslot")
             status="${RUNNING_STATUS[$mslot]:-}"
+            health="${HEALTH_STATUS[$mslot]:-}"
             if [[ "$status" == "attached" ]]; then
                 status_label="\033[32m● attached\033[0m"
+            elif [[ "$status" == "running" && "$health" == "dead" ]]; then
+                status_label="\033[31m● exited\033[0m"
             elif [[ "$status" == "running" ]]; then
                 status_label="\033[33m● running\033[0m"
             else
                 status_label="\033[2m○ saved\033[0m"
             fi
-            printf "  \033[1m%2s)\033[0m \033[36m%-20s\033[0m %b\n" "$mslot" "$mname" "$status_label"
+            local age=""
+            if [[ -n "$mlastconn" && "$mlastconn" != "-" ]]; then
+                age="\033[2m$(_fmt_relative_time "$mlastconn")\033[0m"
+            fi
+            printf "  \033[1m%2s)\033[0m \033[36m%-20s\033[0m %b  %b\n" "$mslot" "$mname" "$status_label" "$age"
         done < <(sort -t$'\t' -k1 -n "$SLOT_MAP")
 
         # Show any running slots NOT in the map
@@ -158,15 +235,22 @@ show_slot_list() {
     echo "Slots (${SLOT_HOST}):"
     echo ""
     if [[ -f "$SLOT_MAP" ]]; then
-        sort -t$'\t' -k1 -n "$SLOT_MAP" | while IFS=$'\t' read -r mslot msid mname; do
+        sort -t$'\t' -k1 -n "$SLOT_MAP" | while IFS=$'\t' read -r mslot msid mname mcreated mlastconn; do
             [[ "$mslot" == "#"* || -z "$mslot" ]] && continue
             status="${RUNNING_STATUS[$mslot]:-}"
+            health="${HEALTH_STATUS[$mslot]:-}"
+            local age=""
+            if [[ -n "$mlastconn" && "$mlastconn" != "-" ]]; then
+                age="\033[2m$(_fmt_relative_time "$mlastconn")\033[0m"
+            fi
             if [[ "$status" == "attached" ]]; then
-                printf "  slot \033[1m%2s\033[0m — \033[36m%-20s\033[0m \033[32m● attached\033[0m\n" "$mslot" "$mname"
+                printf "  slot \033[1m%2s\033[0m — \033[36m%-20s\033[0m \033[32m● attached\033[0m  %b\n" "$mslot" "$mname" "$age"
+            elif [[ "$status" == "running" && "$health" == "dead" ]]; then
+                printf "  slot \033[1m%2s\033[0m — \033[36m%-20s\033[0m \033[31m● exited\033[0m   %b\n" "$mslot" "$mname" "$age"
             elif [[ "$status" == "running" ]]; then
-                printf "  slot \033[1m%2s\033[0m — \033[36m%-20s\033[0m \033[33m● running\033[0m\n" "$mslot" "$mname"
+                printf "  slot \033[1m%2s\033[0m — \033[36m%-20s\033[0m \033[33m● running\033[0m  %b\n" "$mslot" "$mname" "$age"
             else
-                printf "  slot \033[1m%2s\033[0m — \033[36m%-20s\033[0m \033[2m○ saved\033[0m\n" "$mslot" "$mname"
+                printf "  slot \033[1m%2s\033[0m — \033[36m%-20s\033[0m \033[2m○ saved\033[0m    %b\n" "$mslot" "$mname" "$age"
             fi
         done
     else

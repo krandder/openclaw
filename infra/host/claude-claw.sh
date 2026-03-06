@@ -14,6 +14,8 @@
 #   claude-claw "fix the tests"              # start with a prompt
 #   claude-claw --resume 504212e5            # partial session ID works
 #   claude-claw --slot 2                     # explicitly pick a slot
+#   claude-claw --slot 19 --name my-project  # new slot with name
+#   claude-claw create 19 my-project        # same, subcommand form
 #   claude-claw --slot 2 --resume abc "msg"  # all combined
 
 set -euo pipefail
@@ -34,20 +36,37 @@ source "$SCRIPT_DIR/lib-claude-slots.sh"
 
 parse_slot_args "$@"
 
-# --- Fetch running tmux sessions ---
+# --- Fetch running tmux sessions, health, and sync pane titles ---
 fetch_running_status() {
     declare -gA RUNNING_STATUS=()
+    declare -gA HEALTH_STATUS=()
     local tmux_info
     tmux_info=$(ssh "${SSH_OPTS[@]}" "$HOST" \
-        'tmux list-sessions -F "#{session_name} #{session_attached}" 2>/dev/null | grep "^claw-"' \
+        'tmux list-panes -a -F "#{session_name} #{session_attached} #{pane_title} #{pane_current_command}" 2>/dev/null | grep "^claw-"' \
     ) || true
     if [[ -n "$tmux_info" ]]; then
-        while read -r sname sattached; do
+        while IFS=' ' read -r sname sattached ptitle pcmd; do
             local snum="${sname#claw-}"
             if [[ "$sattached" -gt 0 ]]; then
                 RUNNING_STATUS[$snum]="attached"
             else
                 RUNNING_STATUS[$snum]="running"
+            fi
+            # Health: if pane command is bash/zsh, claude has exited
+            if [[ "$pcmd" == "bash" || "$pcmd" == "zsh" || "$pcmd" == "sh" ]]; then
+                HEALTH_STATUS[$snum]="dead"
+            else
+                HEALTH_STATUS[$snum]="alive"
+            fi
+            # Sync remote pane title (set by /rename) back to slot map
+            if [[ -n "$ptitle" && "$ptitle" != "~" && "$ptitle" != "bash" ]]; then
+                local current_name
+                current_name=$(slot_name "$snum")
+                if [[ "$current_name" != "$ptitle" ]]; then
+                    local current_sid
+                    current_sid=$(slot_session_id "$snum")
+                    slot_map_set "$snum" "${current_sid:--}" "$ptitle"
+                fi
             fi
         done <<< "$tmux_info"
     fi
@@ -67,11 +86,11 @@ if [[ -n "$SUBCMD" ]]; then
             ;;
         create)
             if [[ -z "$SLOT" ]]; then
-                echo "Usage: claude-claw create <slot>" >&2
+                echo "Usage: claude-claw create <slot> [name]" >&2
                 exit 1
             fi
             if [[ -z "$(slot_name "$SLOT")" ]]; then
-                slot_map_set "$SLOT" "-" "slot-${SLOT}"
+                register_new_slot "$SLOT"
             fi
             SESSION="claw-${SLOT}"
             ;;
@@ -140,6 +159,11 @@ else
     SESSION="claw-${SLOT}"
 fi
 
+# --- Auto-register unknown slots ---
+if [[ -z "$(slot_name "$SLOT")" ]]; then
+    register_new_slot "$SLOT"
+fi
+
 # --- Resolve partial --resume / --continue IDs to full UUIDs on the remote ---
 for i in "${!EXTRA_FLAGS[@]}"; do
     flag="${EXTRA_FLAGS[$i]}"
@@ -202,6 +226,9 @@ if [[ -n "$mapped_name" && ( ${#EXTRA_FLAGS[@]} -gt 0 || -n "$PROMPT" ) ]]; then
         NEEDS_RENAME=true
     fi
 fi
+
+# --- Record connection time ---
+slot_touch_connected "$SLOT"
 
 # --- reconnect loop ---
 tab_name="$SESSION"
