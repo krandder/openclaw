@@ -242,6 +242,18 @@ if echo "$CHANGED" | grep -q "^infra/host/systemd/"; then
 fi
 
 
+# --- Restart taskcore daemon if core/ code changed ---
+if echo "$CHANGED" | grep -q "^core/"; then
+    log "Taskcore code changed. Restarting taskcore-daemon..."
+    if sudo systemctl restart taskcore-daemon 2>/dev/null; then
+        log "OK: taskcore-daemon restarted"
+    else
+        log "FAIL: taskcore-daemon restart failed"
+        type report_incident &>/dev/null && report_incident warning deploy-failure \
+            "Failed to restart taskcore-daemon after code change"
+    fi
+fi
+
 process_restart_queue
 
 # --- Push workspace ---
