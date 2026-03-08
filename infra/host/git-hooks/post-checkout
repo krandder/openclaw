@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# post-checkout — Prevent branch switches in the main workspace.
+#
+# Agents must use worktrees, not switch the main checkout.
+# If someone checks out a non-workspace branch, this hook immediately
+# switches back and prints a warning.
+#
+# Install: cp infra/host/git-hooks/post-checkout .git/hooks/post-checkout && chmod +x .git/hooks/post-checkout
+#
+# Args: $1=old_ref, $2=new_ref, $3=branch_flag (1=branch checkout, 0=file checkout)
+
+OLD_REF="$1"
+NEW_REF="$2"
+BRANCH_FLAG="$3"
+
+# Only act on branch checkouts (not file checkouts)
+[ "$BRANCH_FLAG" = "1" ] || exit 0
+
+# Allow if we're inside a worktree (not the main repo)
+GIT_COMMON_DIR=$(git rev-parse --git-common-dir 2>/dev/null || echo "")
+GIT_DIR=$(git rev-parse --git-dir 2>/dev/null || echo "")
+if [ -n "$GIT_COMMON_DIR" ] && [ "$GIT_DIR" != "$GIT_COMMON_DIR" ]; then
+    exit 0
+fi
+
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
+if [ "$CURRENT_BRANCH" != "workspace" ]; then
+    echo ""
+    echo "  ⚠️  BLOCKED: Cannot switch to '$CURRENT_BRANCH' in main workspace."
+    echo "  Reverting to 'workspace'. Use a worktree instead:"
+    echo "    git worktree add /tmp/my-feature origin/main -b my-feature"
+    echo ""
+    git checkout workspace --quiet 2>/dev/null || true
+fi

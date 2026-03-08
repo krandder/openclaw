@@ -29,11 +29,17 @@ fi
 
 cd "$WORKSPACE"
 
-# Verify we're on the workspace branch
+# Verify we're on the workspace branch — self-heal if not
 CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
 if [ "$CURRENT_BRANCH" != "workspace" ]; then
-    log "SKIP: not on workspace branch (on: ${CURRENT_BRANCH})"
-    exit 0
+    log "RECOVERY: not on workspace branch (on: ${CURRENT_BRANCH}), switching back"
+    git stash --include-untracked -m "autocommit-recovery-$(date -u +%s)" 2>/dev/null || true
+    if ! git checkout workspace 2>/dev/null; then
+        log "ERROR: failed to checkout workspace branch"
+        exit 1
+    fi
+    git stash pop 2>/dev/null || true
+    log "RECOVERY: back on workspace branch"
 fi
 
 # Stage modifications to tracked files
