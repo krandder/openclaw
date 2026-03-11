@@ -1,4 +1,4 @@
-# Colony
+# Fleet
 
 Autonomous agent team workspace. Houses agent state, team coordination, infrastructure, and operational history for a multi-agent system running on a dedicated host (`claw`).
 
@@ -7,7 +7,7 @@ Related: [`futarchy-fi/agents`](https://github.com/futarchy-fi/agents) — publi
 ## Directory Layout
 
 ```
-colony/
+fleet/
 ├── AGENTS.md                 # Boot sequence — read by every agent on session start
 ├── SOUL.md                   # Shared personality base (Codex identity)
 │
@@ -16,7 +16,7 @@ colony/
 │   │   ├── IDENTITY.md       # Who this agent is, its role and scope
 │   │   ├── MEMORY.md         # Long-term curated memory (hermes only, for now)
 │   │   ├── memory/           # Daily notes, sqlite, continuity files
-│   │   ├── agent/            # Model configs (models.json)
+│   │   ├── agent/            # Auth configs (auth.json, auth-profiles.json symlink)
 │   │   ├── brain/            # Future: per-goal JSON state (D2)
 │   │   └── sessions/         # Conversation logs (.jsonl)
 │   └── (hermes, orchestrator, coder, coder-lite, analyst, main)

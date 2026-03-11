@@ -30,7 +30,7 @@ ok()   { echo -e "${GREEN}[OK]${NC}   $1"; }
 warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 fail() { echo -e "${RED}[MISS]${NC} $1"; }
 
-echo "=== Colony Host Setup ==="
+echo "=== Fleet Host Setup ==="
 echo "Workspace: ${WORKSPACE}"
 echo "Units from: ${UNIT_SRC}"
 echo ""
@@ -42,8 +42,26 @@ echo "--- Installing systemd units ---"
 for unit in "${UNIT_SRC}"/*.service "${UNIT_SRC}"/*.timer; do
     [ -f "$unit" ] || continue
     name=$(basename "$unit")
-    cp "$unit" "${SYSTEMD_DIR}/${name}"
+    dest="${SYSTEMD_DIR}/${name}"
+    if [ -e "$dest" ] && [ "$(readlink -f "$unit")" = "$(readlink -f "$dest")" ]; then
+        ok "Installed ${name} (already linked)"
+        continue
+    fi
+    cp "$unit" "$dest"
     ok "Installed ${name}"
+done
+
+echo "--- Retiring legacy units ---"
+LEGACY_UNITS=(
+    colony-watchdog.service
+    colony-watchdog.timer
+)
+for unit in "${LEGACY_UNITS[@]}"; do
+    if [ -f "${SYSTEMD_DIR}/${unit}" ]; then
+        systemctl --user disable --now "${unit}" 2>/dev/null || true
+        rm -f "${SYSTEMD_DIR}/${unit}"
+        ok "Retired legacy ${unit}"
+    fi
 done
 
 # 2. Reload daemon
@@ -68,7 +86,7 @@ echo ""
 
 echo "--- Enabling timers ---"
 TIMERS=(
-    colony-watchdog.timer
+    fleet-watchdog.timer
     workspace-autocommit.timer
     workspace-merge-main.timer
     infra-drift-reconciler.timer
@@ -110,7 +128,42 @@ check_file "${WORKSPACE}/infra/secrets/devices" "Devices directory (git-crypt)"
 check_file "${WORKSPACE}/data/task-dashboard/state.json" "Taskcore state export"
 echo ""
 
-# 6. Summary
+# 6. Install policy linter pre-commit hooks
+echo "--- Installing policy linter pre-commit hooks ---"
+
+HOOK_PATH="${WORKSPACE}/.git/hooks/pre-commit"
+mkdir -p "${WORKSPACE}/.git/hooks"
+cat > "$HOOK_PATH" << 'HOOKEOF'
+#!/bin/sh
+# Policy linter — blocks commits that introduce new policy violations.
+# Note: workspace-autocommit.sh uses --no-verify, so this hook does NOT
+# fire for autocommits.
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$STAGED_FILES" ] && exit 0
+python3 scripts/lint/policy_lint.py --staged
+HOOKEOF
+chmod +x "$HOOK_PATH"
+ok "Installed fleet pre-commit hook"
+
+if [ -d "${WORKSPACE}/core/.git" ]; then
+    CORE_HOOK="${WORKSPACE}/core/.git/hooks/pre-commit"
+    mkdir -p "${WORKSPACE}/core/.git/hooks"
+    cat > "$CORE_HOOK" << 'HOOKEOF'
+#!/bin/sh
+# Policy linter — blocks commits that introduce new policy violations.
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$STAGED_FILES" ] && exit 0
+cd "$(git rev-parse --show-toplevel)/.."
+python3 scripts/lint/policy_lint.py --staged --root core/
+HOOKEOF
+    chmod +x "$CORE_HOOK"
+    ok "Installed core pre-commit hook"
+else
+    warn "core/.git not found — skipping core pre-commit hook"
+fi
+echo ""
+
+# 7. Summary
 echo "=== Summary ==="
 if [ $MISSING -eq 0 ]; then
     ok "All checks passed. Run 'systemctl --user start openclaw-gateway.service' to start."

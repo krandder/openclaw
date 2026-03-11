@@ -19,7 +19,7 @@ LAST_RUN="${STATE_DIR}/last-run.json"
 
 # Services that can be restarted without user impact
 SAFE_TO_RESTART=(
-    colony-watchdog.timer
+    fleet-watchdog.timer
     housekeeping-instance.timer
     task-dashboard.service
     dashboard-api.service
@@ -242,9 +242,15 @@ if echo "$CHANGED" | grep -q "^infra/host/systemd/"; then
 fi
 
 
-# --- Restart taskcore daemon if core/ code changed ---
+# --- Rebuild + restart taskcore if core/ code changed ---
 if echo "$CHANGED" | grep -q "^core/"; then
-    log "Taskcore code changed. Restarting taskcore-daemon..."
+    log "Taskcore code changed. Rebuilding dist..."
+    if (cd "${WORKSPACE}/core" && npm run build 2>/dev/null); then
+        log "OK: taskcore dist rebuilt"
+    else
+        log "WARN: taskcore dist rebuild failed (CLI may be stale)"
+    fi
+    log "Restarting taskcore-daemon..."
     if sudo systemctl restart taskcore-daemon 2>/dev/null; then
         log "OK: taskcore-daemon restarted"
     else

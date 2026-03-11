@@ -117,7 +117,6 @@ data/incidents/incidents.db-wal
 # Machine-generated task log (append-only, written by watchdog)
 team/TASK_LOG.md
 
-# Secrets (not encrypted by git-crypt)
+# Secrets env files that are NOT git-crypt encrypted
 infra/secrets/env/taskcore.env
-infra/secrets/env/secrets.env
-infra/secrets/env/secrets.env.*
+.task

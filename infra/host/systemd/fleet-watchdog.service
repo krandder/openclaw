@@ -1,5 +1,5 @@
 [Unit]
-Description=Colony watchdog health check
+Description=Fleet watchdog health check
 After=network-online.target openclaw-gateway.service
 Wants=network-online.target
 

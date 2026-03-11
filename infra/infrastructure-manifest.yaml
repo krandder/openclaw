@@ -48,9 +48,9 @@ systemd_user_services:
 - name: workspace-merge-main.service
   expected: static
   repo_unit: infra/host/systemd/workspace-merge-main.service
-- name: colony-watchdog.service
+- name: fleet-watchdog.service
   expected: static
-  repo_unit: infra/host/systemd/colony-watchdog.service
+  repo_unit: infra/host/systemd/fleet-watchdog.service
 - name: colony-self-update.service
   expected: dead
   note: Superseded and deleted. Replaced by workspace-merge-main (2026-03-04)
@@ -59,7 +59,7 @@ systemd_user_services:
   note: Script deleted (dashboard_watchdog.py no longer exists), unit files removed
 - name: gateway-degradation-watchdog.service
   expected: dead
-  note: Script deleted; gateway degradation detection folded into colony-watchdog
+  note: Script deleted; gateway degradation detection folded into fleet-watchdog
 - name: housekeeping-instance.service
   expected: dead
   note: Script archived; disk usage healthy (27%), not urgent to restore
@@ -85,9 +85,9 @@ systemd_user_services:
 - name: townhall-mvp.service
   expected: dead
 systemd_user_timers:
-- name: colony-watchdog.timer
+- name: fleet-watchdog.timer
   expected: enabled
-  repo_unit: infra/host/systemd/colony-watchdog.timer
+  repo_unit: infra/host/systemd/fleet-watchdog.timer
 - name: colony-self-update.timer
   expected: dead
   note: Superseded and deleted. Replaced by workspace-merge-main.timer (2026-03-04)
@@ -102,7 +102,7 @@ systemd_user_timers:
   note: Script deleted, unit files removed
 - name: gateway-degradation-watchdog.timer
   expected: dead
-  note: Folded into colony-watchdog
+  note: Folded into fleet-watchdog
 - name: housekeeping-instance.timer
   expected: dead
   note: Script archived; paired with housekeeping-instance.service
@@ -110,6 +110,9 @@ systemd_user_timers:
   expected: enabled
   repo_unit: infra/host/systemd/infra-drift-reconciler.timer
 systemd_system_services:
+- name: earlyoom.service
+  expected: enabled
+  note: Host OOM guard for memory+swap pressure spikes.
 - name: taskcore-daemon.service
   expected: enabled
   repo_unit: infra/host/systemd/taskcore-daemon.service
@@ -147,19 +150,30 @@ cron_user:
 cron_root:
   expected_empty: true
   note: All cron jobs should be in user crontab, not root
+host_packages:
+- name: earlyoom
+  expected: installed
+  note: OOM preemption daemon to avoid swap-thrash lockups.
+
+managed_files:
+- path: /etc/default/earlyoom
+  expected: present
+  note: Must define EARLYOOM_ARGS for 10%/5% mem+swap thresholds.
+
 aws_ssm_parameters:
   region: us-east-1
   account: '613543813123'
+  note: Desired parameter names are /fleet/*; bootstrap currently falls back to legacy /colony/* names during migration.
   parameters:
-  - name: /colony/git-crypt-key
+  - name: /fleet/git-crypt-key
     description: git-crypt symmetric key (base64-encoded)
-  - name: /colony/cloudflare-tunnel-token
+  - name: /fleet/cloudflare-tunnel-token
     description: Cloudflare tunnel token for hermes tunnel
-  - name: /colony/github-token
-    description: GitHub PAT for cloning futarchy-fi/colony
-  - name: /colony/ssh-deploy-key
+  - name: /fleet/github-token
+    description: GitHub PAT for cloning futarchy-fi/fleet
+  - name: /fleet/ssh-deploy-key
     description: SSH deploy key for GitHub repos
-  - name: /colony/tailscale-auth-key
+  - name: /fleet/tailscale-auth-key
     description: Reusable Tailscale auth key (tailnet tickspread.com, expires ~Sep 2026)
-  - name: /colony/tailscale-api-key
+  - name: /fleet/tailscale-api-key
     description: Tailscale API key (tailnet tickspread.com, expires ~Sep 2026)

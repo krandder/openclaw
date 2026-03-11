@@ -1,10 +1,10 @@
 [Unit]
-Description=Colony watchdog every 2 minutes
+Description=Fleet watchdog every 2 minutes
 
 [Timer]
 OnBootSec=1min
 OnUnitActiveSec=2min
-Unit=colony-watchdog.service
+Unit=fleet-watchdog.service
 Persistent=true
 
 [Install]

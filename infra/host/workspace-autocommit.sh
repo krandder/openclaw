@@ -7,7 +7,7 @@
 # Author attribution: if data/self-update/commit-author.txt exists, uses it:
 #   Line 1: git author (e.g., "Hermes <hermes@futarchy.ai>")
 #   Line 2: commit message (e.g., "T789: Update gateway config")
-# Otherwise, commits as colony-autocommit with a generic message.
+# Otherwise, commits as fleet-autocommit with a generic message.
 
 set -euo pipefail
 
@@ -68,7 +68,7 @@ if git diff --cached --quiet; then
 fi
 
 # Read author attribution if available
-AUTHOR="colony-autocommit <colony@futarchy.ai>"
+AUTHOR="fleet-autocommit <fleet@futarchy.ai>"
 MESSAGE="auto: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 if [ -f "$AUTHOR_FILE" ]; then

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bootstrap.sh — Idempotent colony provisioning
+# bootstrap.sh — Idempotent fleet provisioning
 #
 # QUICK START (new machine):
 #
@@ -8,13 +8,15 @@
 #        aws configure   # paste Access Key ID + Secret from KelvinAdmin
 #
 #   2. Clone the repo:
+#        # Prefer /fleet/github-token and the fleet repo URL. If the external
+#        # rename is not complete yet, use the current legacy token path/URL.
 #        GH_TOKEN=$(aws ssm get-parameter --region us-east-1 \
-#          --name /colony/github-token --with-decryption \
+#          --name /fleet/github-token --with-decryption \
 #          --query Parameter.Value --output text)
-#        git clone https://${GH_TOKEN}@github.com/futarchy-fi/colony.git \
+#        git clone https://${GH_TOKEN}@github.com/futarchy-fi/fleet.git \
 #          ~/.openclaw/workspace
 #        cd ~/.openclaw/workspace
-#        git remote set-url origin https://github.com/futarchy-fi/colony.git
+#        git remote set-url origin https://github.com/futarchy-fi/fleet.git
 #
 #   3. Run bootstrap with SSM (pulls git-crypt key + tunnel token):
 #        sudo bash infra/host/bootstrap.sh --ssm
@@ -27,13 +29,15 @@
 #        - Start services
 #
 #   5. Validate:
-#        bash infra/host/validate-colony.sh
+#        bash infra/host/validate-fleet.sh
 #
 # SSM parameters (us-east-1, AWS account 613543813123):
-#   /colony/git-crypt-key           — repo secret decryption key (base64)
-#   /colony/cloudflare-tunnel-token — Cloudflare tunnel for ops.futarchy.ai
-#   /colony/github-token            — GitHub PAT for cloning private repo
-#   /colony/ssh-deploy-key          — SSH deploy key for GitHub
+#   /fleet/git-crypt-key           — repo secret decryption key (base64)
+#   /fleet/cloudflare-tunnel-token — Cloudflare tunnel for ops.futarchy.ai
+#   /fleet/github-token            — GitHub PAT for cloning private repo
+#   /fleet/ssh-deploy-key          — SSH deploy key for GitHub
+# Legacy compatibility:
+#   bootstrap currently falls back to /colony/* parameter names during rollout
 #
 # Flags:
 #   --ssm                Pull secrets from AWS SSM Parameter Store
@@ -112,6 +116,27 @@ ssm_get() {
         --output text 2>/dev/null
 }
 
+ssm_get_compat() {
+    local primary="$1"
+    local legacy="$2"
+    local value
+
+    value=$(ssm_get "${primary}")
+    if [ -n "${value}" ]; then
+        echo "${value}"
+        return 0
+    fi
+
+    value=$(ssm_get "${legacy}")
+    if [ -n "${value}" ]; then
+        echo "Using legacy SSM parameter ${legacy}; migrate to ${primary}" >&2
+        echo "${value}"
+        return 0
+    fi
+
+    return 1
+}
+
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
@@ -130,7 +155,7 @@ if [ ! -d "${WORKSPACE}/.git" ]; then
     exit 1
 fi
 
-echo -e "${BOLD}Colony Bootstrap${NC}"
+echo -e "${BOLD}Fleet Bootstrap${NC}"
 echo "Workspace: ${WORKSPACE}"
 echo "User:      ${RUN_USER}"
 echo ""
@@ -181,6 +206,7 @@ PACKAGES=(
     git git-crypt
     caddy
     tailscale
+    earlyoom
     acl
     jq curl sqlite3 build-essential tmux
 )
@@ -203,6 +229,15 @@ if ! command -v cloudflared &>/dev/null; then
 else
     ok "cloudflared already present"
 fi
+
+# Configure earlyoom thresholds (safe defaults for spike-prone LLM workloads)
+cat >/etc/default/earlyoom <<'EOF'
+# Managed by infra/host/bootstrap.sh
+# SIGTERM when both mem+swap <=10%; SIGKILL at <=5%
+EARLYOOM_ARGS="-m 10,5 -s 10,5 -r 3600"
+EOF
+systemctl enable --now earlyoom >/dev/null 2>&1 || true
+ok "earlyoom configured (/etc/default/earlyoom) and enabled"
 
 # ---------------------------------------------------------------------------
 # Phase 3: npm globals
@@ -299,11 +334,17 @@ phase 6 "git-crypt"
 
 # Determine key path — try SSM first if enabled
 if [ -z "${GIT_CRYPT_KEY}" ]; then
-    GIT_CRYPT_KEY="${OPENCLAW_HOME}/colony-git-crypt-key"
+    if [ -f "${OPENCLAW_HOME}/fleet-git-crypt-key" ]; then
+        GIT_CRYPT_KEY="${OPENCLAW_HOME}/fleet-git-crypt-key"
+    elif [ -f "${OPENCLAW_HOME}/colony-git-crypt-key" ]; then
+        GIT_CRYPT_KEY="${OPENCLAW_HOME}/colony-git-crypt-key"
+    else
+        GIT_CRYPT_KEY="${OPENCLAW_HOME}/fleet-git-crypt-key"
+    fi
 fi
 
 if [ ! -f "${GIT_CRYPT_KEY}" ] && [ "${USE_SSM}" = true ]; then
-    KEY_B64=$(ssm_get "/colony/git-crypt-key")
+    KEY_B64=$(ssm_get_compat "/fleet/git-crypt-key" "/colony/git-crypt-key" || true)
     if [ -n "${KEY_B64}" ]; then
         echo "${KEY_B64}" | base64 -d > "${GIT_CRYPT_KEY}"
         chown "${RUN_USER}:${RUN_USER}" "${GIT_CRYPT_KEY}"
@@ -420,6 +461,19 @@ if [ -f "${CADDY_SRC}" ]; then
 
     systemctl enable caddy >/dev/null 2>&1
     ok "caddy.service enabled"
+
+    # Caddy serves static apps from ${WORKSPACE}, but ~/.openclaw is intentionally
+    # not world-traversable. Grant execute-only traversal so authenticated routes
+    # do not fail with 403 after login.
+    if command -v setfacl >/dev/null 2>&1 && id caddy >/dev/null 2>&1; then
+        if setfacl -m u:caddy:--x "${RUN_HOME}" "${RUN_HOME}/.openclaw"; then
+            ok "Granted caddy traverse access to ${RUN_HOME}/.openclaw"
+        else
+            warn "Could not grant caddy traverse access to ${RUN_HOME}/.openclaw"
+        fi
+    else
+        warn "setfacl or caddy user missing — static dashboard files may 403"
+    fi
 else
     warn "Repo Caddyfile not found — skipping"
 fi
@@ -435,6 +489,7 @@ CRON_ENTRIES=(
     "*/2 * * * * ${WORKSPACE}/scripts/telegram-sla-monitor.sh"
     "*/2 * * * * ${WORKSPACE}/.venv/bin/python ${WORKSPACE}/scripts/incident_ingest.py 2>/dev/null"
     "*/5 * * * * /usr/bin/python3 ${WORKSPACE}/scripts/session_delivery_guard.py 2>/dev/null"
+    "*/5 * * * * /usr/bin/python3 ${WORKSPACE}/scripts/usage_ingest.py 2>/dev/null"
 )
 
 CURRENT_CRON=$(su - "${RUN_USER}" -c "crontab -l 2>/dev/null" || true)
@@ -518,7 +573,7 @@ CLOUDFLARED_TOKEN_FILE="/etc/cloudflared/hermes-token"
 if [ -f "${CLOUDFLARED_TOKEN_FILE}" ]; then
     ok "Tunnel token already present"
 elif [ "${USE_SSM}" = true ]; then
-    TUNNEL_TOKEN=$(ssm_get "/colony/cloudflare-tunnel-token")
+    TUNNEL_TOKEN=$(ssm_get_compat "/fleet/cloudflare-tunnel-token" "/colony/cloudflare-tunnel-token" || true)
     if [ -n "${TUNNEL_TOKEN}" ]; then
         mkdir -p /etc/cloudflared
         echo "TOKEN=${TUNNEL_TOKEN}" > "${CLOUDFLARED_TOKEN_FILE}"
@@ -540,9 +595,9 @@ if tailscale status &>/dev/null; then
     TS_IP=$(tailscale ip -4 2>/dev/null || echo "unknown")
     ok "Tailscale already connected (${TS_IP})"
 elif [ "${USE_SSM}" = true ]; then
-    TS_AUTH_KEY=$(ssm_get "/colony/tailscale-auth-key")
+    TS_AUTH_KEY=$(ssm_get_compat "/fleet/tailscale-auth-key" "/colony/tailscale-auth-key" || true)
     if [ -n "${TS_AUTH_KEY}" ]; then
-        tailscale up --auth-key="${TS_AUTH_KEY}" --hostname="colony-$(hostname -s)"
+        tailscale up --auth-key="${TS_AUTH_KEY}" --hostname="fleet-$(hostname -s)"
         TS_IP=$(tailscale ip -4 2>/dev/null || echo "unknown")
         ok "Tailscale connected (${TS_IP})"
     else
@@ -660,12 +715,12 @@ if [ "${DO_DNS}" = true ]; then
     else
         ok "Public IP: ${PUBLIC_IP}"
 
-        # Route53: update colony subdomains (futarchy.ai zone)
+        # Route53: update fleet subdomains (futarchy.ai zone)
         HOSTED_ZONE_ID="Z06245071W0416XAM4JIS"
-        COLONY_SUBDOMAINS=(ops auth bond signer townhall sale metadata)
+        FLEET_SUBDOMAINS=(ops auth bond signer townhall sale metadata)
 
         CHANGES="["
-        for sub in "${COLONY_SUBDOMAINS[@]}"; do
+        for sub in "${FLEET_SUBDOMAINS[@]}"; do
             [ "${CHANGES}" != "[" ] && CHANGES+=","
             CHANGES+="{\"Action\":\"UPSERT\",\"ResourceRecordSet\":{\"Name\":\"${sub}.futarchy.ai\",\"Type\":\"A\",\"TTL\":300,\"ResourceRecords\":[{\"Value\":\"${PUBLIC_IP}\"}]}}"
         done
@@ -675,7 +730,7 @@ if [ "${DO_DNS}" = true ]; then
             --hosted-zone-id "${HOSTED_ZONE_ID}" \
             --change-batch "{\"Changes\":${CHANGES}}" \
             --output text >/dev/null 2>&1 && \
-            ok "Route53: updated ${#COLONY_SUBDOMAINS[@]} A records to ${PUBLIC_IP}" || \
+            ok "Route53: updated ${#FLEET_SUBDOMAINS[@]} A records to ${PUBLIC_IP}" || \
             fail "Route53 update failed"
     fi
 else
@@ -713,8 +768,8 @@ if [ "${DO_START}" = true ]; then
             ok "${svc} started" || warn "${svc} failed to start"
     done
 
-    # User timers (workspace-* replace old colony-self-update + agent-branch-watcher)
-    USER_TIMERS=(colony-watchdog workspace-autocommit workspace-merge-main infra-drift-reconciler)
+    # User timers (workspace-* replace older self-update flows and agent-branch-watcher)
+    USER_TIMERS=(fleet-watchdog workspace-autocommit workspace-merge-main infra-drift-reconciler)
     for tmr in "${USER_TIMERS[@]}"; do
         su - "${RUN_USER}" -c "export XDG_RUNTIME_DIR=/run/user/${RUN_UID} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${RUN_UID}/bus && systemctl --user start ${tmr}.timer" 2>/dev/null && \
             ok "${tmr}.timer started" || warn "${tmr}.timer failed to start"
@@ -769,5 +824,5 @@ else
     echo ""
 fi
 
-echo "Validate: bash infra/host/validate-colony.sh"
+echo "Validate: bash infra/host/validate-fleet.sh"
 echo ""
