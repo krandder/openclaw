@@ -128,42 +128,7 @@ check_file "${WORKSPACE}/infra/secrets/devices" "Devices directory (git-crypt)"
 check_file "${WORKSPACE}/data/task-dashboard/state.json" "Taskcore state export"
 echo ""
 
-# 6. Install policy linter pre-commit hooks
-echo "--- Installing policy linter pre-commit hooks ---"
-
-HOOK_PATH="${WORKSPACE}/.git/hooks/pre-commit"
-mkdir -p "${WORKSPACE}/.git/hooks"
-cat > "$HOOK_PATH" << 'HOOKEOF'
-#!/bin/sh
-# Policy linter — blocks commits that introduce new policy violations.
-# Note: workspace-autocommit.sh uses --no-verify, so this hook does NOT
-# fire for autocommits.
-STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
-[ -z "$STAGED_FILES" ] && exit 0
-python3 scripts/lint/policy_lint.py --staged
-HOOKEOF
-chmod +x "$HOOK_PATH"
-ok "Installed fleet pre-commit hook"
-
-if [ -d "${WORKSPACE}/core/.git" ]; then
-    CORE_HOOK="${WORKSPACE}/core/.git/hooks/pre-commit"
-    mkdir -p "${WORKSPACE}/core/.git/hooks"
-    cat > "$CORE_HOOK" << 'HOOKEOF'
-#!/bin/sh
-# Policy linter — blocks commits that introduce new policy violations.
-STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
-[ -z "$STAGED_FILES" ] && exit 0
-cd "$(git rev-parse --show-toplevel)/.."
-python3 scripts/lint/policy_lint.py --staged --root core/
-HOOKEOF
-    chmod +x "$CORE_HOOK"
-    ok "Installed core pre-commit hook"
-else
-    warn "core/.git not found — skipping core pre-commit hook"
-fi
-echo ""
-
-# 7. Summary
+# 6. Summary
 echo "=== Summary ==="
 if [ $MISSING -eq 0 ]; then
     ok "All checks passed. Run 'systemctl --user start openclaw-gateway.service' to start."

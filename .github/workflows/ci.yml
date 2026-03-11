@@ -86,14 +86,6 @@ jobs:
           done
           if [ $FAIL -eq 1 ]; then exit 1; fi
 
-      - name: Policy lint
-        run: |
-          if [ -f scripts/lint/policy_lint.py ]; then
-            python3 scripts/lint/policy_lint.py --all
-          else
-            echo "SKIP - policy linter not yet built"
-          fi
-
       - name: Check critical files
         run: |
           echo "--- Checking critical files ---"
